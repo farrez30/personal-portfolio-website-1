@@ -80,3 +80,17 @@ test("setiap teks t(...) di hub lab ada di kedua bahasa", () => {
   assert.ok(pakai.length > 0);
   for (const k of pakai) assert.ok(TEKS_HUB[k]?.id?.trim() && TEKS_HUB[k]?.en?.trim(), `TEKS_HUB.${k} tidak lengkap`);
 });
+
+test("penjelas interaktif: alamat statis dengan bahasa, tidak ikut rewrite zona, dan berkasnya ada", async () => {
+  const { existsSync } = await import("node:fs");
+  const { PENJELAS } = await import("../content/lab.js");
+  const ber = eksperimen.flatMap((e) => e.halaman.filter((h) => h.berkas).map((h) => [e, h]));
+  assert.deepEqual(ber.map(([, h]) => h.berkas), ["sdl-01-flash-sale", "sdl-05-kursi"]);
+  const { rewrites } = aturanZona();
+  for (const [e, h] of ber) {
+    assert.equal(alamatHalaman(e, h, "en"), `${PENJELAS}/${h.berkas}.html`);
+    assert.equal(alamatHalaman(e, h, "id"), `${PENJELAS}/${h.berkas}.html?bahasa=id`);
+    assert.ok(existsSync(new URL(`../public/lab/penjelas/${h.berkas}.html`, import.meta.url)), `${h.berkas}.html tidak ada`);
+    assert.ok(!rewrites.some((r) => r.source.endsWith(`/${h.kunci}`)), `${h.kunci} tidak boleh dialihkan ke zona`);
+  }
+});

@@ -1,0 +1,1990 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-05 / Data integrity",
+  "id": "SDL-05 / Integritas data"
+ },
+ "tingkat": {
+  "en": "Beginner",
+  "id": "Pemula"
+ },
+ "menit": 6,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Concert seats: one seat, one person",
+  "id": "Kursi konser: satu kursi, satu orang"
+ },
+ "ringkasan": {
+  "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+  "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: buyers, bots, the seat-hold service and the seat map, with sliders for bots, seats per hold, blocks and timer renewal.",
+  "id": "Adegan isometrik: pembeli, bot, layanan tahan kursi, dan denah kursi, dengan slider untuk bot, kursi per tahanan, blokir, dan perpanjangan pewaktu."
+ },
+ "metrik": [
+  {
+   "id": "kursi",
+   "label": {
+    "en": "Seats",
+    "id": "Kursi"
+   }
+  },
+  {
+   "id": "terjual",
+   "label": {
+    "en": "Seats sold",
+    "id": "Kursi terjual"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "req",
+   {
+    "en": "request",
+    "id": "permintaan"
+   }
+  ],
+  [
+   "mine",
+   {
+    "en": "bot hold",
+    "id": "tahanan bot"
+   }
+  ]
+ ],
+ "pelajari": [
+  {
+   "en": "Why one seat needs one indivisible write",
+   "id": "Kenapa satu kursi butuh satu penulisan yang tidak bisa dipotong"
+  },
+  {
+   "en": "How a bot hoards stock without stealing it",
+   "id": "Bagaimana bot menimbun stok tanpa mencurinya"
+  },
+  {
+   "en": "What each rule costs and what it buys",
+   "id": "Berapa harga tiap aturan dan apa yang dibelinya"
+  }
+ ],
+ "seri": {
+  "nomor": 5,
+  "dari": 7
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "Same seat, same second",
+    "id": "Kursi sama, detik sama"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "Thousands of buyers aim at the same numbered seats at the same time, and each seat may go to one person only. In the recorded run, 14,465 hold attempts clashed over a seat someone else had just taken.",
+    "id": "Ribuan pembeli mengincar kursi bernomor yang sama di waktu yang sama, dan tiap kursi hanya boleh jatuh ke satu orang. Di uji yang direkam, 14.465 percobaan menahan kursi bentrok dengan orang yang baru saja mengambilnya."
+   },
+   "berubah": [
+    {
+     "en": "+ Buyers",
+     "id": "+ Pembeli"
+    },
+    {
+     "en": "+ Seat holds",
+     "id": "+ Tahan kursi"
+    },
+    {
+     "en": "+ Seat map",
+     "id": "+ Denah kursi"
+    }
+   ],
+   "metrik": {
+    "kursi": {
+     "en": "1,200",
+     "id": "1.200"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "api": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "ticket",
+      "label": {
+       "en": [
+        "Seat",
+        "holds"
+       ],
+       "id": [
+        "Tahan",
+        "kursi"
+       ]
+      }
+     },
+     "kursi": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Seat map",
+       "id": "Denah kursi"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "1,200 seats",
+         "id": "1.200 kursi"
+        },
+        "tone": "paper",
+        "icon": "ticket"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oa": {
+      "from": "orang",
+      "to": "api",
+      "pts": [
+       "orang",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ak": {
+      "from": "api",
+      "to": "kursi",
+      "pts": [
+       "api",
+       [
+        "kursi",
+        "api"
+       ],
+       "kursi"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oa"
+      ],
+      "kind": "req",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "ak"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Clash",
+    "id": "Bentrok"
+   }
+  },
+  {
+   "judul": {
+    "en": "A hold: one seat, one holder, a timer",
+    "id": "Tahan kursi: satu kursi, satu pemegang, ada pewaktu"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "A buyer first holds the seat for 30 seconds to pay. The shop checks \"is it free, has it expired\" and writes the hold in one indivisible step, so two people can never hold the same seat. An unpaid hold returns the seat when the timer runs out.",
+    "id": "Pembeli menahan kursi dulu selama 30 detik untuk membayar. Toko memeriksa \"kosong atau sudah kedaluwarsa\" dan menulis tahanannya dalam satu langkah yang tidak bisa dipotong, jadi dua orang tidak pernah memegang kursi yang sama. Tahanan yang tidak dibayar mengembalikan kursinya saat pewaktu habis."
+   },
+   "tahu": {
+    "en": "In the lab 85% of buyers who hold a seat pay; the rest walk away.",
+    "id": "Di lab 85% pembeli yang menahan kursi membayar; sisanya pergi."
+   },
+   "berubah": [
+    {
+     "en": "+ Hold with expiry",
+     "id": "+ Tahanan dengan batas waktu"
+    },
+    {
+     "en": "~ 30 s timer",
+     "id": "~ pewaktu 30 dtk"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "api": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "ticket",
+      "label": {
+       "en": [
+        "Seat",
+        "holds"
+       ],
+       "id": [
+        "Tahan",
+        "kursi"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "30 s hold",
+         "id": "tahan 30 dtk"
+        },
+        "tone": "green",
+        "icon": "clock"
+       }
+      ]
+     },
+     "kursi": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Seat map",
+       "id": "Denah kursi"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "1 holder per seat",
+         "id": "1 pemegang per kursi"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oa": {
+      "from": "orang",
+      "to": "api",
+      "pts": [
+       "orang",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ak": {
+      "from": "api",
+      "to": "kursi",
+      "pts": [
+       "api",
+       [
+        "kursi",
+        "api"
+       ],
+       "kursi"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oa"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "ak"
+      ],
+      "kind": "ping",
+      "rate": 0.8,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Hold",
+    "id": "Tahan"
+   }
+  },
+  {
+   "judul": {
+    "en": "Bots hold seats and never pay",
+    "id": "Bot menahan kursi dan tidak pernah membayar"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "A bot can hold seats over and over without ever paying, so real buyers find them taken. Without defences, 60 bots held up to 423 of 1,200 seats until the sale ended, and only 777 seats sold.",
+    "id": "Bot bisa menahan kursi berulang kali tanpa pernah membayar, sampai pembeli sungguhan hanya kebagian sisanya. Tanpa pertahanan, 60 bot menahan sampai 423 dari 1.200 kursi sampai penjualan selesai, dan hanya 777 kursi terjual."
+   },
+   "tahu": {
+    "en": "This is called Denial of Inventory: the stock is not stolen, just kept out of reach.",
+    "id": "Ini disebut Denial of Inventory: stoknya tidak dicuri, hanya ditahan di luar jangkauan."
+   },
+   "berubah": [
+    {
+     "en": "+ Bots",
+     "id": "+ Bot"
+    },
+    {
+     "en": "+ 423 seats held by bots",
+     "id": "+ 423 kursi ditahan bot"
+    }
+   ],
+   "metrik": {
+    "terjual": {
+     "en": "777",
+     "id": "777"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "sub": {
+       "en": "60 identities",
+       "id": "60 identitas"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "423 seats held",
+         "id": "423 kursi ditahan"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.7
+     },
+     "api": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "ticket",
+      "label": {
+       "en": [
+        "Seat",
+        "holds"
+       ],
+       "id": [
+        "Tahan",
+        "kursi"
+       ]
+      }
+     },
+     "kursi": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Seat map",
+       "id": "Denah kursi"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "777 sold of 1,200",
+         "id": "777 terjual dari 1.200"
+        },
+        "tone": "amber",
+        "icon": "ticket"
+       }
+      ],
+      "heat": 0.5
+     }
+    },
+    "tautan": {
+     "oa": {
+      "from": "orang",
+      "to": "api",
+      "pts": [
+       "orang",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "bot",
+      "to": "api",
+      "pts": [
+       "bot",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ak": {
+      "from": "api",
+      "to": "kursi",
+      "pts": [
+       "api",
+       [
+        "kursi",
+        "api"
+       ],
+       "kursi"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oa"
+      ],
+      "kind": "req",
+      "rate": 0.9
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "mine",
+      "rate": 2
+     },
+     {
+      "route": [
+       "ak"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Bots",
+    "id": "Bot"
+   }
+  },
+  {
+   "judul": {
+    "en": "Three rules against hoarding",
+    "id": "Tiga aturan melawan penimbun"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "At most 4 seats per hold. Picking again does not reset the timer. Two expired holds in a row and the identity is blocked. A bot can no longer keep the best seats by renewing them.",
+    "id": "Paling banyak 4 kursi per tahanan. Memilih ulang tidak mengulang pewaktu. Dua tahanan kedaluwarsa berturut-turut dan identitasnya diblokir. Bot tidak bisa lagi memegang kursi terbaik dengan memperpanjangnya."
+   },
+   "tahu": {
+    "en": "The block rule is our own addition: ticket vendors do not publish one. It can also lock out an honest buyer who walks away twice.",
+    "id": "Aturan blokir ini tambahan dari kami sendiri: penjual tiket tidak mengumumkannya. Ia juga bisa mengunci pembeli jujur yang pergi dua kali."
+   },
+   "berubah": [
+    {
+     "en": "+ Cap per hold",
+     "id": "+ Batas per tahanan"
+    },
+    {
+     "en": "+ Timer does not renew",
+     "id": "+ Pewaktu tidak diperpanjang"
+    },
+    {
+     "en": "+ Block after two expiries",
+     "id": "+ Blokir sesudah dua kedaluwarsa"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "sub": {
+       "en": "60 identities",
+       "id": "60 identitas"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "blocked",
+         "id": "diblokir"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ],
+      "dim": 0.5
+     },
+     "api": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "ticket",
+      "label": {
+       "en": [
+        "Seat",
+        "holds"
+       ],
+       "id": [
+        "Tahan",
+        "kursi"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "max 4 seats",
+         "id": "maks 4 kursi"
+        },
+        "tone": "green",
+        "icon": "shield"
+       },
+       {
+        "text": {
+         "en": "block after 2",
+         "id": "blokir sesudah 2"
+        },
+        "tone": "green",
+        "icon": "lock"
+       }
+      ]
+     },
+     "kursi": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Seat map",
+       "id": "Denah kursi"
+      },
+      "tags": []
+     }
+    },
+    "tautan": {
+     "oa": {
+      "from": "orang",
+      "to": "api",
+      "pts": [
+       "orang",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "bot",
+      "to": "api",
+      "pts": [
+       "bot",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ak": {
+      "from": "api",
+      "to": "kursi",
+      "pts": [
+       "api",
+       [
+        "kursi",
+        "api"
+       ],
+       "kursi"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oa"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "kill",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "ak"
+      ],
+      "kind": "req",
+      "rate": 1
+     }
+    ]
+   },
+   "short": {
+    "en": "Rules",
+    "id": "Aturan"
+   }
+  },
+  {
+   "judul": {
+    "en": "Every seat sold, none twice",
+    "id": "Semua kursi laku, tidak ada yang ganda"
+   },
+   "teknik": {
+    "en": "RESULT",
+    "id": "HASIL"
+   },
+   "isi": {
+    "en": "With the rules, all 1,200 seats sold by second 129. Bots held at most 148 seats at a time and 9 bot identities were blocked. No seat was sold twice, and the money books balanced.",
+    "id": "Dengan aturan itu, 1.200 kursi laku semua sampai detik ke-129. Bot menahan paling banyak 148 kursi sekaligus dan 9 identitas bot diblokir. Tidak ada kursi yang terjual dua kali, dan pembukuannya cocok."
+   },
+   "berubah": [
+    {
+     "en": "+ 1,200 of 1,200 sold",
+     "id": "+ 1.200 dari 1.200 laku"
+    },
+    {
+     "en": "+ 0 seats sold twice",
+     "id": "+ 0 kursi terjual dua kali"
+    }
+   ],
+   "metrik": {
+    "terjual": {
+     "en": "1,200",
+     "id": "1.200"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "sub": {
+       "en": "60 identities",
+       "id": "60 identitas"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "9 blocked",
+         "id": "9 diblokir"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ],
+      "dim": 0.5
+     },
+     "api": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "ticket",
+      "label": {
+       "en": [
+        "Seat",
+        "holds"
+       ],
+       "id": [
+        "Tahan",
+        "kursi"
+       ]
+      }
+     },
+     "kursi": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Seat map",
+       "id": "Denah kursi"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "1,200 sold of 1,200",
+         "id": "1.200 terjual dari 1.200"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oa": {
+      "from": "orang",
+      "to": "api",
+      "pts": [
+       "orang",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "bot",
+      "to": "api",
+      "pts": [
+       "bot",
+       "api"
+      ],
+      "heads": "end"
+     },
+     "ak": {
+      "from": "api",
+      "to": "kursi",
+      "pts": [
+       "api",
+       [
+        "kursi",
+        "api"
+       ],
+       "kursi"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oa"
+      ],
+      "kind": "req",
+      "rate": 0.5
+     }
+    ]
+   },
+   "short": {
+    "en": "Result",
+    "id": "Hasil"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Change the rules",
+   "id": "Ubah aturannya"
+  },
+  "pengantar": {
+   "en": "Pick how many bots attack and which rules are on. The numbers come from the lab's own seat simulator, not from a server.",
+   "id": "Pilih berapa bot yang menyerang dan aturan mana yang aktif. Angkanya dari simulator kursi lab sendiri, bukan dari server."
+  },
+  "adegan": {
+   "entitas": {
+    "orang": {
+     "type": "crowd",
+     "x0": -3,
+     "x1": 3,
+     "y0": -15,
+     "y1": -9,
+     "count": 14,
+     "label": {
+      "en": "Buyers",
+      "id": "Pembeli"
+     }
+    },
+    "bot": {
+     "type": "block",
+     "x": -10,
+     "y": 1,
+     "color": "purple",
+     "glyph": "bot",
+     "label": {
+      "en": [
+       "Bots"
+      ],
+      "id": [
+       "Bot"
+      ]
+     },
+     "sub": {
+      "en": "60 identities",
+      "id": "60 identitas"
+     }
+    },
+    "api": {
+     "type": "block",
+     "x": 0,
+     "y": 1,
+     "color": "orange",
+     "glyph": "ticket",
+     "label": {
+      "en": [
+       "Seat",
+       "holds"
+      ],
+      "id": [
+       "Tahan",
+       "kursi"
+      ]
+     }
+    },
+    "kursi": {
+     "type": "db",
+     "x": 10,
+     "y": -1,
+     "label": {
+      "en": "Seat map",
+      "id": "Denah kursi"
+     },
+     "tags": []
+    }
+   },
+   "tautan": {
+    "oa": {
+     "from": "orang",
+     "to": "api",
+     "pts": [
+      "orang",
+      "api"
+     ],
+     "heads": "end"
+    },
+    "ba": {
+     "from": "bot",
+     "to": "api",
+     "pts": [
+      "bot",
+      "api"
+     ],
+     "heads": "end"
+    },
+    "ak": {
+     "from": "api",
+     "to": "kursi",
+     "pts": [
+      "api",
+      [
+       "kursi",
+       "api"
+      ],
+      "kursi"
+     ],
+     "heads": "end"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "oa"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "ba"
+     ],
+     "kind": "mine",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "ak"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "bot",
+    "label": {
+     "en": "Bot identities",
+     "id": "Identitas bot"
+    },
+    "min": 0,
+    "max": 240,
+    "langkah": 10,
+    "awal": 60,
+    "satuan": "",
+    "bantu": {
+     "en": "Recorded runs: 60",
+     "id": "Uji yang direkam: 60"
+    }
+   },
+   {
+    "id": "maks",
+    "label": {
+     "en": "Seats per hold",
+     "id": "Kursi per tahanan"
+    },
+    "min": 1,
+    "max": 10,
+    "langkah": 1,
+    "awal": 4,
+    "satuan": "",
+    "bantu": {
+     "en": "Recorded: 4 with defences, 10 without",
+     "id": "Rekaman: 4 dengan pertahanan, 10 tanpa"
+    }
+   },
+   {
+    "id": "hukuman",
+    "label": {
+     "en": "Expired holds before a block",
+     "id": "Tahanan kedaluwarsa sebelum diblokir"
+    },
+    "min": 0,
+    "max": 4,
+    "langkah": 1,
+    "awal": 2,
+    "satuan": "",
+    "teks": {
+     "0": {
+      "en": "never",
+      "id": "tidak pernah"
+     }
+    },
+    "bantu": {
+     "en": "0 means never blocked",
+     "id": "0 berarti tidak pernah diblokir"
+    }
+   },
+   {
+    "id": "perpanjang",
+    "label": {
+     "en": "Picking again resets the timer",
+     "id": "Memilih ulang mengulang pewaktu"
+    },
+    "min": 0,
+    "max": 1,
+    "langkah": 1,
+    "awal": 0,
+    "satuan": "",
+    "teks": {
+     "0": {
+      "en": "no",
+      "id": "tidak"
+     },
+     "1": {
+      "en": "yes",
+      "id": "ya"
+     }
+    }
+   }
+  ],
+  "grid": {
+   "sumbu": [
+    [
+     0,
+     30,
+     60,
+     120,
+     240
+    ],
+    [
+     1,
+     2,
+     4,
+     6,
+     10
+    ],
+    [
+     0,
+     1,
+     2,
+     4
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "nilai": {
+    "terjual": [
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1200,
+     1192,
+     1170,
+     1200,
+     1170,
+     1199,
+     1170,
+     1194,
+     1170,
+     1182,
+     1141,
+     1200,
+     1141,
+     1199,
+     1141,
+     1190,
+     1141,
+     1183,
+     1082,
+     1200,
+     1082,
+     1200,
+     1082,
+     1193,
+     1082,
+     1172,
+     1025,
+     1200,
+     1025,
+     1200,
+     1025,
+     1183,
+     1025,
+     1178,
+     922,
+     1200,
+     922,
+     1200,
+     922,
+     1188,
+     922,
+     1183,
+     1140,
+     1200,
+     1140,
+     1198,
+     1140,
+     1186,
+     1140,
+     1160,
+     1101,
+     1200,
+     1101,
+     1182,
+     1101,
+     1161,
+     1101,
+     1145,
+     1022,
+     1200,
+     1022,
+     1186,
+     1022,
+     1156,
+     1022,
+     1096,
+     921,
+     1200,
+     921,
+     1193,
+     921,
+     1112,
+     921,
+     1091,
+     813,
+     1200,
+     813,
+     1190,
+     813,
+     1118,
+     813,
+     1163,
+     1121,
+     1198,
+     1121,
+     1178,
+     1121,
+     1168,
+     1121,
+     1105,
+     1059,
+     1195,
+     1059,
+     1157,
+     1059,
+     1119,
+     1059,
+     1073,
+     969,
+     1179,
+     969,
+     1138,
+     969,
+     1105,
+     969,
+     1018,
+     868,
+     1178,
+     868,
+     1182,
+     868,
+     1033,
+     868,
+     1004,
+     730,
+     1177,
+     730,
+     1128,
+     730,
+     1009,
+     730,
+     1148,
+     1102,
+     1188,
+     1102,
+     1183,
+     1102,
+     1150,
+     1102,
+     1099,
+     1033,
+     1184,
+     1033,
+     1181,
+     1033,
+     1099,
+     1033,
+     1003,
+     921,
+     1189,
+     921,
+     1167,
+     921,
+     1023,
+     921,
+     957,
+     789,
+     1137,
+     789,
+     1087,
+     789,
+     991,
+     789,
+     794,
+     612,
+     1168,
+     612,
+     928,
+     612,
+     801,
+     612
+    ],
+    "botMaks": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     29,
+     30,
+     29,
+     30,
+     29,
+     30,
+     29,
+     30,
+     52,
+     59,
+     52,
+     59,
+     52,
+     59,
+     52,
+     59,
+     104,
+     118,
+     104,
+     118,
+     104,
+     118,
+     104,
+     118,
+     162,
+     175,
+     162,
+     175,
+     162,
+     175,
+     162,
+     175,
+     240,
+     278,
+     240,
+     278,
+     240,
+     278,
+     240,
+     278,
+     41,
+     60,
+     33,
+     60,
+     41,
+     60,
+     41,
+     60,
+     80,
+     99,
+     60,
+     99,
+     80,
+     99,
+     80,
+     99,
+     156,
+     178,
+     124,
+     178,
+     156,
+     178,
+     156,
+     178,
+     220,
+     279,
+     180,
+     279,
+     220,
+     279,
+     220,
+     279,
+     320,
+     387,
+     320,
+     387,
+     320,
+     387,
+     320,
+     387,
+     64,
+     79,
+     43,
+     79,
+     64,
+     79,
+     64,
+     79,
+     122,
+     141,
+     78,
+     141,
+     122,
+     141,
+     122,
+     141,
+     186,
+     231,
+     136,
+     231,
+     186,
+     231,
+     186,
+     231,
+     272,
+     332,
+     222,
+     332,
+     272,
+     332,
+     272,
+     332,
+     404,
+     470,
+     370,
+     470,
+     404,
+     470,
+     404,
+     470,
+     70,
+     98,
+     52,
+     98,
+     70,
+     98,
+     70,
+     98,
+     140,
+     167,
+     98,
+     167,
+     140,
+     167,
+     140,
+     167,
+     263,
+     279,
+     196,
+     279,
+     263,
+     279,
+     263,
+     279,
+     357,
+     411,
+     294,
+     411,
+     357,
+     411,
+     357,
+     411,
+     526,
+     588,
+     500,
+     588,
+     526,
+     588,
+     526,
+     588
+    ],
+    "t95": [
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     61,
+     70,
+     86,
+     67,
+     86,
+     70,
+     86,
+     70,
+     86,
+     78,
+     101,
+     66,
+     101,
+     78,
+     101,
+     78,
+     101,
+     84,
+     210,
+     63,
+     210,
+     84,
+     210,
+     84,
+     210,
+     108,
+     210,
+     84,
+     210,
+     91,
+     210,
+     108,
+     210,
+     108,
+     210,
+     81,
+     210,
+     93,
+     210,
+     108,
+     210,
+     80,
+     97,
+     68,
+     97,
+     79,
+     97,
+     80,
+     97,
+     98,
+     210,
+     87,
+     210,
+     93,
+     210,
+     98,
+     210,
+     170,
+     210,
+     95,
+     210,
+     123,
+     210,
+     156,
+     210,
+     210,
+     210,
+     91,
+     210,
+     138,
+     210,
+     210,
+     210,
+     210,
+     210,
+     91,
+     210,
+     140,
+     210,
+     210,
+     210,
+     98,
+     210,
+     89,
+     210,
+     96,
+     210,
+     98,
+     210,
+     210,
+     210,
+     97,
+     210,
+     160,
+     210,
+     210,
+     210,
+     210,
+     210,
+     119,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     118,
+     210,
+     165,
+     210,
+     210,
+     210,
+     210,
+     210,
+     124,
+     210,
+     210,
+     210,
+     210,
+     210,
+     149,
+     210,
+     89,
+     210,
+     133,
+     210,
+     149,
+     210,
+     210,
+     210,
+     103,
+     210,
+     143,
+     210,
+     210,
+     210,
+     210,
+     210,
+     105,
+     210,
+     158,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     210,
+     151,
+     210,
+     210,
+     210,
+     210,
+     210
+    ]
+   }
+  },
+  "hitung": [
+   [
+    "terjual",
+    "grid('terjual', bot, maks, hukuman, perpanjang)"
+   ],
+   [
+    "botTahan",
+    "grid('botMaks', bot, maks, hukuman, perpanjang)"
+   ],
+   [
+    "t95",
+    "grid('t95', bot, maks, hukuman, perpanjang)"
+   ],
+   [
+    "selesai",
+    "terjual >= 1140"
+   ],
+   [
+    "bagian",
+    "botTahan / 1200"
+   ],
+   [
+    "botBeban",
+    "clamp(bot / 60, 0, 4)"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "bot": {
+     "props": {
+      "heat": "clamp(bagian * 2, 0, 1)",
+      "dim": "se(bot == 0, 1, se(hukuman > 0 && perpanjang == 0, 0.5, 0))"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{botTahan} seats held",
+        "id": "{botTahan} kursi ditahan"
+       },
+       "tone": "amber",
+       "icon": "alert"
+      }
+     ]
+    },
+    "api": {
+     "props": {},
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "max {maks} per hold",
+        "id": "maks {maks} per tahanan"
+       },
+       "tone": "paper",
+       "icon": "ticket"
+      },
+      {
+       "bila": "hukuman > 0",
+       "text": {
+        "en": "block after {hukuman}",
+        "id": "blokir sesudah {hukuman}"
+       },
+       "tone": "green",
+       "icon": "lock"
+      },
+      {
+       "bila": "perpanjang == 1",
+       "text": {
+        "en": "timer renews",
+        "id": "pewaktu diperpanjang"
+       },
+       "tone": "red",
+       "icon": "alert"
+      }
+     ]
+    },
+    "kursi": {
+     "props": {
+      "cpu": "terjual / 1200",
+      "heat": "bagian > 0.2"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{terjual} sold of 1,200",
+        "id": "{terjual} terjual dari 1.200"
+       },
+       "tone": "paper",
+       "icon": "ticket"
+      }
+     ]
+    }
+   },
+   "aliran": [
+    {
+     "rate": "1"
+    },
+    {
+     "rate": "botBeban"
+    },
+    {
+     "rate": "1"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "terjual",
+    "label": {
+     "en": "Seats sold",
+     "id": "Kursi terjual"
+    },
+    "rumus": "terjual",
+    "satuan": {
+     "en": "of 1,200",
+     "id": "dari 1.200"
+    },
+    "bukti": "model",
+    "nada": "!selesai",
+    "nadaTeks": {
+     "en": "Not sold out",
+     "id": "Belum habis"
+    }
+   },
+   {
+    "id": "bot",
+    "label": {
+     "en": "Held by bots at peak",
+     "id": "Ditahan bot saat puncak"
+    },
+    "rumus": "botTahan",
+    "satuan": {
+     "en": "seats",
+     "id": "kursi"
+    },
+    "bukti": "model",
+    "nada": "bagian > 0.2"
+   },
+   {
+    "id": "t95",
+    "label": {
+     "en": "Time to 95% sold",
+     "id": "Waktu sampai 95% laku"
+    },
+    "rumus": "t95",
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "bukti": "model",
+    "nada": "!selesai",
+    "nadaTeks": {
+     "en": "Not reached",
+     "id": "Tidak tercapai"
+    }
+   },
+   {
+    "id": "ganda",
+    "label": {
+     "en": "Seats sold twice",
+     "id": "Kursi terjual dua kali"
+    },
+    "rumus": "0",
+    "satuan": "",
+    "bukti": "rekaman"
+   }
+  ],
+  "grafik": {
+   "sumbuX": "bot",
+   "judul": {
+    "en": "Seats as bots grow (rules as set)",
+    "id": "Kursi saat bot bertambah (aturan sesuai pengaturan)"
+   },
+   "garis": [
+    {
+     "id": "terjual",
+     "label": {
+      "en": "sold",
+      "id": "terjual"
+     },
+     "rumus": "terjual"
+    },
+    {
+     "id": "botTahan",
+     "label": {
+      "en": "held by bots",
+      "id": "ditahan bot"
+     },
+     "rumus": "botTahan"
+    }
+   ],
+   "batas": [
+    {
+     "y": 1200,
+     "label": {
+      "en": "1,200 seats",
+      "id": "1.200 kursi"
+     }
+    }
+   ]
+  },
+  "pratetap": [
+   {
+    "label": {
+     "en": "Recorded: with defences",
+     "id": "Rekaman: dengan pertahanan"
+    },
+    "nilai": {
+     "bot": 60,
+     "maks": 4,
+     "hukuman": 2,
+     "perpanjang": 0
+    }
+   },
+   {
+    "label": {
+     "en": "Recorded: without defences",
+     "id": "Rekaman: tanpa pertahanan"
+    },
+    "nilai": {
+     "bot": 60,
+     "maks": 10,
+     "hukuman": 0,
+     "perpanjang": 1
+    }
+   },
+   {
+    "label": {
+     "en": "No bots",
+     "id": "Tanpa bot"
+    },
+    "nilai": {
+     "bot": 0,
+     "maks": 10,
+     "hukuman": 0,
+     "perpanjang": 1
+    }
+   },
+   {
+    "label": {
+     "en": "4x the bots, defended",
+     "id": "4x bot, dengan pertahanan"
+    },
+    "nilai": {
+     "bot": 240,
+     "maks": 4,
+     "hukuman": 2,
+     "perpanjang": 0
+    }
+   },
+   {
+    "label": {
+     "en": "4x the bots, undefended",
+     "id": "4x bot, tanpa pertahanan"
+    },
+    "nilai": {
+     "bot": 240,
+     "maks": 10,
+     "hukuman": 0,
+     "perpanjang": 1
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Every number in the readouts comes from the lab's seat simulator (web/src/kursi/simulasi.ts, fixed seed 7), run on a grid of 200 settings and interpolated in between. It is a model, not a server.",
+    "id": "Semua angka di bacaan datang dari simulator kursi lab (web/src/kursi/simulasi.ts, benih tetap 7), dijalankan di grid 200 pengaturan dan diinterpolasi di antaranya. Ini model, bukan server."
+   },
+   {
+    "en": "Against the two recordings the simulator is close but not equal: with defences it sells 1,186 seats (recorded 1,200) and bots hold up to 156 (recorded 148); without, it sells 813 (recorded 777) and bots hold up to 387 (recorded 423).",
+    "id": "Terhadap dua rekaman, simulator dekat tetapi tidak sama: dengan pertahanan menjual 1.186 kursi (rekaman 1.200) dan bot menahan sampai 156 (rekaman 148); tanpa pertahanan menjual 813 (rekaman 777) dan bot menahan sampai 387 (rekaman 423)."
+   },
+   {
+    "en": "Time to 95% sold is used instead of \"sold out\": the simulator often leaves a few seats unsold even when the sale is effectively over. It is also slower than the recording: with defences 123 s against 68 s recorded. Read the time as a direction (more bots, later), not as a size.",
+    "id": "Dipakai \"waktu sampai 95% laku\", bukan \"habis\": simulator sering menyisakan beberapa kursi walau penjualan praktis selesai. Ia juga lebih lambat dari rekaman: dengan pertahanan 123 dtk, rekaman 68 dtk. Baca waktu sebagai arah (bot lebih banyak, makin lambat), bukan sebagai ukuran."
+   },
+   {
+    "en": "Buyers pay with probability 85%, hold for 30 s, and bots hold with one identity each; the simulator does not model CPU or answer times.",
+    "id": "Pembeli membayar dengan peluang 85%, menahan 30 dtk, dan tiap bot memakai satu identitas; simulator tidak memodelkan CPU atau waktu jawab."
+   },
+   {
+    "en": "Seats sold twice is 0 in both recordings: a seat is written in one indivisible step and a second database guard rejects duplicates. A design guarantee backed by the recordings, not computed from the sliders.",
+    "id": "Kursi terjual dua kali 0 di kedua rekaman: kursi ditulis dalam satu langkah yang tidak bisa dipotong dan penjaga kedua di database menolak duplikat. Jaminan desain yang didukung rekaman, bukan hasil hitungan slider."
+   }
+  ]
+ }
+}

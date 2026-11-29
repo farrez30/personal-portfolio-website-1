@@ -49,6 +49,16 @@ export const eksperimen = [
         },
         meta: { id: "Model, bukan rekaman", en: "A model, not a recording" },
       },
+      {
+        kunci: "penjelas-flash-sale",
+        berkas: "sdl-01-flash-sale",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu geser sendiri pembeli, replika, dan laju panggil. Kapasitas dari kalibrasi laptop, sisanya model.",
+          en: "Seven steps, then move buyers, replicas and call rate yourself. Capacity from the laptop calibration, the rest a model.",
+        },
+        meta: { id: "Rekaman 20 Nov 2026, plus model", en: "Recorded 20 Nov 2026, plus a model" },
+      },
     ],
   },
   // Eksperimen 2 sampai 4 memakai toko dan zona yang sama dengan flash sale (repo flash-sale-lab).
@@ -146,6 +156,16 @@ export const eksperimen = [
         },
         meta: { id: "Rekaman 23 Nov 2026, plus simulator", en: "Recorded 23 Nov 2026, plus a simulator" },
       },
+      {
+        kunci: "penjelas-kursi",
+        berkas: "sdl-05-kursi",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Lima langkah, lalu ubah jumlah bot dan aturan tahan kursi. Angkanya dari simulator lab, bukan dari server.",
+          en: "Five steps, then change the bots and the seat-hold rules. The numbers come from the lab's own simulator, not a server.",
+        },
+        meta: { id: "Rekaman 23 Nov 2026, plus simulator", en: "Recorded 23 Nov 2026, plus a simulator" },
+      },
     ],
   },
   {
@@ -201,8 +221,11 @@ export const eksperimen = [
 
 // Alamat halaman eksperimen di farrez.vercel.app. Halaman zona berbahasa Inggris bila tanpa
 // parameter (keputusan Farrez 23 Nov 2026), jadi versi Indonesia situs membawa ?bahasa=id.
+// Halaman dengan `berkas` adalah penjelas interaktif statis di public/lab/penjelas/ (dibangun dari
+// penjelas-interaktif di ai-farrez), bukan halaman zona. Bahasa dibawa lewat ?bahasa=id yang sama.
+export const PENJELAS = "/lab/penjelas";
 export function alamatHalaman(e, h, locale) {
-  const dasar = `/lab/${e.zona}/${h.kunci}`;
+  const dasar = h.berkas ? `${PENJELAS}/${h.berkas}.html` : `/lab/${e.zona}/${h.kunci}`;
   return locale === "id" ? `${dasar}?bahasa=id` : dasar;
 }
 
@@ -214,7 +237,7 @@ export function aturanZona() {
   const rewrites = [];
   const redirects = [];
   const perZona = new Map();
-  for (const e of eksperimen) perZona.set(e.zona, [...(perZona.get(e.zona) ?? []), ...e.halaman]);
+  for (const e of eksperimen) perZona.set(e.zona, [...(perZona.get(e.zona) ?? []), ...e.halaman.filter((h) => !h.berkas)]);
   for (const [zona, halaman] of perZona) {
     const asal = ZONA[zona];
     const awal = `/lab/${zona}`;
