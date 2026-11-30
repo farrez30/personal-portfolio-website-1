@@ -1,0 +1,3072 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-07 / Abuse and defense",
+  "id": "SDL-07 / Penyalahgunaan dan pertahanan"
+ },
+ "tingkat": {
+  "en": "Intermediate",
+  "id": "Menengah"
+ },
+ "menit": 7,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Stopping bots bothers some honest buyers too",
+  "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+ },
+ "ringkasan": {
+  "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+  "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: people, bots, a guard that scores visitors, a shadow queue and the rice cookers, with a switch for the defense and sliders for the two score lines and the puzzle size.",
+  "id": "Adegan isometrik: orang, bot, penjaga yang menilai pengunjung, antrean bayangan, dan rice cooker, dengan sakelar pertahanan dan slider untuk dua garis skor dan ukuran soal."
+ },
+ "metrik": [
+  {
+   "id": "stok",
+   "label": {
+    "en": "Rice cookers",
+    "id": "Rice cooker"
+   }
+  },
+  {
+   "id": "bot",
+   "label": {
+    "en": "Bought by bots",
+    "id": "Dibeli bot"
+   }
+  },
+  {
+   "id": "orang",
+   "label": {
+    "en": "Bought by people",
+    "id": "Dibeli orang"
+   }
+  },
+  {
+   "id": "ganggu",
+   "label": {
+    "en": "People bothered",
+    "id": "Orang terganggu"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "req",
+   {
+    "en": "person",
+    "id": "orang"
+   }
+  ],
+  [
+   "mine",
+   {
+    "en": "bot",
+    "id": "bot"
+   }
+  ],
+  [
+   "kill",
+   {
+    "en": "stopped",
+    "id": "tertahan"
+   }
+  ]
+ ],
+ "goals": [
+  {
+   "text": {
+    "en": "Why rules that count per name fail against bots",
+    "id": "Kenapa aturan yang menghitung per nama gagal melawan bot"
+   },
+   "step": 2
+  },
+  {
+   "text": {
+    "en": "How a score from several signals sorts people and bots",
+    "id": "Bagaimana skor dari beberapa tanda memilah orang dan bot"
+   },
+   "step": 3
+  },
+  {
+   "text": {
+    "en": "What a puzzle and a shadow queue each do, and what they cost",
+    "id": "Apa yang dikerjakan soal dan antrean bayangan, dan berapa harganya"
+   },
+   "step": 5
+  },
+  {
+   "text": {
+    "en": "Why honest people get bothered, and which bot still gets through",
+    "id": "Kenapa orang jujur ikut terganggu, dan bot mana yang tetap lolos"
+   },
+   "step": 7
+  }
+ ],
+ "seri": {
+  "nomor": 7,
+  "dari": 7,
+  "sebelumnya": {
+   "judul": {
+    "en": "Likes must be exact, views can be close",
+    "id": "Like harus pas, view boleh kira-kira"
+   },
+   "href": "sdl-06-like.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "Bots in the line",
+    "id": "Bot ikut antre"
+   },
+   "chapter": "problem",
+   "isi": {
+    "en": "600 rice cookers go on sale. In 40 seconds 2,866 people and 2,597 bots line up, and the bots buy faster. With no defense it sold out 22 seconds after opening, and 433 of the 600 went to bots.",
+    "id": "600 rice cooker dijual. Dalam 40 detik datang 2.866 orang dan 2.597 bot, dan bot membeli lebih cepat. Tanpa pertahanan, stok habis 22 detik sesudah dibuka, dan 433 dari 600 jatuh ke bot."
+   },
+   "berubah": [
+    {
+     "en": "+ People",
+     "id": "+ Orang"
+    },
+    {
+     "en": "+ Bots",
+     "id": "+ Bot"
+    },
+    {
+     "en": "+ 600 rice cookers",
+     "id": "+ 600 rice cooker"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "433",
+     "id": "433"
+    },
+    "orang": {
+     "en": "167",
+     "id": "167"
+    },
+    "ganggu": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 16,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "2,597 arrived",
+         "id": "2.597 datang"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "600 left",
+         "id": "sisa 600"
+        },
+        "tone": "paper",
+        "icon": "check"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oc": {
+      "from": "orang",
+      "to": "rak",
+      "pts": [
+       "orang",
+       [
+        "rak",
+        "orang"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     },
+     "br": {
+      "from": "bot",
+      "to": "rak",
+      "pts": [
+       "bot",
+       [
+        "rak",
+        "bot"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oc"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "br"
+      ],
+      "kind": "mine",
+      "rate": 2
+     }
+    ]
+   },
+   "short": {
+    "en": "Bots",
+    "id": "Bot"
+   }
+  },
+  {
+   "judul": {
+    "en": "A name costs a bot nothing",
+    "id": "Nama tidak makan biaya bagi bot"
+   },
+   "chapter": "problem",
+   "isi": {
+    "en": "The last lesson counted views per name, and bots simply used a new name each time: 2,401 of 11,402 bot views still counted. Any rule that counts per name fails the same way. What is harder to change is the device, the network and how fast someone moves.",
+    "id": "Pelajaran sebelumnya menghitung view per nama, dan bot tinggal memakai nama baru tiap kali: 2.401 dari 11.402 view bot tetap terhitung. Aturan apa pun yang menghitung per nama gagal dengan cara yang sama. Yang lebih susah diganti: perangkat, jaringan, dan seberapa cepat orang bergerak."
+   },
+   "berubah": [
+    {
+     "en": "+ 2,401 bot views got through",
+     "id": "+ 2.401 view bot lolos"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "433",
+     "id": "433"
+    },
+    "orang": {
+     "en": "167",
+     "id": "167"
+    },
+    "ganggu": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 10,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "new name each time",
+         "id": "nama baru tiap kali"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "2,401 of 11,402 counted",
+         "id": "2.401 dari 11.402 terhitung"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.5
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      }
+     }
+    },
+    "tautan": {
+     "oc": {
+      "from": "orang",
+      "to": "rak",
+      "pts": [
+       "orang",
+       [
+        "rak",
+        "orang"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     },
+     "br": {
+      "from": "bot",
+      "to": "rak",
+      "pts": [
+       "bot",
+       [
+        "rak",
+        "bot"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oc"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "br"
+      ],
+      "kind": "mine",
+      "rate": 2
+     }
+    ]
+   },
+   "short": {
+    "en": "Free names",
+    "id": "Nama gratis"
+   }
+  },
+  {
+   "judul": {
+    "en": "A score from 8 signals",
+    "id": "Skor dari 8 tanda"
+   },
+   "chapter": "solution",
+   "isi": {
+    "en": "Every visitor gets a score from 8 signals: the device fingerprint, headless flags, a data-center address, a busy network, and how fast they join the line and press Buy. Each signal has a weight. 30 points or more gets a puzzle, 60 or more goes to the shadow queue.",
+    "id": "Tiap pengunjung diberi skor dari 8 tanda: sidik perangkat, tanda headless, alamat pusat data, jaringan yang ramai, dan seberapa cepat ia antre dan menekan Beli. Tiap tanda punya bobot. Skor 30 ke atas dapat soal, 60 ke atas masuk antrean bayangan."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "A weighted score from device, network and speed",
+     "id": "Skor berbobot dari perangkat, jaringan, dan kecepatan"
+    },
+    "bukan": {
+     "en": "Rules that count per name",
+     "id": "Aturan yang menghitung per nama"
+    },
+    "sebab": {
+     "en": "A new name is free for a bot. A device, a network and how fast someone moves are harder to change.",
+     "id": "Nama baru gratis bagi bot. Perangkat, jaringan, dan seberapa cepat orang bergerak lebih susah diganti."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ 8 signals with weights",
+     "id": "+ 8 tanda dengan bobot"
+    },
+    {
+     "en": "+ Puzzle from 30",
+     "id": "+ Soal mulai 30"
+    },
+    {
+     "en": "+ Shadow queue from 60",
+     "id": "+ Antrean bayangan mulai 60"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "433",
+     "id": "433"
+    },
+    "orang": {
+     "en": "167",
+     "id": "167"
+    },
+    "ganggu": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      }
+     },
+     "jaga": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "green",
+      "glyph": "shield",
+      "label": {
+       "en": [
+        "Guard"
+       ],
+       "id": [
+        "Penjaga"
+       ]
+      },
+      "sub": {
+       "en": "score + puzzle",
+       "id": "skor + soal"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "puzzle from 30",
+         "id": "soal mulai 30"
+        },
+        "tone": "green",
+        "icon": "puzzle"
+       },
+       {
+        "text": {
+         "en": "shadow from 60",
+         "id": "bayangan mulai 60"
+        },
+        "tone": "green",
+        "icon": "eyeOff"
+       }
+      ]
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      }
+     }
+    },
+    "tautan": {
+     "oj": {
+      "from": "orang",
+      "to": "jaga",
+      "pts": [
+       "orang",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "bj": {
+      "from": "bot",
+      "to": "jaga",
+      "pts": [
+       "bot",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "jr": {
+      "from": "jaga",
+      "to": "rak",
+      "pts": [
+       "jaga",
+       [
+        "rak",
+        "jaga"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oj"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "bj"
+      ],
+      "kind": "mine",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "jr"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Score",
+    "id": "Skor"
+   }
+  },
+  {
+   "judul": {
+    "en": "A puzzle for the middle",
+    "id": "Soal untuk yang di tengah"
+   },
+   "chapter": "solution",
+   "isi": {
+    "en": "A puzzle asks the device to find a number so that a SHA-256 hash starts with a set number of zero bits. One server core solves a 16-bit puzzle in about 17.2 ms (measured at 3.8 million hashes a second). The load test used 12 bits so k6 could carry it.",
+    "id": "Soal meminta perangkat mencari angka supaya hash SHA-256 diawali sejumlah bit nol. Satu inti server menyelesaikan soal 16 bit dalam sekitar 17,2 ms (diukur 3,8 juta hash per detik). Uji beban memakai 12 bit supaya k6 sanggup membawanya."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "A proof-of-work puzzle in the load test",
+     "id": "Soal proof-of-work di uji beban"
+    },
+    "bukan": {
+     "en": "Real Cloudflare Turnstile",
+     "id": "Cloudflare Turnstile sungguhan"
+    },
+    "sebab": {
+     "en": "k6 can only use Turnstile test keys that always pass or always fail, so a load test would measure nothing. Turnstile stays in the text as the product a shop would buy.",
+     "id": "k6 hanya bisa memakai kunci uji Turnstile yang selalu lolos atau selalu gagal, jadi uji beban tidak mengukur apa-apa. Turnstile tetap ada di teks sebagai produk yang akan dibeli toko."
+    }
+   },
+   "callout": {
+    "jenis": "tip",
+    "teks": {
+     "en": "A phone needs longer than a server core. The load test assumed 0.5 to 3 seconds for a person. That is an assumption, not a measurement.",
+     "id": "HP butuh lebih lama daripada satu inti server. Uji beban mengandaikan 0,5 sampai 3 detik untuk satu orang. Itu pengandaian, bukan hasil ukur."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Puzzle of 12 bits in the test",
+     "id": "+ Soal 12 bit di uji"
+    },
+    {
+     "en": "~ 16 bits: about 17.2 ms on a core",
+     "id": "~ 16 bit: sekitar 17,2 ms di satu inti"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "433",
+     "id": "433"
+    },
+    "orang": {
+     "en": "167",
+     "id": "167"
+    },
+    "ganggu": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 12,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "25 solved one",
+         "id": "25 menyelesaikan soal"
+        },
+        "tone": "amber",
+        "icon": "puzzle"
+       }
+      ]
+     },
+     "jaga": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "green",
+      "glyph": "shield",
+      "label": {
+       "en": [
+        "Guard"
+       ],
+       "id": [
+        "Penjaga"
+       ]
+      },
+      "sub": {
+       "en": "score + puzzle",
+       "id": "skor + soal"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "12 bits",
+         "id": "12 bit"
+        },
+        "tone": "green",
+        "icon": "puzzle"
+       },
+       {
+        "text": {
+         "en": "1.1 ms to solve",
+         "id": "1,1 ms per soal"
+        },
+        "tone": "paper",
+        "icon": "clock"
+       }
+      ]
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      }
+     }
+    },
+    "tautan": {
+     "oj": {
+      "from": "orang",
+      "to": "jaga",
+      "pts": [
+       "orang",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "bj": {
+      "from": "bot",
+      "to": "jaga",
+      "pts": [
+       "bot",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "jr": {
+      "from": "jaga",
+      "to": "rak",
+      "pts": [
+       "jaga",
+       [
+        "rak",
+        "jaga"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oj"
+      ],
+      "kind": "req",
+      "rate": 1
+     },
+     {
+      "route": [
+       "bj"
+      ],
+      "kind": "heavy",
+      "rate": 1
+     },
+     {
+      "route": [
+       "jr"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Puzzle",
+    "id": "Soal"
+   }
+  },
+  {
+   "judul": {
+    "en": "A queue that never calls",
+    "id": "Antrean yang tidak pernah memanggil"
+   },
+   "chapter": "solution",
+   "isi": {
+    "en": "A high score gets a shadow ticket: it looks like a real place in line, but it never moves and is never called. 460 script bots and 428 farm bots waited there, and so did 11 honest people on a VPN.",
+    "id": "Skor tinggi dapat tiket bayangan: kelihatan seperti nomor antrean biasa, tetapi tidak pernah maju dan tidak pernah dipanggil. 460 bot skrip dan 428 bot peternakan menunggu di sana, dan 11 orang jujur yang memakai VPN ikut."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "A silent shadow queue for high scores",
+     "id": "Antrean bayangan yang diam untuk skor tinggi"
+    },
+    "bukan": {
+     "en": "Refusing with an error, or only pass and puzzle",
+     "id": "Menolak dengan galat, atau hanya lolos dan soal"
+    },
+    "sebab": {
+     "en": "The shadow ticket is signed like a real one and answers like one, so the bot sees a normal place in line. It never enters the real queue, so it takes nothing from people.",
+     "id": "Tiket bayangan ditandatangani seperti tiket asli dan menjawab seperti tiket asli, jadi bot melihat nomor antrean biasa. Ia tidak pernah masuk antrean sungguhan, jadi tidak mengambil jatah orang."
+    }
+   },
+   "callout": {
+    "jenis": "warn",
+    "teks": {
+     "en": "A person who lands there cannot tell why. In the four recordings with the defense on, between 0 and 11 honest people did.",
+     "id": "Orang yang masuk ke sana tidak tahu sebabnya. Di keempat rekaman dengan pertahanan menyala, antara 0 dan 11 orang jujur mengalaminya."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ 888 bots in the shadow queue",
+     "id": "+ 888 bot di antrean bayangan"
+    },
+    {
+     "en": "+ 11 honest people in it too",
+     "id": "+ 11 orang jujur ikut"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "433",
+     "id": "433"
+    },
+    "orang": {
+     "en": "167",
+     "id": "167"
+    },
+    "ganggu": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 12,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "888 stuck",
+         "id": "888 tertahan"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ],
+      "dim": 0.5
+     },
+     "jaga": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "green",
+      "glyph": "shield",
+      "label": {
+       "en": [
+        "Guard"
+       ],
+       "id": [
+        "Penjaga"
+       ]
+      },
+      "sub": {
+       "en": "score + puzzle",
+       "id": "skor + soal"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "shadow ticket",
+         "id": "tiket bayangan"
+        },
+        "tone": "green",
+        "icon": "eyeOff"
+       }
+      ]
+     },
+     "bayangan": {
+      "type": "queue",
+      "x": -10,
+      "y": -3.4,
+      "dir": [
+       0,
+       -1
+      ],
+      "gap": 1.15,
+      "n": 8,
+      "color": "#a58cf0"
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      }
+     }
+    },
+    "tautan": {
+     "oj": {
+      "from": "orang",
+      "to": "jaga",
+      "pts": [
+       "orang",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "bj": {
+      "from": "bot",
+      "to": "jaga",
+      "pts": [
+       "bot",
+       "jaga"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     },
+     "jr": {
+      "from": "jaga",
+      "to": "rak",
+      "pts": [
+       "jaga",
+       [
+        "rak",
+        "jaga"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oj"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "bj"
+      ],
+      "kind": "kill",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "jr"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Shadow queue",
+    "id": "Antrean bayangan"
+   }
+  },
+  {
+   "judul": {
+    "en": "Bots got 68, not 433",
+    "id": "Bot kebagian 68, bukan 433"
+   },
+   "chapter": "tradeoff",
+   "isi": {
+    "en": "With the defense on, bots got 68 of 600 rice cookers instead of 433, and people got 532 instead of 167. It sold out 24 seconds after opening, not 22. The price: 237 honest people got a puzzle or a shadow ticket, and 147 of them still bought one.",
+    "id": "Dengan pertahanan menyala, bot kebagian 68 dari 600 rice cooker, bukan 433, dan orang kebagian 532, bukan 167. Stok habis 24 detik sesudah dibuka, bukan 22. Harganya: 237 orang jujur dapat soal atau tiket bayangan, dan 147 di antaranya tetap kebagian."
+   },
+   "callout": {
+    "jenis": "insight",
+    "teks": {
+     "en": "The check itself was cheap: p95 0.43 to 0.73 ms per check across 8 runs on a laptop that was never quiet (CPU 29 to 100%). Request p95 was 1.11 to 1.89 ms with the defense on, 0.75 to 1.14 ms off.",
+     "id": "Pemeriksaannya sendiri murah: p95 0,43 sampai 0,73 ms per pemeriksaan dari 8 rekaman di laptop yang tidak pernah sepi (CPU 29 sampai 100%). p95 permintaan 1,11 sampai 1,89 ms saat pertahanan menyala, 0,75 sampai 1,14 ms saat mati."
+    }
+   },
+   "berubah": [
+    {
+     "en": "~ Bots: 68 instead of 433",
+     "id": "~ Bot: 68, bukan 433"
+    },
+    {
+     "en": "~ People: 532 instead of 167",
+     "id": "~ Orang: 532, bukan 167"
+    },
+    {
+     "en": "+ 237 people bothered",
+     "id": "+ 237 orang terganggu"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "68",
+     "id": "68"
+    },
+    "orang": {
+     "en": "532",
+     "id": "532"
+    },
+    "ganggu": {
+     "en": "237",
+     "id": "237"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "68 bought",
+         "id": "68 membeli"
+        },
+        "tone": "amber",
+        "icon": "bot"
+       }
+      ],
+      "dim": 0.5
+     },
+     "jaga": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "green",
+      "glyph": "shield",
+      "label": {
+       "en": [
+        "Guard"
+       ],
+       "id": [
+        "Penjaga"
+       ]
+      },
+      "sub": {
+       "en": "score + puzzle",
+       "id": "skor + soal"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "237 bothered",
+         "id": "237 terganggu"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "532 to people",
+         "id": "532 ke orang"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "68 to bots",
+         "id": "68 ke bot"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oj": {
+      "from": "orang",
+      "to": "jaga",
+      "pts": [
+       "orang",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "bj": {
+      "from": "bot",
+      "to": "jaga",
+      "pts": [
+       "bot",
+       "jaga"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     },
+     "jr": {
+      "from": "jaga",
+      "to": "rak",
+      "pts": [
+       "jaga",
+       [
+        "rak",
+        "jaga"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oj"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "bj"
+      ],
+      "kind": "kill",
+      "rate": 1
+     },
+     {
+      "route": [
+       "jr"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Result",
+    "id": "Hasil"
+   }
+  },
+  {
+   "judul": {
+    "en": "The bot that slips through",
+    "id": "Bot yang tetap lolos"
+   },
+   "chapter": "insight",
+   "isi": {
+    "en": "The stealth bot got 43 with the defense on, more than the 14 without it, because the bots it raced against were stopped. None of the signals tells it from a person: its own fingerprint, a home network, human timing, and it pays the puzzle in milliseconds.",
+    "id": "Bot siluman dapat 43 saat pertahanan menyala, lebih banyak daripada 14 saat mati, karena bot yang jadi saingannya tertahan. Tidak satu pun tanda yang membedakannya dari orang: sidiknya sendiri, jaringan rumahan, geraknya seperti orang, dan soalnya ia bayar dalam hitungan milidetik."
+   },
+   "callout": {
+    "jenis": "next",
+    "teks": {
+     "en": "Catching it takes history (accounts, payment cards) or a limit per real person (ID checks, verified fan lists). This shop has neither.",
+     "id": "Untuk menangkapnya perlu riwayat (akun, kartu pembayaran) atau batas per orang sungguhan (cek KTP, daftar fans terverifikasi). Toko ini belum punya keduanya."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Stealth bot: 43 rice cookers",
+     "id": "+ Bot siluman: 43 rice cooker"
+    }
+   ],
+   "metrik": {
+    "stok": 600,
+    "bot": {
+     "en": "68",
+     "id": "68"
+    },
+    "orang": {
+     "en": "532",
+     "id": "532"
+    },
+    "ganggu": {
+     "en": "237",
+     "id": "237"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "stealth bot got 43",
+         "id": "bot siluman dapat 43"
+        },
+        "tone": "red",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "looks like a person",
+         "id": "terlihat seperti orang"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.5
+     },
+     "jaga": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "green",
+      "glyph": "shield",
+      "label": {
+       "en": [
+        "Guard"
+       ],
+       "id": [
+        "Penjaga"
+       ]
+      },
+      "sub": {
+       "en": "score + puzzle",
+       "id": "skor + soal"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "no signal fires",
+         "id": "tidak ada tanda yang menyala"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "rak": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Rice cookers",
+       "id": "Rice cooker"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "68 to bots",
+         "id": "68 ke bot"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "oj": {
+      "from": "orang",
+      "to": "jaga",
+      "pts": [
+       "orang",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "bj": {
+      "from": "bot",
+      "to": "jaga",
+      "pts": [
+       "bot",
+       "jaga"
+      ],
+      "heads": "end"
+     },
+     "jr": {
+      "from": "jaga",
+      "to": "rak",
+      "pts": [
+       "jaga",
+       [
+        "rak",
+        "jaga"
+       ],
+       "rak"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "oj"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "bj"
+      ],
+      "kind": "mine",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "jr"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Stealth bot",
+    "id": "Bot siluman"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Move the rules",
+   "id": "Geser aturannya"
+  },
+  "pengantar": {
+   "en": "Turn the defense on and off, then move the two score lines and the puzzle size. Lowering a line stops more bots and bothers more people.",
+   "id": "Nyalakan dan matikan pertahanan, lalu geser dua garis skor dan ukuran soal. Garis yang lebih rendah menahan lebih banyak bot dan mengganggu lebih banyak orang."
+  },
+  "adegan": {
+   "entitas": {
+    "orang": {
+     "type": "crowd",
+     "x0": -3,
+     "x1": 3,
+     "y0": -15,
+     "y1": -9,
+     "count": 14,
+     "label": {
+      "en": "People",
+      "id": "Orang"
+     }
+    },
+    "bot": {
+     "type": "block",
+     "x": -10,
+     "y": 1,
+     "color": "purple",
+     "glyph": "bot",
+     "label": {
+      "en": [
+       "Bots"
+      ],
+      "id": [
+       "Bot"
+      ]
+     }
+    },
+    "jaga": {
+     "type": "block",
+     "x": 0,
+     "y": 1,
+     "color": "green",
+     "glyph": "shield",
+     "label": {
+      "en": [
+       "Guard"
+      ],
+      "id": [
+       "Penjaga"
+      ]
+     },
+     "sub": {
+      "en": "score + puzzle",
+      "id": "skor + soal"
+     }
+    },
+    "rak": {
+     "type": "db",
+     "x": 10,
+     "y": -1,
+     "label": {
+      "en": "Rice cookers",
+      "id": "Rice cooker"
+     }
+    },
+    "bayangan": {
+     "type": "queue",
+     "x": -10,
+     "y": -3.4,
+     "dir": [
+      0,
+      -1
+     ],
+     "gap": 1.15,
+     "n": 0,
+     "color": "#a58cf0"
+    }
+   },
+   "tautan": {
+    "oj": {
+     "from": "orang",
+     "to": "jaga",
+     "pts": [
+      "orang",
+      "jaga"
+     ],
+     "heads": "end"
+    },
+    "bj": {
+     "from": "bot",
+     "to": "jaga",
+     "pts": [
+      "bot",
+      "jaga"
+     ],
+     "heads": "end"
+    },
+    "jr": {
+     "from": "jaga",
+     "to": "rak",
+     "pts": [
+      "jaga",
+      [
+       "rak",
+       "jaga"
+      ],
+      "rak"
+     ],
+     "heads": "end"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "oj"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "bj"
+     ],
+     "kind": "mine",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "jr"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "jaga",
+    "label": {
+     "en": "Defense",
+     "id": "Pertahanan"
+    },
+    "min": 0,
+    "max": 1,
+    "langkah": 1,
+    "awal": 1,
+    "satuan": "",
+    "teks": {
+     "0": {
+      "en": "off",
+      "id": "mati"
+     },
+     "1": {
+      "en": "on",
+      "id": "menyala"
+     }
+    }
+   },
+   {
+    "id": "soal",
+    "label": {
+     "en": "Puzzle from score",
+     "id": "Soal mulai skor"
+    },
+    "min": 10,
+    "max": 150,
+    "langkah": 10,
+    "awal": 30,
+    "satuan": {
+     "en": "points",
+     "id": "poin"
+    },
+    "bantu": {
+     "en": "Recorded: 30",
+     "id": "Rekaman: 30"
+    }
+   },
+   {
+    "id": "bayangan",
+    "label": {
+     "en": "Shadow queue from score",
+     "id": "Antrean bayangan mulai skor"
+    },
+    "min": 10,
+    "max": 150,
+    "langkah": 10,
+    "awal": 60,
+    "satuan": {
+     "en": "points",
+     "id": "poin"
+    },
+    "bantu": {
+     "en": "Recorded: 60. Never below the puzzle line.",
+     "id": "Rekaman: 60. Tidak pernah di bawah garis soal."
+    }
+   },
+   {
+    "id": "bit",
+    "label": {
+     "en": "Puzzle size",
+     "id": "Ukuran soal"
+    },
+    "min": 8,
+    "max": 24,
+    "langkah": 1,
+    "awal": 12,
+    "satuan": {
+     "en": "bits",
+     "id": "bit"
+    },
+    "bantu": {
+     "en": "Load test: 12 bits. Each bit doubles the work.",
+     "id": "Uji beban: 12 bit. Tiap bit menggandakan kerja."
+    }
+   }
+  ],
+  "grid": {
+   "sumbu": [
+    [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120,
+     130,
+     140,
+     150
+    ],
+    [
+     10,
+     20,
+     30,
+     40,
+     50,
+     60,
+     70,
+     80,
+     90,
+     100,
+     110,
+     120,
+     130,
+     140,
+     150
+    ]
+   ],
+   "nilai": {
+    "orangP": [
+     0,
+     0,
+     72,
+     167,
+     187,
+     228,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     0,
+     0,
+     72,
+     167,
+     187,
+     228,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     239,
+     0,
+     0,
+     0,
+     95,
+     115,
+     156,
+     167,
+     167,
+     167,
+     167,
+     167,
+     167,
+     167,
+     167,
+     167,
+     0,
+     0,
+     0,
+     0,
+     20,
+     61,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     72,
+     0,
+     0,
+     0,
+     0,
+     0,
+     41,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     52,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "orangS": [
+     239,
+     239,
+     167,
+     72,
+     52,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     239,
+     239,
+     167,
+     72,
+     52,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     167,
+     167,
+     167,
+     72,
+     52,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     72,
+     72,
+     72,
+     72,
+     52,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     52,
+     52,
+     52,
+     52,
+     52,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     11,
+     11,
+     11,
+     11,
+     11,
+     11,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "botP": [
+     0,
+     0,
+     0,
+     25,
+     25,
+     25,
+     100,
+     100,
+     453,
+     453,
+     453,
+     453,
+     523,
+     523,
+     913,
+     0,
+     0,
+     0,
+     25,
+     25,
+     25,
+     100,
+     100,
+     453,
+     453,
+     453,
+     453,
+     523,
+     523,
+     913,
+     0,
+     0,
+     0,
+     25,
+     25,
+     25,
+     100,
+     100,
+     453,
+     453,
+     453,
+     453,
+     523,
+     523,
+     913,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     75,
+     75,
+     428,
+     428,
+     428,
+     428,
+     498,
+     498,
+     888,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     75,
+     75,
+     428,
+     428,
+     428,
+     428,
+     498,
+     498,
+     888,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     75,
+     75,
+     428,
+     428,
+     428,
+     428,
+     498,
+     498,
+     888,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     353,
+     353,
+     353,
+     353,
+     423,
+     423,
+     813,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     353,
+     353,
+     353,
+     353,
+     423,
+     423,
+     813,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     70,
+     70,
+     460,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     70,
+     70,
+     460,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     70,
+     70,
+     460,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     70,
+     70,
+     460,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     390,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     390,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "botS": [
+     913,
+     913,
+     913,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     913,
+     913,
+     913,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     913,
+     913,
+     913,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     888,
+     888,
+     888,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     888,
+     888,
+     888,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     888,
+     888,
+     888,
+     888,
+     888,
+     888,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     813,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     460,
+     390,
+     390,
+     0,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     0,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     390,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "hitung": [
+   [
+    "bay",
+    "max(soal, bayangan)"
+   ],
+   [
+    "gOP",
+    "grid('orangP', soal, bay)"
+   ],
+   [
+    "gOS",
+    "grid('orangS', soal, bay)"
+   ],
+   [
+    "gBP",
+    "grid('botP', soal, bay)"
+   ],
+   [
+    "gBS",
+    "grid('botS', soal, bay)"
+   ],
+   [
+    "orangP",
+    "jaga * gOP"
+   ],
+   [
+    "orangS",
+    "jaga * gOS"
+   ],
+   [
+    "botS",
+    "jaga * gBS"
+   ],
+   [
+    "botL",
+    "jaga * (970 - gBP - gBS)"
+   ],
+   [
+    "aturan",
+    "jaga == 1 && (soal != 30 || bayangan != 60 || bit != 12)"
+   ],
+   [
+    "keBot",
+    "se(jaga == 1, 68, 433)"
+   ],
+   [
+    "keOrang",
+    "se(jaga == 1, 532, 167)"
+   ],
+   [
+    "harga",
+    "1000 * pow(2, bit) / 3807390"
+   ],
+   [
+    "antrean",
+    "clamp(botS / 100, 0, 10)"
+   ],
+   [
+    "mati",
+    "se(jaga == 1, 0.5, 0)"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "bot": {
+     "props": {
+      "dim": "mati"
+     },
+     "tags": [
+      {
+       "bila": "jaga == 1",
+       "text": {
+        "en": "{botS} in the shadow queue",
+        "id": "{botS} di antrean bayangan"
+       },
+       "tone": "red",
+       "icon": "ban"
+      },
+      {
+       "bila": "jaga == 0",
+       "text": {
+        "en": "{keBot} bought",
+        "id": "{keBot} membeli"
+       },
+       "tone": "amber",
+       "icon": "alert"
+      }
+     ]
+    },
+    "jaga": {
+     "tags": [
+      {
+       "bila": "jaga == 1",
+       "text": {
+        "en": "puzzle from {soal}",
+        "id": "soal mulai {soal}"
+       },
+       "tone": "green",
+       "icon": "puzzle"
+      },
+      {
+       "bila": "jaga == 1",
+       "text": {
+        "en": "shadow from {bay}",
+        "id": "bayangan mulai {bay}"
+       },
+       "tone": "green",
+       "icon": "eyeOff"
+      },
+      {
+       "bila": "jaga == 0",
+       "text": {
+        "en": "off",
+        "id": "mati"
+       },
+       "tone": "gray",
+       "icon": "ban"
+      }
+     ]
+    },
+    "rak": {
+     "tags": [
+      {
+       "bila": "keBot > 100",
+       "text": {
+        "en": "{keBot} to bots",
+        "id": "{keBot} ke bot"
+       },
+       "tone": "amber",
+       "icon": "alert"
+      },
+      {
+       "bila": "keBot <= 100",
+       "text": {
+        "en": "{keBot} to bots",
+        "id": "{keBot} ke bot"
+       },
+       "tone": "green",
+       "icon": "check"
+      },
+      {
+       "bila": "1",
+       "text": {
+        "en": "{keOrang} to people",
+        "id": "{keOrang} ke orang"
+       },
+       "tone": "paper",
+       "icon": "check"
+      }
+     ]
+    },
+    "bayangan": {
+     "props": {
+      "n": "antrean"
+     }
+    }
+   },
+   "tautan": {
+    "bj": {
+     "style": [
+      {
+       "bila": "jaga == 1",
+       "nilai": "dashed"
+      }
+     ]
+    }
+   },
+   "aliran": [
+    {
+     "rate": "1.2"
+    },
+    {
+     "rate": "1.6",
+     "kind": [
+      {
+       "bila": "jaga == 1",
+       "nilai": "kill"
+      }
+     ]
+    },
+    {
+     "rate": "se(jaga == 1, 0.6, 1.6)"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "orangP",
+    "label": {
+     "en": "People given a puzzle at queue entry",
+     "id": "Orang yang dapat soal saat antre"
+    },
+    "rumus": "orangP",
+    "satuan": {
+     "en": "of 844 checked",
+     "id": "dari 844 diperiksa"
+    },
+    "desimal": 0,
+    "bukti": "model"
+   },
+   {
+    "id": "orangS",
+    "label": {
+     "en": "People sent to the shadow queue",
+     "id": "Orang yang masuk antrean bayangan"
+    },
+    "rumus": "orangS",
+    "satuan": "",
+    "desimal": 0,
+    "bukti": "model",
+    "nada": "orangS > 0",
+    "nadaTeks": {
+     "en": "They cannot tell why they wait",
+     "id": "Mereka tidak tahu kenapa menunggu"
+    }
+   },
+   {
+    "id": "botS",
+    "label": {
+     "en": "Bots sent to the shadow queue",
+     "id": "Bot yang masuk antrean bayangan"
+    },
+    "rumus": "botS",
+    "satuan": {
+     "en": "of 970 checked",
+     "id": "dari 970 diperiksa"
+    },
+    "desimal": 0,
+    "bukti": "model"
+   },
+   {
+    "id": "botL",
+    "label": {
+     "en": "Bots below the puzzle line",
+     "id": "Bot di bawah garis soal"
+    },
+    "rumus": "botL",
+    "satuan": "",
+    "desimal": 0,
+    "bukti": "model",
+    "nada": "jaga == 1 && botL > 0",
+    "nadaTeks": {
+     "en": "No signal fires for the stealth bot, so no line catches it",
+     "id": "Tidak ada tanda yang menyala untuk bot siluman, jadi garis mana pun tak menangkapnya"
+    }
+   },
+   {
+    "id": "keBot",
+    "label": {
+     "en": "Rice cookers to bots",
+     "id": "Rice cooker ke bot"
+    },
+    "rumus": "keBot",
+    "satuan": {
+     "en": "of 600",
+     "id": "dari 600"
+    },
+    "desimal": 0,
+    "bukti": "rekaman",
+    "nada": "aturan",
+    "nadaTeks": {
+     "en": "Rules changed: still the recorded number, not recomputed",
+     "id": "Aturan diubah: tetap angka rekaman, tidak dihitung ulang"
+    }
+   },
+   {
+    "id": "keOrang",
+    "label": {
+     "en": "Rice cookers to people",
+     "id": "Rice cooker ke orang"
+    },
+    "rumus": "keOrang",
+    "satuan": {
+     "en": "of 600",
+     "id": "dari 600"
+    },
+    "desimal": 0,
+    "bukti": "rekaman",
+    "nada": "aturan",
+    "nadaTeks": {
+     "en": "Rules changed: still the recorded number, not recomputed",
+     "id": "Aturan diubah: tetap angka rekaman, tidak dihitung ulang"
+    }
+   },
+   {
+    "id": "harga",
+    "label": {
+     "en": "One puzzle on one server core",
+     "id": "Satu soal di satu inti server"
+    },
+    "rumus": "harga",
+    "satuan": "ms",
+    "desimal": 1,
+    "bukti": "model"
+   }
+  ],
+  "grafik": {
+   "sumbuX": "soal",
+   "judul": {
+    "en": "Caught as the puzzle line moves (shadow line as set)",
+    "id": "Tertahan saat garis soal digeser (garis bayangan sesuai pengaturan)"
+   },
+   "garis": [
+    {
+     "id": "orang",
+     "label": {
+      "en": "people bothered",
+      "id": "orang terganggu"
+     },
+     "rumus": "orangP + orangS"
+    },
+    {
+     "id": "bot",
+     "label": {
+      "en": "bots stopped or puzzled",
+      "id": "bot tertahan atau dapat soal"
+     },
+     "rumus": "jaga * (gBP + gBS)"
+    }
+   ]
+  },
+  "pratetap": [
+   {
+    "label": {
+     "en": "Recorded rules",
+     "id": "Aturan rekaman"
+    },
+    "nilai": {
+     "jaga": 1,
+     "soal": 30,
+     "bayangan": 60,
+     "bit": 12
+    }
+   },
+   {
+    "label": {
+     "en": "Defense off",
+     "id": "Pertahanan mati"
+    },
+    "nilai": {
+     "jaga": 0
+    }
+   },
+   {
+    "label": {
+     "en": "Strict: puzzle from 10",
+     "id": "Ketat: soal mulai 10"
+    },
+    "nilai": {
+     "jaga": 1,
+     "soal": 10,
+     "bayangan": 60,
+     "bit": 12
+    }
+   },
+   {
+    "label": {
+     "en": "Lenient: puzzle from 70",
+     "id": "Longgar: soal mulai 70"
+    },
+    "nilai": {
+     "jaga": 1,
+     "soal": 70,
+     "bayangan": 100,
+     "bit": 12
+    }
+   },
+   {
+    "label": {
+     "en": "A 20-bit puzzle",
+     "id": "Soal 20 bit"
+    },
+    "nilai": {
+     "jaga": 1,
+     "soal": 30,
+     "bayangan": 60,
+     "bit": 20
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Who is puzzled or sent to the shadow queue is recomputed from the signals recorded in one run with the defense on (hasil/bot/dengan): how many visitors of each group showed each combination of the 8 signals at queue entry. A different score line only sorts the same visitors differently. At the recorded lines (30 and 60) the numbers equal the recording: 156 people puzzled, 11 in the shadow queue; 25 bots puzzled, 888 in the shadow queue.",
+    "id": "Siapa yang dapat soal atau masuk antrean bayangan dihitung ulang dari tanda yang terekam di satu rekaman dengan pertahanan (hasil/bot/dengan): berapa pengunjung tiap kelompok yang menunjukkan tiap kombinasi dari 8 tanda saat antre. Garis skor yang lain hanya menyortir pengunjung yang sama dengan cara lain. Di garis rekaman (30 dan 60) angkanya sama dengan rekaman: 156 orang dapat soal, 11 masuk antrean bayangan; 25 bot dapat soal, 888 masuk antrean bayangan."
+   },
+   {
+    "en": "Only the first check, at queue entry, is recomputed. Some people were first puzzled at checkout, so the recording counts 237 bothered people (one per identity) where the lab shows 167 puzzled or in the shadow queue at the recorded lines.",
+    "id": "Yang dihitung ulang hanya pemeriksaan pertama, saat antre. Sebagian orang baru dapat soal saat membayar, jadi rekaman menghitung 237 orang terganggu (satu per identitas) sedangkan lab menunjukkan 167 yang dapat soal atau masuk antrean bayangan di garis rekaman."
+   },
+   {
+    "en": "Who finally bought is not recomputed, because that depends on timing in the queue, which the signals do not give. The two rice-cooker readings stay at the recorded numbers (defense off: 433 to bots and 167 to people; on: 68 and 532) and turn red when you change the rules.",
+    "id": "Siapa yang akhirnya kebagian tidak dihitung ulang, karena itu bergantung pada waktu di antrean, yang tidak diberikan oleh tanda. Dua bacaan rice cooker tetap di angka rekaman (pertahanan mati: 433 ke bot dan 167 ke orang; menyala: 68 dan 532) dan berubah merah saat aturannya digeser."
+   },
+   {
+    "en": "The honest people in the shadow queue were 11, 0, 9, 1 in the four recordings with the defense on, and this lab uses the first. The page of the lab's author puts it down to many VPN users arriving from one network at the same moment; that is a reading, not a measurement.",
+    "id": "Orang jujur di antrean bayangan berjumlah 11, 0, 9, 1 di keempat rekaman dengan pertahanan menyala, dan lab ini memakai yang pertama. Penulis lab menjelaskannya dengan banyak pengguna VPN yang datang dari satu jaringan di saat yang sama; itu tafsiran, bukan hasil ukur."
+   },
+   {
+    "en": "Puzzle time is 2^bits hashes on average divided by the measured hash rate of one Go thread: 3,807,390 a second, the median of three benchmark runs (4,809,882, 3,740,465, 3,807,390) at 16 bits on AMD Ryzen 5 5500. A phone is slower and the load test assumed 0.5 to 3 seconds; this lab does not model it. The load test used 12 bits.",
+    "id": "Waktu soal adalah rata-rata 2^bit hash dibagi laju hash terukur satu thread Go: 3.807.390 per detik, median tiga putaran benchmark (4.809.882, 3.740.465, 3.807.390) pada 16 bit di AMD Ryzen 5 5500. HP lebih lambat dan uji beban mengandaikan 0,5 sampai 3 detik; lab ini tidak memodelkannya. Uji beban memakai 12 bit."
+   },
+   {
+    "en": "The seven groups of visitors (regular buyers, campus network, computer lab, fast clickers, script bot, bot farm, stealth bot) are the lab's own model, not measured traffic. Data-center addresses are simulated with documentation ranges, and people and bots are told apart by a header from k6, read only after the decision.",
+    "id": "Tujuh kelompok pengunjung (pembeli biasa, jaringan kampus, lab komputer, orang yang serba cepat, bot skrip, peternakan bot, bot siluman) adalah model lab sendiri, bukan lalu lintas sungguhan. Alamat pusat data disimulasikan dengan rentang dokumentasi, dan orang dibedakan dari bot lewat header dari k6 yang dibaca sesudah keputusan."
+   },
+   {
+    "en": "Recorded on one laptop (AMD Ryzen 5 5500), the API at 1 vCPU and k6 on the same machine, in 8 runs.",
+    "id": "Direkam di satu laptop (AMD Ryzen 5 5500), API dibatasi 1 vCPU dan k6 di mesin yang sama, dalam 8 rekaman."
+   }
+  ]
+ }
+}
