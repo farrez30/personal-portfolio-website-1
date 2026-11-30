@@ -6,14 +6,14 @@
 // State dibagi dengan dunia 3D lewat kendaliLab (DuniaV5 meneruskannya ke adegan.js).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { PiCaretDownBold, PiCaretUpBold, PiXBold } from "react-icons/pi";
+import { PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold, PiCaretUpBold, PiXBold } from "react-icons/pi";
 import { Link } from "@/i18n/navigation";
 import { useIsi } from "@/components/isi/IsiProvider";
 import { useMode } from "@/components/mode/ModeProvider";
 import Rak from "@/components/rak/Rak";
 import { kendaliLab, AWAL } from "./kendaliLab";
-import { susunLab, buatRel, titikLoker, gulirDariK, alamatPanel, panelDariAlamat, BUKA } from "./lab";
-import { TEKS_LAB } from "./teksLab";
+import { susunLab, buatRel, titikLoker, gulirLoker, alamatPanel, panelDariAlamat, hudRuang, lokerRuang, ruangLain, hudTampil, seksiDekat, BUKA, JEDA_RUANG } from "./lab";
+import { TEKS_LAB, teksRuang, umumRuang } from "./teksLab";
 import "./lab.css";
 
 const kode = (i) => `L-${String(i + 1).padStart(2, "0")}`;
@@ -43,15 +43,16 @@ function Lorong({ locale }) {
   const dialog = useRef(null);
   const kartu = useRef(null);
   const [umum, setUmum] = useState("");
-  // Daftar baru muncul sesudah kamera sampai di modul lab (bagian atas seksi sudah naik ke sepertiga layar);
-  // sebelumnya ia menempel di bawah globe dan menutupi babak penutup. Bisa diciutkan jadi satu baris,
-  // dan di layar tegak mulai dalam keadaan ciut.
-  const [tampil, setTampil] = useState(false);
+  // Daftar baru muncul sesudah kamera sungguh di dalam modul lab: bagian atas seksi sudah naik ke
+  // sepertiga layar DAN adegan melapor zoom dari globe selesai (`masuk`). Sebelumnya ia menempel di
+  // bawah globe dan menutupi babak penutup. Bisa diciutkan jadi satu baris, dan di layar tegak mulai
+  // dalam keadaan ciut.
+  const [dekat, setDekat] = useState(false);
   const [ciut, setCiut] = useState(() => innerWidth / innerHeight < 0.8);
   useEffect(() => {
     const cek = () => {
       const r = seksi.current?.getBoundingClientRect();
-      if (r) setTampil(r.top < innerHeight * 0.35);
+      if (r) setDekat(seksiDekat(r.top, innerHeight));
     };
     cek();
     addEventListener("scroll", cek, { passive: true });
@@ -64,6 +65,41 @@ function Lorong({ locale }) {
   const susunan = useMemo(() => susunLab(proyek), [proyek]);
   const n = susunan.loker.length;
   const p = state.buka >= 0 ? proyek[state.buka] : null;
+  const tampil = hudTampil({ dunia: state.dunia, masuk: state.masuk, dekat });
+
+  // Ruang (modul) yang dilihat kamera menentukan isi daftar. Saat berganti, daftar mengerut dulu
+  // (JEDA_RUANG), isinya diganti, lalu tumbuh lagi; gerak dikurangi dan daftar yang sedang
+  // tersembunyi berganti seketika. Pembaca layar diberi tahu ruang dan jumlah itemnya.
+  const hud = hudRuang(susunan, lokerRuang(state));
+  const [ruangTampil, setRuangTampil] = useState(hud.ruang);
+  const [ganti, setGanti] = useState(false);
+  const [umumRuangKini, setUmumRuangKini] = useState("");
+  useEffect(() => {
+    if (hud.ruang === ruangTampil) return;
+    if (!tampil || kurangiGerak()) {
+      setRuangTampil(hud.ruang);
+      return;
+    }
+    setGanti(true);
+    const id = setTimeout(() => {
+      setRuangTampil(hud.ruang);
+      setGanti(false);
+    }, JEDA_RUANG * 1000);
+    return () => clearTimeout(id);
+  }, [hud.ruang, ruangTampil, tampil]);
+  const loker = susunan.loker.filter((l) => l.modul === ruangTampil);
+  const sebelum = ruangLain(susunan, ruangTampil, -1);
+  const sesudah = ruangLain(susunan, ruangTampil, 1);
+  const sudahMuncul = useRef(false);
+  useEffect(() => {
+    // tidak diumumkan saat pertama dipasang, hanya saat ruang benar-benar berganti
+    if (!sudahMuncul.current) {
+      sudahMuncul.current = true;
+      return;
+    }
+    setUmumRuangKini(umumRuang(locale, ruangTampil + 1, susunan.modul, loker.length));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ruangTampil]);
 
   const kurangiGerak = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tegak = () => innerWidth / innerHeight < 0.8;
@@ -75,7 +111,7 @@ function Lorong({ locale }) {
       if (!el) return;
       const r = el.getBoundingClientRect();
       const k = titikLoker(buatRel(susunan.rak.length, tegak()), n)[i];
-      const y = gulirDariK(k, innerHeight, r.top + scrollY, r.height);
+      const y = gulirLoker(k, innerHeight, r.top + scrollY, r.height);
       if (Math.abs(y - scrollY) > 4) scrollTo({ top: y, behavior: kurangiGerak() ? "auto" : "smooth" });
     },
     [susunan, n],
@@ -88,7 +124,7 @@ function Lorong({ locale }) {
       if (!el) return;
       const r = el.getBoundingClientRect();
       const k = titikLoker(buatRel(susunan.rak.length, tegak()), n)[i];
-      const y = gulirDariK(k, innerHeight, r.top + scrollY, r.height);
+      const y = gulirLoker(k, innerHeight, r.top + scrollY, r.height);
       if (Math.abs(y - scrollY) > innerHeight * 0.35) scrollTo({ top: y, behavior: "auto" });
     },
     [susunan, n],
@@ -167,13 +203,13 @@ function Lorong({ locale }) {
   // Di HP daftar menggulir sendiri: item yang menyala karena gulir tetap terlihat di dalamnya.
   useEffect(() => {
     const ol = daftar.current;
-    const li = ol?.children[nyala];
+    const li = ol?.children[loker.findIndex((l) => l.i === nyala)];
     if (!li || state.fokus >= 0 || state.hover >= 0) return;
     if (li.offsetTop < ol.scrollTop || li.offsetTop + li.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTo({ top: li.offsetTop - ol.clientHeight / 2 + li.offsetHeight / 2 });
-  }, [nyala, state.fokus, state.hover]);
+  }, [nyala, state.fokus, state.hover, ruangTampil]);
 
   // Keluar dari seksi: hover dan fokus dilepas supaya loker kembali mengikuti gulir.
-  useEffect(() => () => kendaliLab.set({ ...AWAL, jeda: kendaliLab.get().jeda, dunia: kendaliLab.get().dunia }), []);
+  useEffect(() => () => kendaliLab.set({ ...AWAL, jeda: kendaliLab.get().jeda, dunia: kendaliLab.get().dunia, masuk: kendaliLab.get().masuk }), []);
 
   const saatFokus = (e, i) => {
     kendaliLab.set({ fokus: i });
@@ -190,42 +226,72 @@ function Lorong({ locale }) {
     <section ref={seksi} id="modul-lab" className="modul-lab" aria-labelledby="modul-lab-judul" style={{ "--bobot": 1 + 0.4 * susunan.rak.length }}>
       <div className="modul-lab__kendali" data-tampil={tampil ? "1" : "0"} data-ciut={ciut ? "1" : "0"}>
         <div className="modul-lab__kepala">
-          <h2 id="modul-lab-judul" className="modul-lab__judul">
-            {T("judul")}
-          </h2>
-          <button
-            type="button"
-            className="modul-lab__ciut"
-            aria-expanded={!ciut}
-            aria-controls="modul-lab-daftar"
-            aria-label={ciut ? T("bukaDaftar") : T("ciutkan")}
-            onClick={() => setCiut((c) => !c)}
-          >
-            {ciut ? <PiCaretUpBold aria-hidden="true" /> : <PiCaretDownBold aria-hidden="true" />}
-          </button>
+          <div className="modul-lab__judulwrap">
+            <h2 id="modul-lab-judul" className="modul-lab__judul">
+              {T("judul")}
+            </h2>
+            <p className="mono modul-lab__ruang" aria-hidden="true">
+              {teksRuang(locale, ruangTampil + 1, susunan.modul)}
+              <span className="modul-lab__titik">
+                {Array.from({ length: susunan.modul }, (_, m) => (
+                  <i key={m} data-aktif={m === ruangTampil ? "" : undefined} />
+                ))}
+              </span>
+            </p>
+          </div>
+          <div className="modul-lab__tombol">
+            {susunan.modul > 1 && (
+              <>
+                <button type="button" className="modul-lab__ciut" aria-disabled={sebelum < 0} aria-label={T("ruangSebelumnya")} onClick={() => sebelum >= 0 && keLoker(sebelum)}>
+                  <PiCaretLeftBold aria-hidden="true" />
+                </button>
+                <button type="button" className="modul-lab__ciut" aria-disabled={sesudah < 0} aria-label={T("ruangBerikutnya")} onClick={() => sesudah >= 0 && keLoker(sesudah)}>
+                  <PiCaretRightBold aria-hidden="true" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="modul-lab__ciut"
+              aria-expanded={!ciut}
+              aria-controls="modul-lab-daftar"
+              aria-label={ciut ? T("bukaDaftar") : T("ciutkan")}
+              onClick={() => setCiut((c) => !c)}
+            >
+              {ciut ? <PiCaretUpBold aria-hidden="true" /> : <PiCaretDownBold aria-hidden="true" />}
+            </button>
+          </div>
         </div>
-        <ol ref={daftar} id="modul-lab-daftar" className="modul-lab__daftar" hidden={ciut}>
-          {proyek.map((x, i) => (
-            <li key={x.slug} data-nyala={nyala === i ? "" : undefined}>
-              <button ref={(el) => (tombol.current[i] = el)} type="button" className="modul-lab__item" aria-haspopup="dialog" onClick={() => bukaPanel(i)} {...ikat(i)}>
-                <span className="mono modul-lab__kode">{kode(i)}</span>
-                <span className="modul-lab__nama">{x.judul[locale]}</span>
-              </button>
-            </li>
-          ))}
-          <li data-nyala={nyala === n - 2 ? "" : undefined}>
-            <Link href="/arsip/cd" className="modul-lab__item modul-lab__item--kontak" {...ikat(n - 2)}>
-              <span className="mono modul-lab__kode">{kode(n - 2)}</span>
-              <span className="modul-lab__nama">{T("arsip")}</span>
-            </Link>
-          </li>
-          <li data-nyala={nyala === n - 1 ? "" : undefined}>
-            <a href="#kontak" className="modul-lab__item modul-lab__item--kontak" {...ikat(n - 1)}>
-              <span className="mono modul-lab__kode">{kode(n - 1)}</span>
-              <span className="modul-lab__nama">{T("kontak")}</span>
-            </a>
-          </li>
-        </ol>
+        <div className="modul-lab__isi" data-ganti={ganti ? "1" : "0"}>
+          <ol ref={daftar} id="modul-lab-daftar" className="modul-lab__daftar" hidden={ciut}>
+            {loker.map((l) => (
+              <li key={l.i} data-nyala={nyala === l.i ? "" : undefined}>
+                {l.jenis === "proyek" ? (
+                  <button ref={(el) => (tombol.current[l.i] = el)} type="button" className="modul-lab__item" aria-haspopup="dialog" onClick={() => bukaPanel(l.i)} {...ikat(l.i)}>
+                    <span className="mono modul-lab__kode">{kode(l.i)}</span>
+                    <span className="modul-lab__nama">{proyek[l.i].judul[locale]}</span>
+                    <span className="modul-lab__lampu" aria-hidden="true" />
+                  </button>
+                ) : l.jenis === "arsip" ? (
+                  <Link href="/arsip/cd" className="modul-lab__item modul-lab__item--kontak" {...ikat(l.i)}>
+                    <span className="mono modul-lab__kode">{kode(l.i)}</span>
+                    <span className="modul-lab__nama">{T("arsip")}</span>
+                    <span className="modul-lab__lampu" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <a href="#kontak" className="modul-lab__item modul-lab__item--kontak" {...ikat(l.i)}>
+                    <span className="mono modul-lab__kode">{kode(l.i)}</span>
+                    <span className="modul-lab__nama">{T("kontak")}</span>
+                    <span className="modul-lab__lampu" aria-hidden="true" />
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="sr-only" role="status">
+          {umumRuangKini}
+        </p>
       </div>
 
       <dialog

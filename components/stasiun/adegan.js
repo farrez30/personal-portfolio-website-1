@@ -16,7 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susun, notaTerbang, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
-import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas } from "./naskah.js";
+import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
@@ -71,7 +71,7 @@ function siapkan(o) {
 }
 
 // `daftar` dan `kontak`: isi loker modul lab, urut seperti daftar HTML (ModulLab.jsx).
-export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "" } = {}) {
+export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {} } = {}) {
   const hp = matchMedia("(pointer: coarse)").matches || innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -450,6 +450,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const pasang = (p) => {
     camera.position.set(...p.posisi);
     lihat.set(...p.lihat);
+    camera.up.set(...naikPose(p)); // atas = y dunia, kecuali potongan antartablet (naskah.js naikPose)
     camera.lookAt(lihat);
     const j = camera.position.distanceTo(lihat);
     // Rentang depth sempit di sekitar sasaran supaya tepi depth tidak bergerigi (previs dunia penuh),
@@ -482,6 +483,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     blend = { dari: dariPose, lalu: a, ke: b, e0: 0, t0: sekarang(), dur: durasiRuas(a, b) * 1000, makro: lintasTahap(a, b), rantai: true };
   };
 
+  // Kamera sungguh di dalam modul lab: anchor modul lab aktif dan zoom dari globe (atau rantai
+  // anchor) sudah selesai. Daftar proyek HTML menunggu kabar ini sebelum tampil (ModulLab.jsx).
+  let masukLalu = false;
+  const lapor = () => {
+    const v = indeks === iLab && !blend && !rantai.length && !!tujuan;
+    if (v === masukLalu) return;
+    masukLalu = v;
+    saatMasuk(v);
+  };
   const keAnchor = (i) => {
     if (i === indeks) return;
     const lalu = indeks;
@@ -572,6 +582,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const t = sekarang();
     const dt = Math.min(0.1, (t - waktuLalu) / 1000);
     waktuLalu = t;
+    lapor();
     if (!terlihat || !tujuan) return false;
     // Dorongan mengikuti gulir dengan sedikit pelembut supaya gulir roda tidak tersendat.
     const g = kurangiGerak ? geserTujuan : geser + (geserTujuan - geser) * Math.min(1, dt * 10);

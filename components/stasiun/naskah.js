@@ -34,9 +34,9 @@ export const BATAS_DALAM = 1.8;
 
 const KELUAR = {
   dorongan: ["ikut", 1.4, "nota merah terbang ke meja 2"],
-  "harga-diam": ["whip", 0.6, "HP berdering di meja 3"],
+  "harga-diam": ["whip", 0.8, "HP berdering di meja 3"],
   tarikan: ["layar", 1.2, "tablet berlayar sama di meja 3 dan 4"],
-  biaya: ["orbit", 1.1, "timbangan diputari"],
+  biaya: ["orbit", 1.6, "timbangan diputari"],
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["jendela", 2.8, "celah jendela tanpa tiang"],
@@ -238,22 +238,43 @@ function catmullRom(titik, u) {
 // naik tegak di atas jalan depan (garis tengah z = 15), lalu menjauh ke bidikan kota.
 export const TITIK_JENDELA = [[8.6, 2.4, 0.6], [8, 2.4, 2.6], [8, 2.4, 5.5], [8, 2.6, 11], [8, 8, 15], [8.4, 34, 15.5], [10, 90, 17], [45, 210, 95], [185, 300, 300]];
 
+// jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
+// lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
+const ORBIT_RADIUS = 1.6;
 const JALUR = {
   // Nota merah lepas dari timbangan meja 1, terbang melengkung ke timbangan meja 2; kamera mundur
   // ke belakangnya dan mengikuti, lalu turun ke pose meja 2.
   ikut(a, b, e) {
     const N = notaTerbang();
     const p = lerp(N.dari.posisi, N.ke.posisi, halus(e));
+    // Tali piring ada di kiri dan kanannya (sumbu x setempat): nota meninggalkan piring dan mendarat
+    // di piring lain hanya sepanjang sumbu z setempat, lurus di antara tali, baru bebas melengkung.
+    for (const [ujung, w] of [[N.dari, 1 - seg(e, 0.1, 0.3)], [N.ke, 1 - seg(1 - e, 0.1, 0.3)]]) {
+      const [sx, sz] = ujung.sumbuX;
+      const geser = (p[0] - ujung.posisi[0]) * sx + (p[2] - ujung.posisi[2]) * sz;
+      p[0] -= sx * geser * w;
+      p[2] -= sz * geser * w;
+    }
     // melengkung naik lalu menyelip hampir mendatar ke piring meja 2, di bawah lengan timbangan
     // yang menggantung piringnya (jatuh tegak dari atas menyerempet ujung lengan)
     p[1] += 0.6 * Math.sin(Math.PI * e) * Math.sqrt(1 - e);
     const d = satuan([b.lihat[0] - a.lihat[0], 0, b.lihat[2] - a.lihat[2]]);
-    const ikut = [p[0] - d[0] * 0.9, p[1] + 0.3, p[2] - d[2] * 0.9];
-    const dy = Math.atan2(Math.sin(N.ke.ry - N.dari.ry), Math.cos(N.ke.ry - N.dari.ry)) + 2 * Math.PI;
+    // Kamera menemani dari samping (tegak lurus arah terbang) di sisi yang sama dengan posisi awalnya:
+    // dari belakang nota ia harus memutar hampir setengah lingkaran melewati titik tepat di atas nota,
+    // dan memutar pandangan ratusan derajat per detik.
+    const sisi = [-d[2], 0, d[0]];
+    const tanda = Math.sign(sisi[0] * (a.posisi[0] - a.lihat[0]) + sisi[2] * (a.posisi[2] - a.lihat[2])) || 1;
+    const ikut = [p[0] + sisi[0] * tanda * 1.25, p[1] + 0.35, p[2] + sisi[2] * tanda * 1.25];
+    // putaran terpendek: nota tidak berputar penuh di udara (kelihatan seperti dilempar)
+    // kertas persegi panjang polos: setengah putaran tampak sama, jadi selisih dilipat ke -90..90 derajat
+    const dy = ((((N.ke.ry - N.dari.ry) % Math.PI) + 1.5 * Math.PI) % Math.PI) - Math.PI / 2;
     return {
-      posisi: lerp(lerp(a.posisi, ikut, seg(e, 0, 0.25)), b.posisi, seg(e, 0.7, 1)),
+      // kamera dijaga pada jarak yang berubah halus dari titik yang ditatapnya (bukan berpindah lurus
+      // dari pose awal): garis lurus melintas beberapa puluh senti di samping nota dan memutar
+      // pandangan belasan derajat dalam sepersekian detik
+      posisi: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)).map((v, k) => v + a.posisi[k] - a.lihat[k] + (ikut[k] - p[k] - (a.posisi[k] - a.lihat[k])) * seg(e, 0, 0.25)), b.posisi, seg(e, 0.7, 1)),
       lihat: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)), b.lihat, seg(e, 0.75, 1)),
-      nota: { posisi: p, rot: [-0.6 * Math.sin(Math.PI * e), N.dari.ry + dy * halus(e), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
+      nota: { posisi: p, rot: [-0.6 * Math.sin(Math.PI * seg(e, 0.12, 0.88)), N.dari.ry + dy * halus(seg(e, 0.12, 0.88)), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
     };
   },
   // Diam, menoleh cepat ke meja berikutnya dengan sedikit lewat lalu balik, baru maju ke sana.
@@ -275,12 +296,14 @@ const JALUR = {
   layar(a, b, e, bingkai, ida, idb) {
     const P = TABLET[ida];
     const Q = TABLET[idb];
+    // atas gambar layar = sumbu y tablet; di sisi potong kamera memakainya (naik) supaya layar kedua
+    // tablet tampak sama dan tegak, apa pun tablet itu berdiri atau tergeletak
     if (e < 0.5) {
       const u = e / 0.5;
-      return { posisi: lerp(a.posisi, depanLayar(P, a.fov, bingkai), Math.pow(u, 1.8)), lihat: lerp(a.lihat, P.c, seg(u, 0, 0.45)) };
+      return { posisi: lerp(a.posisi, depanLayar(P, a.fov, bingkai), Math.pow(u, 1.8)), lihat: lerp(a.lihat, P.c, seg(u, 0, 0.45)), naik: satuan(P.m.slice(4, 7)), naikBobot: seg(u, 0.3, 1) };
     }
     const u = (e - 0.5) / 0.5;
-    return { posisi: lerp(depanLayar(Q, b.fov, bingkai), b.posisi, 1 - Math.pow(1 - u, 1.8)), lihat: lerp(Q.c, b.lihat, seg(u, 0.5, 1)) };
+    return { posisi: lerp(depanLayar(Q, b.fov, bingkai), b.posisi, 1 - Math.pow(1 - u, 1.8)), lihat: lerp(Q.c, b.lihat, seg(u, 0.5, 1)), naik: satuan(Q.m.slice(4, 7)), naikBobot: 1 - seg(u, 0, 0.7) };
   },
   // Memutari meja ini sekitar 100 derajat ke sisi meja berikutnya sambil sedikit naik, lalu pindah.
   orbit(a, b, e) {
@@ -289,8 +312,11 @@ const JALUR = {
     const tanda = Math.sign(r[0] * keB[2] - r[2] * keB[0]) || 1;
     const th = -tanda * 1.75 * seg(e, 0, 0.65);
     const [c, s] = [Math.cos(th), Math.sin(th)];
-    const p = [r[0] * c + r[2] * s + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin(Math.PI * klamp(e / 0.65)), -r[0] * s + r[2] * c + a.lihat[2]];
-    return { posisi: lerp(p, b.posisi, seg(e, 0.55, 1)), lihat: lerp(a.lihat, b.lihat, seg(e, 0.3, 0.7)) };
+    // jarak mendatar membesar di tengah putaran: kamera yang hanya sepuluh senti dari garis tegak titik
+    // bidik memutar pandangan puluhan derajat dalam sekejap saat titik bidik mulai berpindah
+    const buka = 1 + Math.max(0, ORBIT_RADIUS / Math.max(0.05, Math.hypot(r[0], r[2])) - 1) * Math.sin(Math.PI * klamp(e / 0.65));
+    const p = [(r[0] * c + r[2] * s) * buka + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin(Math.PI * klamp(e / 0.65)), (-r[0] * s + r[2] * c) * buka + a.lihat[2]];
+    return { posisi: lerp(p, b.posisi, seg(e, 0.55, 1)), lihat: lerp(a.lihat, b.lihat, seg(e, 0.4, 0.85)) };
   },
   // Lewat di depan pilar struktur: pilarnya menyapu bingkai seperti tirai, meja berikutnya muncul.
   pilar(a, b, e) {
@@ -456,6 +482,16 @@ export const UKURAN_TITIK = { atap: ATAP_KLIEN.lebar, cincin: 2 * TITIK_PETA.cin
 // Pose kamera di e (0..1, waktu linear) pada perpindahan dari anchor ke-i ke ke-(i+1), dengan pose
 // ujung a dan b. Jenis tanpa rumus khusus (blend dari hero) memakai poseBlend dengan ease. `nota`
 // diisi selama nota merah terbang. `bingkai` = { aspek, tegak } untuk jenis yang mengisi layar.
+// Vektor "atas" kamera. Biasanya sumbu y dunia. `pose.naik` (+ `naikBobot` 0..1) memaksa arah atas
+// tertentu: potongan antartablet memakai atas layar tablet, karena tablet yang tergeletak dipandang
+// tegak lurus dari atas dan lookAt dengan atas = y berputar 180 derajat tanpa arah yang jelas di sana
+// (diukur 178 derajat dalam satu bingkai, tests/ukur-kamera.mjs). Jalur lain tidak memakainya: crane
+// dan serah terima ke peta memang memakai yaw sebagai arah atas gambar.
+export function naikPose(pose) {
+  const w = pose?.naik ? klamp(pose.naikBobot ?? 0) : 0;
+  return w > 0 ? satuan(lerp([0, 1, 0], pose.naik, w)) : [0, 1, 0];
+}
+
 export function poseJalur(i, a, b, e, bingkai) {
   const f = JALUR[ANCHOR_V5[i]?.keluar];
   const x = klamp(e);
@@ -463,6 +499,7 @@ export function poseJalur(i, a, b, e, bingkai) {
   const q = f(a, b, x, bingkai, ANCHOR_V5[i].id, ANCHOR_V5[i + 1].id);
   const hasil = { posisi: q.posisi, lihat: q.lihat, fov: q.fov ?? a.fov + (b.fov - a.fov) * x, nota: q.nota ?? null, tahap: q.tahap ?? a.tahap };
   if (q.silang) hasil.silang = q.silang;
+  if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
   return hasil;
 }
 

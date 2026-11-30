@@ -48,7 +48,7 @@ test("tombol jeda gerak: hanya saat dunia v5 terpasang, keadaan lewat aria-press
 
 test("arah dua: daftar modul lab menaut ke /arsip/cd, bilah arsip menaut ke versi terbaru", () => {
   const daftar = baca("components/stasiun/ModulLab.jsx");
-  assert.match(daftar, /<Link href="\/arsip\/cd"[^>]*\{\.\.\.ikat\(n - 2\)\}>/);
+  assert.match(daftar, /<Link href="\/arsip\/cd"[^>]*\{\.\.\.ikat\(l\.i\)\}>/);
   const bilah = baca("components/bilah/Bilah.jsx");
   assert.match(bilah, /pathname\.startsWith\("\/arsip\/"\) && \(\s*<Link href="\/" className="bilah__terbaru">/);
 });

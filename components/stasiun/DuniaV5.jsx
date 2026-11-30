@@ -146,7 +146,7 @@ function DuniaImersif({ aktif }) {
         const { buatDuniaV5 } = await import("./adegan");
         if (batal) return;
         performance.mark("stasiun:modul");
-        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa] });
+        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa], saatMasuk: (v) => kendaliLab.set({ masuk: v }) });
         // Zona putar globe di seksi penutup (CeritaV5): mouse dan geseran mendatar memutar bumi bersama satelitnya.
         const zona = !kurangiGerak && document.querySelector(".bab--penutup .bab__seret");
         if (zona) lepasSeret = pasangSeret(zona, d.seret);
@@ -178,7 +178,7 @@ function DuniaImersif({ aktif }) {
       lepasKendali();
       lepasSeret?.();
       kendaliLab.layarLoker = null;
-      kendaliLab.set({ dunia: false, jeda: false });
+      kendaliLab.set({ dunia: false, jeda: false, masuk: false });
       setRuang(false);
       d?.dispose();
     };
