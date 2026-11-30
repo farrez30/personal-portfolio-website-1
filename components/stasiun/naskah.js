@@ -244,16 +244,26 @@ const JALUR = {
   ikut(a, b, e) {
     const N = notaTerbang();
     const p = lerp(N.dari.posisi, N.ke.posisi, halus(e));
+    // Tali piring ada di kiri dan kanannya (sumbu x setempat): nota meninggalkan piring dan mendarat
+    // di piring lain hanya sepanjang sumbu z setempat, lurus di antara tali, baru bebas melengkung.
+    for (const [ujung, w] of [[N.dari, 1 - seg(e, 0.1, 0.3)], [N.ke, 1 - seg(1 - e, 0.1, 0.3)]]) {
+      const [sx, sz] = ujung.sumbuX;
+      const geser = (p[0] - ujung.posisi[0]) * sx + (p[2] - ujung.posisi[2]) * sz;
+      p[0] -= sx * geser * w;
+      p[2] -= sz * geser * w;
+    }
     // melengkung naik lalu menyelip hampir mendatar ke piring meja 2, di bawah lengan timbangan
     // yang menggantung piringnya (jatuh tegak dari atas menyerempet ujung lengan)
     p[1] += 0.6 * Math.sin(Math.PI * e) * Math.sqrt(1 - e);
     const d = satuan([b.lihat[0] - a.lihat[0], 0, b.lihat[2] - a.lihat[2]]);
     const ikut = [p[0] - d[0] * 0.9, p[1] + 0.3, p[2] - d[2] * 0.9];
-    const dy = Math.atan2(Math.sin(N.ke.ry - N.dari.ry), Math.cos(N.ke.ry - N.dari.ry)) + 2 * Math.PI;
+    // putaran terpendek: nota tidak berputar penuh di udara (kelihatan seperti dilempar)
+    // kertas persegi panjang polos: setengah putaran tampak sama, jadi selisih dilipat ke -90..90 derajat
+    const dy = ((((N.ke.ry - N.dari.ry) % Math.PI) + 1.5 * Math.PI) % Math.PI) - Math.PI / 2;
     return {
       posisi: lerp(lerp(a.posisi, ikut, seg(e, 0, 0.25)), b.posisi, seg(e, 0.7, 1)),
       lihat: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)), b.lihat, seg(e, 0.75, 1)),
-      nota: { posisi: p, rot: [-0.6 * Math.sin(Math.PI * e), N.dari.ry + dy * halus(e), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
+      nota: { posisi: p, rot: [-0.6 * Math.sin(Math.PI * seg(e, 0.12, 0.88)), N.dari.ry + dy * halus(seg(e, 0.12, 0.88)), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
     };
   },
   // Diam, menoleh cepat ke meja berikutnya dengan sedikit lewat lalu balik, baru maju ke sana.
