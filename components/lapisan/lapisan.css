@@ -1,0 +1,44 @@
+/* Set stiker (ADR 0029). Panggung berukuran tetap, diskalakan ke lebar pembungkus. */
+.lapisan {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.lapisan-panggung {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.lapisan-panggung img {
+  position: absolute;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+  filter: drop-shadow(0 10px 12px rgb(0 0 0 / 0.4));
+  outline-offset: 4px;
+}
+.lapisan-panggung img.lapisan-pegang {
+  cursor: grabbing;
+}
+.lapisan-panggung img:focus-visible {
+  outline: 2px solid currentColor;
+}
+/* Lapisan yang baru kembali ke urutan aslinya meredup sebentar supaya perubahan urutan tidak terlihat sebagai lompatan. */
+.lapisan-denyut {
+  animation: lapisan-denyut 0.5s ease-out;
+}
+@keyframes lapisan-denyut {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lapisan-denyut {
+    animation: none;
+  }
+}
