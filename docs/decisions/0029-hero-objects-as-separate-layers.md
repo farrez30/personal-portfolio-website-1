@@ -4,8 +4,9 @@
 - Status: Accepted
 
 ## Context
-The portfolio's hero object (a burger that comes apart between sections) needs a delivery format.
-Five were compared on one object, side by side on one clock: A image-sequence (WebP), B stacked-alpha
+The portfolio's scroll story will have hero objects that change or come apart between sections.
+They need a delivery format. A burger was used as the test object for the comparison (it is not part of the site).
+Five formats were compared on that one object, side by side on one clock: A image-sequence (WebP), B stacked-alpha
 video, C native transparent video (VP9), D separate layer pictures moved by code, E 3D model.
 Evidence is in the work folder and the ai-farrez reference `video-ai-alpha-berlapis.md`.
 Measured: A 5.5 MB for three clips (alpha lossless), B 4.2 MB (alpha edges degrade), C 19 MB (no Safari
