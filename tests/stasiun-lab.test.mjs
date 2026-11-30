@@ -314,3 +314,22 @@ test("layar tegak: daftar lebih tipis dan lebih rendah, tidak menutup babak penu
   assert.match(m[1], /top: 62svh;/);
   assert.match(m[1], /max-height: 30svh;/);
 });
+
+test("lembar cetak biru di loker kontak: tidak ada sudutnya di dalam pintu, atasnya condong keluar (glitch klip L-15)", async () => {
+  const THREE = await import("three");
+  const { letakCetak, susunLab: susun, PINTU } = await import("../components/stasiun/lab.js");
+  const S = susun(proyek);
+  const kontak = S.loker[S.loker.length - 1];
+  const L = letakCetak(kontak);
+  const m = new THREE.Matrix4().compose(new THREE.Vector3(...L.posisi), new THREE.Quaternion().setFromEuler(new THREE.Euler(...L.rot)), new THREE.Vector3(1, 1, 1));
+  const muka = kontak.pusat[2] + PINTU.tebal / 2;
+  const sudut = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new THREE.Vector3((a * L.ukuran[0]) / 2, (b * L.ukuran[1]) / 2, 0).applyMatrix4(m));
+  for (const v of sudut) assert.ok(v.z >= muka, `sudut di z ${v.z.toFixed(3)} di dalam pintu (muka ${muka.toFixed(3)})`);
+  const bawah = sudut.filter((v) => v.y < L.posisi[1]);
+  const atas = sudut.filter((v) => v.y >= L.posisi[1]);
+  assert.ok(Math.min(...atas.map((v) => v.z)) > Math.max(...bawah.map((v) => v.z)), "sisi atas lebih jauh keluar daripada sisi bawah");
+  // bentuk lama (condong ke belakang) harus ketahuan
+  const lama = new THREE.Matrix4().compose(new THREE.Vector3(kontak.pusat[0] + 0.04, kontak.pusat[1] + 0.34, kontak.pusat[2] + 0.05), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5, 0.08, 0.06)), new THREE.Vector3(1, 1, 1));
+  const lamaMin = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => new THREE.Vector3((a * 0.62) / 2, (b * 0.44) / 2, 0).applyMatrix4(lama).z));
+  assert.ok(lamaMin < muka, "pengukur harus merah pada letak lama");
+});

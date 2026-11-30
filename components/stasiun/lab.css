@@ -20,7 +20,8 @@
   margin-left: var(--tepi);
   padding: 1rem 0.75rem 0.9rem;
   border-radius: var(--r-kotak);
-  background: rgb(18 16 14 / 0.8);
+  background: rgb(18 16 14 / 0.9);
+  backdrop-filter: blur(6px);
   color: #ece8e1;
 }
 
