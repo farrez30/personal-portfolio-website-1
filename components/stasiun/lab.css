@@ -23,9 +23,51 @@
   color: #ece8e1;
 }
 
+/* Belum sampai di modul lab: daftar tersembunyi (dan tidak bisa difokus) supaya tidak menutupi babak penutup. */
+.modul-lab__kendali {
+  transition: opacity 0.3s linear, visibility 0.3s linear;
+}
+.modul-lab__kendali[data-tampil="0"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.modul-lab__kepala {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .modul-lab__judul {
   margin: 0 0.5rem;
   font-size: 1.25rem;
+}
+
+.modul-lab__ciut {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(236 232 225 / 0.08);
+  color: inherit;
+  cursor: pointer;
+}
+.modul-lab__ciut:hover {
+  background: rgb(236 232 225 / 0.16);
+}
+.modul-lab__ciut:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* Ciut: tinggal satu baris tipis. */
+.modul-lab__kendali[data-ciut="1"] {
+  padding-block: 0.2rem;
 }
 
 .modul-lab__daftar {
@@ -79,9 +121,9 @@
 /* Layar tegak: daftar menempel di bagian bawah, modul lab di atasnya (setViewOffset 14%). */
 @media (max-aspect-ratio: 4/5) {
   .modul-lab__kendali {
-    top: 56svh;
+    top: 62svh;
     width: auto;
-    max-height: 40svh;
+    max-height: 30svh;
     margin: 0 0.75rem;
   }
 }
@@ -204,6 +246,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .modul-lab__kendali {
+    transition: none;
+  }
   .modul-lab__item {
     transition: none;
   }

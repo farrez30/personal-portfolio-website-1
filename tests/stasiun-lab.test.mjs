@@ -281,3 +281,35 @@ test("alamat panel: ?proyek=<slug> ditulis dan dibaca, slug asing ditolak, param
   assert.equal(panelDariAlamat("https://x.test/v5?proyek=%3Cscript%3E", proyek), -1);
   assert.equal(panelDariAlamat("https://x.test/v5?proyek=", proyek), -1);
 });
+
+// ---- Daftar proyek tidak menutupi babak penutup (masukan Farrez 1 Des 2026) --------------------------
+import { readFileSync as bacaBerkas } from "node:fs";
+import { TEKS_LAB } from "../components/stasiun/teksLab.js";
+const sumberLab = bacaBerkas(new URL("../components/stasiun/ModulLab.jsx", import.meta.url), "utf8");
+const cssLab = bacaBerkas(new URL("../components/stasiun/lab.css", import.meta.url), "utf8");
+
+test("daftar proyek tersembunyi sampai kamera sampai di modul lab, dan tidak bisa difokus saat tersembunyi", () => {
+  assert.match(sumberLab, /setTampil\(r\.top < innerHeight \* 0\.35\)/);
+  assert.match(sumberLab, /data-tampil=\{tampil \? "1" : "0"\}/);
+  assert.match(cssLab, /\.modul-lab__kendali\[data-tampil="0"\]\s*\{[^}]*opacity: 0;[^}]*visibility: hidden;[^}]*pointer-events: none;/s);
+});
+
+test("daftar proyek bisa diciutkan: tombol berlabel, aria-expanded, daftar disembunyikan, mulai ciut di layar tegak", () => {
+  assert.match(sumberLab, /aria-expanded=\{!ciut\}/);
+  assert.match(sumberLab, /aria-controls="modul-lab-daftar"/);
+  assert.match(sumberLab, /id="modul-lab-daftar"[^>]*hidden=\{ciut\}/);
+  assert.match(sumberLab, /useState\(\(\) => innerWidth \/ innerHeight < 0\.8\)/);
+  for (const k of ["ciutkan", "bukaDaftar"]) {
+    assert.ok(TEKS_LAB[k].id && TEKS_LAB[k].en, `${k} punya id dan en`);
+  }
+  // Target sentuh 44 px dan gerak dikurangi tanpa transisi.
+  assert.match(cssLab, /\.modul-lab__ciut\s*\{[^}]*width: 44px;[^}]*height: 44px;/s);
+  assert.match(cssLab, /prefers-reduced-motion: reduce\) \{\s*\.modul-lab__kendali \{\s*transition: none;/);
+});
+
+test("layar tegak: daftar lebih tipis dan lebih rendah, tidak menutup babak penutup", () => {
+  const m = cssLab.match(/@media \(max-aspect-ratio: 4\/5\) \{\s*\.modul-lab__kendali \{([^}]*)\}/);
+  assert.ok(m, "aturan layar tegak ada");
+  assert.match(m[1], /top: 62svh;/);
+  assert.match(m[1], /max-height: 30svh;/);
+});

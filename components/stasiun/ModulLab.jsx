@@ -6,7 +6,7 @@
 // State dibagi dengan dunia 3D lewat kendaliLab (DuniaV5 meneruskannya ke adegan.js).
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { PiXBold } from "react-icons/pi";
+import { PiCaretDownBold, PiCaretUpBold, PiXBold } from "react-icons/pi";
 import { Link } from "@/i18n/navigation";
 import { useIsi } from "@/components/isi/IsiProvider";
 import { useMode } from "@/components/mode/ModeProvider";
@@ -43,6 +43,24 @@ function Lorong({ locale }) {
   const dialog = useRef(null);
   const kartu = useRef(null);
   const [umum, setUmum] = useState("");
+  // Daftar baru muncul sesudah kamera sampai di modul lab (bagian atas seksi sudah naik ke sepertiga layar);
+  // sebelumnya ia menempel di bawah globe dan menutupi babak penutup. Bisa diciutkan jadi satu baris,
+  // dan di layar tegak mulai dalam keadaan ciut.
+  const [tampil, setTampil] = useState(false);
+  const [ciut, setCiut] = useState(() => innerWidth / innerHeight < 0.8);
+  useEffect(() => {
+    const cek = () => {
+      const r = seksi.current?.getBoundingClientRect();
+      if (r) setTampil(r.top < innerHeight * 0.35);
+    };
+    cek();
+    addEventListener("scroll", cek, { passive: true });
+    addEventListener("resize", cek);
+    return () => {
+      removeEventListener("scroll", cek);
+      removeEventListener("resize", cek);
+    };
+  }, []);
   const susunan = useMemo(() => susunLab(proyek), [proyek]);
   const n = susunan.loker.length;
   const p = state.buka >= 0 ? proyek[state.buka] : null;
@@ -170,11 +188,23 @@ function Lorong({ locale }) {
 
   return (
     <section ref={seksi} id="modul-lab" className="modul-lab" aria-labelledby="modul-lab-judul" style={{ "--bobot": 1 + 0.4 * susunan.rak.length }}>
-      <div className="modul-lab__kendali">
-        <h2 id="modul-lab-judul" className="modul-lab__judul">
-          {T("judul")}
-        </h2>
-        <ol ref={daftar} className="modul-lab__daftar">
+      <div className="modul-lab__kendali" data-tampil={tampil ? "1" : "0"} data-ciut={ciut ? "1" : "0"}>
+        <div className="modul-lab__kepala">
+          <h2 id="modul-lab-judul" className="modul-lab__judul">
+            {T("judul")}
+          </h2>
+          <button
+            type="button"
+            className="modul-lab__ciut"
+            aria-expanded={!ciut}
+            aria-controls="modul-lab-daftar"
+            aria-label={ciut ? T("bukaDaftar") : T("ciutkan")}
+            onClick={() => setCiut((c) => !c)}
+          >
+            {ciut ? <PiCaretUpBold aria-hidden="true" /> : <PiCaretDownBold aria-hidden="true" />}
+          </button>
+        </div>
+        <ol ref={daftar} id="modul-lab-daftar" className="modul-lab__daftar" hidden={ciut}>
           {proyek.map((x, i) => (
             <li key={x.slug} data-nyala={nyala === i ? "" : undefined}>
               <button ref={(el) => (tombol.current[i] = el)} type="button" className="modul-lab__item" aria-haspopup="dialog" onClick={() => bukaPanel(i)} {...ikat(i)}>
