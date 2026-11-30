@@ -10,6 +10,7 @@
 // Tekstur keduanya dipanggang jadi WebP oleh scripts/panggang-peta.mjs.
 
 import { KLIEN } from "../../content/klien.js";
+import { VARIAN } from "./satelit.js";
 
 // ---- Peta Nusantara ----------------------------------------------------------------------------
 // Kotak bujur dan lintang bidang peta [bujur barat, bujur timur, lintang selatan, lintang utara]:
@@ -86,19 +87,53 @@ export const POSE_GLOBE = {
   tegak: { posisi: pos(440, 70), lihat: [0, -30, 0], fov: 52 },
 };
 
-// Satelit: semua klien (content/klien.js), satu bidang orbit tipis per kelompok seperti previs
-// portoStasiun (storyboard-build.md §4a). Jumlahnya dihitung dari data, tanpa satelit pengisi.
-// Stasiun (modul lab, babak sesudahnya) mengorbit di bidangnya sendiri, lebih dekat ke bumi.
-const KELOMPOK_ORBIT = [
-  { kelompok: "coderoach", warna: 0xb9dcb0, r: 150, miring: 0.35 },
-  { kelompok: "mitraplus", warna: 0xa9c4ec, r: 168, miring: -0.25 },
-  { kelompok: "pribadi", warna: 0xf2d27a, r: 186, miring: 0.8 },
+// ---- Skala orbit ---------------------------------------------------------------------------------
+// 1 satuan globe = 63,71 km (R_BUMI = 100 = 6.371 km). Ketinggian nyata: LEO 400 sampai 2.000 km (6 sampai 31 satuan di
+// atas permukaan), MEO sekitar 20.200 km (GPS, 317 satuan), GEO 35.786 km (562 satuan). Kamera babak penutup hanya
+// 470 satuan dari pusat, jadi MEO dan GEO nyata jatuh di belakang kamera. Kompromi (ADR 0031): sampai 2.000 km
+// skalanya nyata, di atasnya ketinggian dimampatkan secara logaritmik ke titik jangkar di bawah, tetap berurutan
+// dan berjarak jelas. Satelitnya sendiri jauh dilebih-lebihkan (satelit nyata 2 sampai 100 m, di sini sekitar 14
+// satuan lebar sayap = 900 km); tanpa itu satelit lebih kecil dari satu piksel.
+export const R_BUMI_KM = 6371;
+const LEO_ATAS_KM = 2000;
+const JANGKAR = [
+  [LEO_ATAS_KM, R_BUMI * (1 + LEO_ATAS_KM / R_BUMI_KM)],
+  [20200, 180],
+  [35786, 205],
 ];
-export const ORBIT_KLIEN = KELOMPOK_ORBIT.map((o) => ({ ...o, klien: KLIEN.filter((k) => k.kelompok === o.kelompok).map((k) => k.slug) }));
+export function radiusDariKm(km) {
+  if (km <= LEO_ATAS_KM) return R_BUMI * (1 + km / R_BUMI_KM);
+  const i = km >= JANGKAR[1][0] ? 1 : 0;
+  const [[k0, r0], [k1, r1]] = [JANGKAR[i], JANGKAR[i + 1]];
+  return r0 + ((r1 - r0) * Math.log(km / k0)) / Math.log(k1 / k0);
+}
+/** Kebalikan radiusDariKm: ketinggian nyata (km di atas permukaan) dari jari-jari orbit di globe. */
+export function ketinggianDariRadius(r) {
+  if (r <= JANGKAR[0][1]) return ((r - R_BUMI) * R_BUMI_KM) / R_BUMI;
+  const i = r >= JANGKAR[1][1] ? 1 : 0;
+  const [[k0, r0], [k1, r1]] = [JANGKAR[i], JANGKAR[i + 1]];
+  return k0 * Math.exp(((r - r0) * Math.log(k1 / k0)) / (r1 - r0));
+}
+export const LAPISAN = {
+  leo: { km: 1000, nama: "LEO" },
+  meo: { km: 20200, nama: "MEO" },
+  geo: { km: 35786, nama: "GEO" },
+};
+
+// Satelit: semua klien (content/klien.js), satu bidang orbit tipis per kelompok seperti previs
+// portoStasiun (storyboard-build.md §4a), tiap kelompok di satu lapisan (LEO, MEO, GEO). Jumlahnya dihitung dari
+// data, tanpa satelit pengisi. Stasiun (modul lab, babak sesudahnya) mengorbit di bidangnya sendiri, di tepi atas
+// LEO (2.038 km).
+const KELOMPOK_ORBIT = [
+  { kelompok: "coderoach", lapisan: "leo", warna: 0xb9dcb0, miring: 0.35 },
+  { kelompok: "mitraplus", lapisan: "meo", warna: 0xa9c4ec, miring: -0.25 },
+  { kelompok: "pribadi", lapisan: "geo", warna: 0xf2d27a, miring: 0.8 },
+];
+export const ORBIT_KLIEN = KELOMPOK_ORBIT.map((o) => ({ ...o, r: radiusDariKm(LAPISAN[o.lapisan].km), klien: KLIEN.filter((k) => k.kelompok === o.kelompok).map((k) => k.slug) }));
 export const ORBIT_STASIUN = { r: 132, miring: 0.5, sudut: 0.9 };
 const MIRING_Z = 0.25;
-// Laju sudut (rad/s) mengikuti hukum Kepler: orbit dalam lebih cepat. Satu putaran orbit klien
-// terdalam sekitar 2 menit, cukup pelan untuk dibaca sambil menggulir.
+// Laju sudut (rad/s) mengikuti hukum Kepler: orbit dalam lebih cepat. Satu putaran orbit LEO sekitar 90 detik,
+// GEO sekitar 200 detik, cukup pelan untuk dibaca sambil menggulir.
 export const lajuOrbit = (r) => 0.05 * Math.pow(150 / r, 1.5);
 // Titik di lingkaran orbit (bidang xz) diputar Rz lalu Rx, sama dengan Euler(miring, 0, z) three.js.
 function diOrbit(r, miring, a) {
@@ -113,7 +148,20 @@ export function posisiSatelit(o, i, t) {
   return diOrbit(o.r, o.miring, (i / n) * Math.PI * 2 + o.r + lajuOrbit(o.r) * t);
 }
 export const posisiStasiun = (t) => diOrbit(ORBIT_STASIUN.r, ORBIT_STASIUN.miring, ORBIT_STASIUN.sudut + lajuOrbit(ORBIT_STASIUN.r) * t);
-export const SATELIT = { badan: 4, panel: [12, 0.3, 3.2] };
+
+// Varian model satelit (satelit.js): ketiganya bergantian di tiap kelompok.
+export const varianSatelit = (i) => VARIAN[i % VARIAN.length];
+
+// Sikap satelit klien seperti stasiun (LVLH): z menjauhi bumi (piring dan laras sensor ke bumi), x searah gerak
+// orbit, y = normal bidang orbit (sayap panel surya terbentang di sumbu itu).
+export function rangkaSatelit(o, i, t) {
+  const pusat = posisiSatelit(o, i, t);
+  const z = ternormal(pusat);
+  const maju = posisiSatelit(o, i, t + 0.05).map((v, j) => v - pusat[j]);
+  const lurus = z.reduce((sum, v, j) => sum + v * maju[j], 0);
+  const x = ternormal(maju.map((v, j) => v - lurus * z[j]));
+  return { pusat, x, y: silangV(z, x), z };
+}
 
 // Sikap stasiun seperti ISS (LVLH): sumbu modul searah gerak orbit, sisi jendela (+z lokal)
 // menghadap menjauhi bumi, jadi zoom-satelit selalu mendekat dari luar dan bumi malam ada di
@@ -143,3 +191,7 @@ export const SKALA_STASIUN = 1.4;
 export const JENDELA_STASIUN = { lokal: [-6.74, 0, 2.17], r: 0.43 };
 export const keRangka = (R, lokal) => R.pusat.map((p, i) => p + SKALA_STASIUN * (lokal[0] * R.x[i] + lokal[1] * R.y[i] + lokal[2] * R.z[i]));
 export const titikJendela = (R) => keRangka(R, JENDELA_STASIUN.lokal);
+
+// Sumbu kemiringan globe oleh pengguna: sumbu "kanan" kamera babak penutup (mendatar, tegak lurus arah pandang).
+// Menarik ke bawah memutar bumi mengelilingi sumbu ini, jadi sisi dekat bergerak turun mengikuti jari.
+export const SUMBU_MIRING = ternormal(silangV([0, 1, 0], arahJkt));

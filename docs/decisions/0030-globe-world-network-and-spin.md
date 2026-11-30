@@ -30,3 +30,5 @@ dash shader, packets, pulsing city dots) without copying CesiumJS code or restri
   when the camera leaves, so the map-to-globe handoff stays aligned.
 - Spin stops when paused or with reduced motion; the network is then drawn still.
 - Revisit if the spin breaks a handoff on phones, or if a sensor-look mode is wanted later (option 3).
+
+- Update 2026-12-01: the city and arc numbers above were extended by 0031 (434 places, arcs capped at 12 units, faster packets, a draggable Earth).

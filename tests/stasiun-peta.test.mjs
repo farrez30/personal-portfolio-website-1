@@ -22,8 +22,9 @@ import {
   posisiSatelit,
   posisiStasiun,
   lajuOrbit,
-  SATELIT,
 } from "../components/stasiun/peta.js";
+import { SATELIT_JARI } from "../components/stasiun/satelit.js";
+import { TINGGI_MAKS } from "../components/stasiun/jaringan.js";
 
 const jarak = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 
@@ -65,22 +66,24 @@ test("satelit: satu per klien di orbit kelompoknya, tanpa satelit pengisi", () =
   for (const o of ORBIT_KLIEN) for (const s of o.klien) assert.equal(KLIEN.find((k) => k.slug === s).kelompok, o.kelompok);
 });
 
-// Panel surya selebar 12: dua satelit lebih dekat dari ini saling menembus.
-const SELA = Math.hypot(SATELIT.panel[0], SATELIT.panel[2]) + 1;
+// Tiap satelit muat dalam bola SATELIT_JARI: dua satelit yang pusatnya lebih dekat dari dua kali itu saling menembus.
+const SELA = SATELIT_JARI * 2;
 
 test("orbit di luar bumi dan tidak bertabrakan selama satu putaran stasiun penuh", () => {
   const T = (2 * Math.PI) / lajuOrbit(ORBIT_STASIUN.r);
   let dekat = Infinity;
   for (let t = 0; t <= T; t += 0.5) {
     const titik = [...ORBIT_KLIEN.flatMap((o) => o.klien.map((_, i) => posisiSatelit(o, i, t))), posisiStasiun(t)];
-    for (const p of titik) assert.ok(Math.hypot(...p) > R_BUMI * 1.3, `t ${t}: satelit terlalu dekat bumi`);
+    for (const p of titik) assert.ok(Math.hypot(...p) > R_BUMI + TINGGI_MAKS + 3, `t ${t}: satelit menyentuh lapisan jaringan`);
     for (let i = 0; i < titik.length; i++) for (let k = i + 1; k < titik.length; k++) dekat = Math.min(dekat, jarak(titik[i], titik[k]));
   }
   assert.ok(dekat > SELA, `dua satelit sedekat ${dekat.toFixed(1)}`);
 });
 
 test("orbit dalam lebih cepat (Kepler), satelit di satu orbit berjarak rata", () => {
-  assert.ok(lajuOrbit(ORBIT_STASIUN.r) > lajuOrbit(ORBIT_KLIEN[0].r));
+  // LEO klien lebih cepat daripada stasiun (132), stasiun lebih cepat daripada MEO dan GEO
+  const urut = [...ORBIT_KLIEN.map((o) => o.r), ORBIT_STASIUN.r].sort((a, b) => a - b);
+  for (let i = 1; i < urut.length; i++) assert.ok(lajuOrbit(urut[i - 1]) > lajuOrbit(urut[i]));
   for (const o of ORBIT_KLIEN) {
     const [a, b] = [posisiSatelit(o, 0, 7), posisiSatelit(o, 1, 7)];
     const tali = 2 * o.r * Math.sin(Math.PI / o.klien.length);

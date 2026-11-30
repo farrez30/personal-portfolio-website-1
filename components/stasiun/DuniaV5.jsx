@@ -9,6 +9,7 @@ import { suara } from "@/components/imersif/suara";
 import { ANCHOR_V5, pemicuAnchorV5 } from "./naskah";
 import { susunLab, buatRel, titikLoker, lokerGulir, kDariGulir } from "./lab";
 import { kendaliLab } from "./kendaliLab";
+import { pasangSeret } from "./seret";
 import { TEKS_LAB } from "./teksLab";
 import "./stasiun.css";
 
@@ -46,6 +47,7 @@ function DuniaImersif({ aktif }) {
     let titik = [];
     let anchorKini = -1;
     let lewat = false;
+    let lepasSeret = null;
     // Modul lab: loker dari daftar proyek yang sama dengan daftar HTML (ModulLab.jsx).
     const daftar = proyek.map((p) => ({ slug: p.slug, judul: p.judul[bahasa], warna: p.warna }));
     const susunan = susunLab(daftar);
@@ -145,6 +147,9 @@ function DuniaImersif({ aktif }) {
         if (batal) return;
         performance.mark("stasiun:modul");
         d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa] });
+        // Zona putar globe di seksi penutup (CeritaV5): mouse dan geseran mendatar memutar bumi bersama satelitnya.
+        const zona = !kurangiGerak && document.querySelector(".bab--penutup .bab__seret");
+        if (zona) lepasSeret = pasangSeret(zona, d.seret);
         saatKendali(kendaliLab.get());
         kendaliLab.set({ dunia: true });
         hitungTitik();
@@ -171,6 +176,7 @@ function DuniaImersif({ aktif }) {
       removeEventListener("scroll", saatGulir);
       ro.disconnect();
       lepasKendali();
+      lepasSeret?.();
       kendaliLab.layarLoker = null;
       kendaliLab.set({ dunia: false, jeda: false });
       setRuang(false);

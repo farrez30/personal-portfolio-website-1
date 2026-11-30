@@ -1,0 +1,116 @@
+// Tarikan globe oleh penunjuk (seret.js) dan tambalan shader warna satelit (ADR 0031).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { pasangSeret } from "../components/stasiun/seret.js";
+import { ShaderChunk, ShaderLib } from "three";
+import { TAMBALAN_WARNA, tambalVertex } from "../components/stasiun/satelit.js";
+
+function zonaPalsu() {
+  const h = new Map();
+  const attr = new Set();
+  return {
+    attr,
+    addEventListener: (n, f) => h.set(n, f),
+    removeEventListener: (n) => h.delete(n),
+    setAttribute: (n) => attr.add(n),
+    removeAttribute: (n) => attr.delete(n),
+    setPointerCapture() {},
+    punya: (n) => h.has(n),
+    kirim: (n, e) => h.get(n)?.({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, ...e }),
+  };
+}
+function adegan(boleh = true) {
+  const log = [];
+  return { log, mulai: () => (log.push(["mulai"]), boleh), geser: (dx, dy, dt) => log.push(["geser", dx, dy, +dt.toFixed(3)]), lepas: (d) => log.push(["lepas", +d.toFixed(3)]) };
+}
+let jam = 0;
+const sekarang = () => jam;
+
+test("mouse: tekan memulai, geser meneruskan dx dan dy dengan dt, lepas melaporkan lama diam", () => {
+  const z = zonaPalsu(), a = adegan();
+  pasangSeret(z, a, { sekarang });
+  jam = 1000;
+  z.kirim("pointerdown", { clientX: 100, clientY: 100 });
+  assert.deepEqual(a.log, [["mulai"]]);
+  assert.ok(z.attr.has("data-seret") && z.attr.has("data-putar"));
+  jam = 1016; z.kirim("pointermove", { clientX: 110, clientY: 104 });
+  jam = 1032; z.kirim("pointermove", { clientX: 130, clientY: 104 });
+  assert.deepEqual(a.log.slice(1), [["geser", 10, 4, 0.016], ["geser", 20, 0, 0.016]]);
+  jam = 1332; z.kirim("pointerup", {});
+  assert.deepEqual(a.log.at(-1), ["lepas", 0.3], "tangan diam 0,3 detik sebelum lepas");
+  assert.ok(!z.attr.has("data-seret"));
+});
+
+test("mouse: klik kanan dan penunjuk kedua diabaikan; adegan yang menolak (kamera belum di babak penutup) tidak memulai", () => {
+  const z = zonaPalsu(), a = adegan();
+  pasangSeret(z, a, { sekarang });
+  z.kirim("pointerdown", { button: 2, clientX: 0, clientY: 0 });
+  z.kirim("pointerdown", { isPrimary: false, clientX: 0, clientY: 0 });
+  assert.deepEqual(a.log, []);
+  const z2 = zonaPalsu(), a2 = adegan(false);
+  pasangSeret(z2, a2, { sekarang });
+  z2.kirim("pointerdown", { clientX: 5, clientY: 5 });
+  z2.kirim("pointermove", { clientX: 50, clientY: 5 });
+  z2.kirim("pointerup", {});
+  assert.deepEqual(a2.log, [["mulai"]], "ditolak: tidak ada geser atau lepas");
+});
+
+test("sentuh: geseran mendatar memulai tarikan hanya sumbu mendatar; geseran tegak (gulir halaman) tidak menyentuh globe", () => {
+  const z = zonaPalsu(), a = adegan();
+  pasangSeret(z, a, { sekarang });
+  jam = 0;
+  z.kirim("pointerdown", { pointerType: "touch", clientX: 200, clientY: 300 });
+  assert.deepEqual(a.log, [], "sentuh menunggu niat");
+  jam = 16; z.kirim("pointermove", { pointerType: "touch", clientX: 204, clientY: 301 });
+  assert.deepEqual(a.log, [], "di bawah ambang");
+  jam = 32; z.kirim("pointermove", { pointerType: "touch", clientX: 212, clientY: 306 });
+  assert.equal(a.log[0][0], "mulai");
+  assert.deepEqual(a.log[1].slice(0, 3), ["geser", 12, 0], "dy dibuang pada sentuh, dx dihitung sejak titik awal");
+  z.kirim("pointerup", {});
+  assert.equal(a.log.at(-1)[0], "lepas");
+
+  const z2 = zonaPalsu(), a2 = adegan();
+  pasangSeret(z2, a2, { sekarang });
+  z2.kirim("pointerdown", { pointerType: "touch", clientX: 200, clientY: 300 });
+  z2.kirim("pointermove", { pointerType: "touch", clientX: 202, clientY: 330 });
+  z2.kirim("pointermove", { pointerType: "touch", clientX: 260, clientY: 340 });
+  z2.kirim("pointercancel", { pointerType: "touch" });
+  assert.deepEqual(a2.log, [], "gulir vertikal: globe tidak pernah disentuh, walau kemudian bergeser mendatar");
+});
+
+test("pointercancel dan lostpointercapture melepas tarikan; pembersihan melepas pendengar dan tarikan yang berjalan", () => {
+  const z = zonaPalsu(), a = adegan();
+  const lepas = pasangSeret(z, a, { sekarang });
+  z.kirim("pointerdown", { clientX: 0, clientY: 0 });
+  z.kirim("lostpointercapture", {});
+  assert.equal(a.log.at(-1)[0], "lepas");
+  z.kirim("pointerdown", { clientX: 0, clientY: 0 });
+  lepas();
+  assert.equal(a.log.at(-1)[0], "lepas", "dibersihkan saat tarikan berjalan");
+  assert.ok(!z.punya("pointerdown") && !z.punya("pointermove"));
+  assert.ok(!z.attr.has("data-putar"));
+});
+
+test("zona di HTML dan CSS: zona di bawah teks, gulir vertikal milik peramban, teks tetap bisa dipilih", () => {
+  const cerita = readFileSync(new URL("../components/stasiun/CeritaV5.jsx", import.meta.url), "utf8");
+  assert.match(cerita, /b\.id === "penutup" && <div className="bab__seret" \/>/);
+  assert.ok(cerita.indexOf("bab__seret") < cerita.indexOf('className="wadah bab__isi"'), "zona lebih dulu di DOM, jadi tergambar di bawah teks");
+  const css = readFileSync(new URL("../components/stasiun/stasiun.css", import.meta.url), "utf8");
+  assert.match(css, /\.bab__seret\s*\{[^}]*touch-action:\s*pan-y/);
+  assert.match(css, /\.bab--penutup \.bab__isi\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /\.bab--penutup \.bab__teks\s*\{[^}]*pointer-events:\s*auto/);
+  assert.match(css, /\[data-putar\]\s*\{[^}]*cursor:\s*grab/);
+  assert.match(css, /prefers-reduced-motion/);
+});
+
+test("tambalan shader: pada ShaderLib toon three asli, warna instance hanya dikalikan pada bagian bertanda", () => {
+  const asli = ShaderLib.toon.vertexShader;
+  assert.ok(asli.includes("#include <color_vertex>") && asli.includes("#include <common>"), "versi three berubah: sesuaikan tambalVertex");
+  assert.ok(ShaderChunk.color_vertex.includes(TAMBALAN_WARNA[0]));
+  const baru = tambalVertex(asli, ShaderChunk.color_vertex);
+  assert.notEqual(baru, asli);
+  assert.ok(baru.includes("attribute float aMarka;"));
+  assert.ok(baru.includes(TAMBALAN_WARNA[1]) && !baru.includes(TAMBALAN_WARNA[0]), "baris pengali instanceColor diganti, bukan ditambah");
+  assert.ok(!baru.includes("#include <color_vertex>"));
+});
