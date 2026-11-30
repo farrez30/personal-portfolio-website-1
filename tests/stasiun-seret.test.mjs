@@ -101,7 +101,7 @@ test("zona di HTML dan CSS: zona di bawah teks, gulir vertikal milik peramban, t
   assert.match(css, /\.bab--penutup \.bab__isi\s*\{[^}]*pointer-events:\s*none/);
   assert.match(css, /\.bab--penutup \.bab__teks\s*\{[^}]*pointer-events:\s*auto/);
   assert.match(css, /\[data-putar\]\s*\{[^}]*cursor:\s*grab/);
-  assert.match(css, /prefers-reduced-motion/);
+  assert.doesNotMatch(css, /prefers-reduced-motion[^}]*bab__seret/, "gerak dikurangi tidak mematikan tarikan");
 });
 
 test("tambalan shader: pada ShaderLib toon three asli, warna instance hanya dikalikan pada bagian bertanda", () => {

@@ -52,7 +52,7 @@ written here); drafted by the agent from his words, not corrected.
   The station stays in the world frame because the zoom camera follows `rangkaStasiun`. Mouse turns both axes
   (tilt capped at 0.9 rad); touch turns horizontally only, since the vertical axis belongs to page scroll
   (`touch-action: pan-y` on a zone behind the text). Release gives inertia (max 3 rad/s, 0.55 s decay) and
-  the slow spin ramps back in over 2.5 s. Reduced motion removes the zone.
+  the slow spin ramps back in over 2.5 s. Reduced motion keeps the drag (direct manipulation) but drops inertia and auto-spin.
 
 ## Reasoning
 Pixels decide: at 2.4 px per unit only an exaggerated satellite is visible, and only compressed MEO and GEO

@@ -83,8 +83,9 @@ export const POSE_GLOBE = {
   posisi: pos(470, 90),
   lihat: [arahJkt[0] * 10 - 40, 10, arahJkt[2] * 10],
   fov: 38,
-  // HP: lebih dekat dari previs (560) supaya bumi mengisi bagian di atas teks, bukan sepertiganya
-  tegak: { posisi: pos(440, 70), lihat: [0, -30, 0], fov: 52 },
+  // HP: lebih dekat dari previs (560) supaya bumi mengisi bagian di atas teks, bukan sepertiganya. Titik bidik +34
+  // menurunkan bumi ke tengah ruang di atas kartu teks (adegan.js menggeser bingkai HP 14% ke atas)
+  tegak: { posisi: pos(440, 70), lihat: [0, 34, 0], fov: 52 },
 };
 
 // ---- Skala orbit ---------------------------------------------------------------------------------
