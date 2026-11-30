@@ -6,7 +6,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLab, pusatModul, MODUL, NODE, PALKA, RAK, PINTU, MUKA_RAK, PERALATAN, JENDELA_LAB, TARIK, RUANG } from "./lab.js";
+import { susunLab, pusatModul, MODUL, NODE, PALKA, RAK, PINTU, MUKA_RAK, PERALATAN, JENDELA_LAB, TARIK, RUANG, letakCetak } from "./lab.js";
 
 const MERAH = 0xe0574b;
 const LAMPU_MATI = new THREE.Color(0x3a3a48);
@@ -334,8 +334,9 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
       side: THREE.DoubleSide,
     }),
   );
-  cetak.position.set(kontak.pusat[0] + 0.04, kontak.pusat[1] + 0.34, kontak.pusat[2] + 0.05);
-  cetak.rotation.set(-0.5, 0.08, 0.06);
+  const letak = letakCetak(kontak);
+  cetak.position.set(...letak.posisi);
+  cetak.rotation.set(...letak.rot);
   cetak.name = "cetak";
   scene.add(cetak);
   tanpaTepi.push(cetak);

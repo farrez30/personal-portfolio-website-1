@@ -20,6 +20,21 @@ export const MUKA_RAK = RAK.z + RAK.dalam / 2; // -0,775
 export const PINTU = { lebar: 0.9, tinggi: 0.82, tebal: 0.06, y: [0.5, -0.5] };
 // Loker yang dibuka meluncur keluar sejauh ini (previs tarikLoker).
 export const TARIK = 0.42;
+// Lembar cetak biru yang menyembul dari loker kontak (keputusan Farrez 20 Nov). Tepi bawahnya
+// bersandar di muka pintu di atas label, bagian atasnya condong keluar. Sebelumnya miring ke arah
+// sebaliknya: bagian atasnya masuk ke pintu dan dinding (glitch klip di L-15, 1 Des 2026).
+export const CETAK = { ukuran: [0.62, 0.44], miring: 0.45, yaw: 0.08, roll: 0.06, naik: 0.3 };
+export function letakCetak(kontak) {
+  const [w, h] = CETAK.ukuran;
+  const muka = kontak.pusat[2] + PINTU.tebal / 2 + 0.035; // muka pintu + sela (yaw dan roll menurunkan sudut bawah sedikit)
+  const dz = (h / 2) * Math.sin(CETAK.miring);
+  return {
+    posisi: [kontak.pusat[0] + 0.04, kontak.pusat[1] + CETAK.naik + (h / 2) * Math.cos(CETAK.miring), muka + dz],
+    rot: [CETAK.miring, CETAK.yaw, CETAK.roll],
+    ukuran: [w, h],
+  };
+}
+
 // Rak peralatan dangkal di dinding jendela, menjauh dari jendela dan rel kamera.
 export const PERALATAN = { lebar: 1.05, tinggi: 2.0, dalam: 0.25, letak: [-3.3, -0.3, 0.9, 2.1] };
 // Jendela modul A, tepat di seberang rak pertama: dari luar, kusennya yang memenuhi layar saat
