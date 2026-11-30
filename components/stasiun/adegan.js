@@ -627,7 +627,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Rute satu cabang tumbuh sejalan gulir babak langkah-kecil; sesudahnya utuh.
     tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.1) / 0.5 : 0);
-    tahap.globe?.atur(jamGlobe(t));
+    // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran juga berhenti
+    // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku).
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
