@@ -20,6 +20,7 @@ import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
+import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { buatPeta, buatGlobe } from "./peta3d.js";
 
@@ -631,6 +632,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (labJalan) jamLab += dt;
     if (lab && lab.nyala(nyalaLab, dt, kurangiGerak)) kotor = true;
     if (((ramai || tampak.includes("globe")) && !kurangiGerak && !jeda && jamBeku == null) || labJalan) kotor = true;
+    // Kamera pergi (gulir cepat) saat globe masih ditarik: tarikan dilepas, bumi kembali ke arah dasarnya.
+    if (tahap.globe?.seret.aktif() && !(indeks === iPenutup && !blend)) tahap.globe.seret.lepas(1);
+    if (tahap.globe?.seret.aktif()) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     pasang(pose);
@@ -638,9 +642,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Rute satu cabang tumbuh sejalan gulir babak langkah-kecil; sesudahnya utuh.
     tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.1) / 0.5 : 0);
-    // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran juga berhenti
-    // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku).
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak });
+    // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran otomatis juga berhenti
+    // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku), dan saat dijeda bumi menahan arah tarikan pengguna.
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
@@ -750,6 +754,28 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     setGeser(k) {
       geserTujuan = Math.min(1, Math.max(0, k));
     },
+    // Tarikan globe oleh pengguna (seret.js): hanya saat kamera diam di babak penutup dan gerak tidak dikurangi.
+    // dx dan dy dalam piksel layar; satu piksel menggeser sebesar 1 / jari-jari bumi di layar, jadi permukaan
+    // mengikuti jari.
+    seret: {
+      mulai() {
+        if (!(indeks === iPenutup && !blend && tahap.globe && !kurangiGerak)) return false;
+        tahap.globe.seret.mulai();
+        kotor = true;
+        return true;
+      },
+      geser(dx, dy, dt) {
+        if (!tahap.globe?.seret.aktif()) return;
+        const k = radPerPiksel(wadah.clientHeight, camera.position.length(), camera.fov);
+        tahap.globe.seret.geser(dx * k, dy * k, dt);
+        kotor = true;
+      },
+      lepas(diam) {
+        if (!tahap.globe?.seret.aktif()) return;
+        tahap.globe.seret.lepas(diam);
+        kotor = true;
+      },
+    },
     setTerlihat(v) {
       if (v && !terlihat) kotor = true;
       terlihat = v;
@@ -845,7 +871,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       scene,
       camera,
       renderer,
-      info: () => ({ ...info, programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
+      // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
+      tahap: (n) => tahap[n],
+      info: () => ({ ...info, globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
       // Bekukan jam di t milidetik, jalankan satu langkah, gambar. null melepas jam.
       waktu(t) {
         waktuUji = t;

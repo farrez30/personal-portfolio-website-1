@@ -20,6 +20,8 @@ export default function CeritaV5({ locale }) {
       <ol className="cerita-kerja__daftar" style={{ listStyle: "none", padding: 0 }}>
         {BABAK_V5.map((b, i) => (
           <li key={b.id} className={`bab bab--${b.id}`} aria-labelledby={`bab-${b.id}`} data-babak={b.id} style={{ "--bobot": BOBOT[b.id] ?? 1.3 }}>
+            {/* Zona kosong untuk memutar globe (seret.js): di bawah teks, hanya aktif di mode imersif. */}
+            {b.id === "penutup" && <div className="bab__seret" />}
             <div className="wadah bab__isi">
               <div className="bab__teks">
                 <p className="mono bab__nomor" aria-hidden="true">

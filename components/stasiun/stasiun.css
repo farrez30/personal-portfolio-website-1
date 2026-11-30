@@ -66,3 +66,41 @@
   color: inherit;
   text-underline-offset: 0.2em;
 }
+
+/* Zona putar globe di seksi penutup (seret.js, ADR 0031). Menutupi seluruh seksi di bawah teks: geseran mendatar dan
+   mouse memutar bumi, gulir vertikal di layar sentuh tetap milik peramban (pan-y). Teks dan tautannya tetap bisa
+   dipilih dan diklik karena bab__teks menangkap penunjuk sendiri. */
+.bab__seret {
+  display: none;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__seret {
+  display: block;
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__isi {
+  pointer-events: none;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__teks {
+  pointer-events: auto;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__seret[data-putar] {
+  cursor: grab;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__seret[data-seret] {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cerita-kerja--dunia .bab--penutup .bab__seret {
+    display: none;
+  }
+}
