@@ -289,7 +289,9 @@ export function buatGlobe({ ramp, hp, siap }) {
   kutub.add(garis, paket, titikKota);
 
   scene.add(bumi, halo, bintang, kutub, lingkar, badan, panel, stasiun);
-  tanpaTepi.push(halo, bintang, lingkar);
+  // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
+  // akan terlihat sebagai garis hitam.
+  tanpaTepi.push(halo, bintang, lingkar, garis, paket, titikKota);
 
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
