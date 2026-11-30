@@ -1,0 +1,244 @@
+// Lapisan rasa dunia v5 (ADR 0034, components/stasiun/dunia.js). Yang dikunci: gradient map toon
+// memakai tangga bertepi tajam (NearestFilter, 3 sampai 5 texel), tombol kualitas mematikan tiap
+// lapisan, bayangan kontak lahir dari data lantai dan hanya satu draw call, anggaran partikel dan
+// draw call, dan sambungan ke adegan.js (tidak ada pass render baru).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import * as THREE from "three";
+import {
+  MATI,
+  RAMP,
+  RAMP_LAMA,
+  LAYAR,
+  buatGradientMap,
+  tentukanKualitas,
+  rentangLuntur,
+  jejakKontak,
+  lebarKontak,
+  pikselKontak,
+  geometriKontak,
+  titikGlowGedung,
+  titikGlowPeta,
+  titikDebu,
+  geometriSinar,
+  buatTitikCahaya,
+  buatEfekGedung,
+  hiasiTahap,
+  selisihLangit,
+} from "../components/stasiun/dunia.js";
+import { susunLantai, CELAH_JENDELA, LANTAI } from "../components/stasiun/lantai.js";
+
+const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const benda = susunLantai();
+
+test("gradient map: 3 sampai 5 texel, NearestFilter, terang penuh di tangga teratas", () => {
+  for (const [nama, tingkat] of Object.entries(RAMP)) {
+    const t = buatGradientMap(tingkat);
+    assert.ok(t.image.width >= 3 && t.image.width <= 5, `${nama}: ${t.image.width} texel`);
+    assert.equal(t.image.height, 1);
+    assert.equal(t.magFilter, THREE.NearestFilter, `${nama} magFilter`);
+    assert.equal(t.minFilter, THREE.NearestFilter, `${nama} minFilter`);
+    assert.equal(t.colorSpace, THREE.NoColorSpace, `${nama}: peta data tidak boleh sRGB`);
+    assert.equal(tingkat.at(-1), 255);
+  }
+  assert.deepEqual(RAMP_LAMA, [150, 212, 255]);
+});
+
+test("gradient map menolak jumlah tangga di luar 3 sampai 5 dan urutan yang tidak naik", () => {
+  assert.throws(() => buatGradientMap([100, 255]), /3 sampai 5/);
+  assert.throws(() => buatGradientMap([10, 60, 110, 160, 210, 255]), /3 sampai 5/);
+  assert.throws(() => buatGradientMap([200, 150, 255]), /naik/);
+  assert.throws(() => buatGradientMap([100, 200, 300]), /0\.\.255/);
+});
+
+test("kualitas: mati mematikan semuanya, hemat tanpa partikel dan glow, gerak dikurangi tanpa debu", () => {
+  const mati = tentukanKualitas({ paksa: "mati" });
+  for (const [k, v] of Object.entries(MATI)) assert.equal(mati[k], v, `mati.${k}`);
+  assert.ok(Object.entries(mati).every(([k, v]) => k === "nama" || !v), "tidak ada lapisan yang tersisa di mode mati");
+
+  const hemat = tentukanKualitas({ hp: true, hpLemah: true });
+  assert.equal(hemat.nama, "hemat");
+  assert.equal(hemat.debu, 0);
+  assert.equal(hemat.glow, false);
+  assert.equal(hemat.sinar, false);
+  assert.equal(hemat.butir, false);
+  assert.ok(hemat.tinta && hemat.langit && hemat.vignette && hemat.kontak, "yang tidak menambah draw call tetap hidup");
+
+  const penuh = tentukanKualitas({});
+  const hp = tentukanKualitas({ hp: true });
+  assert.equal(penuh.nama, "penuh");
+  assert.ok(penuh.debu <= 300, `${penuh.debu} partikel`);
+  assert.ok(hp.debu > 0 && hp.debu < penuh.debu, "HP memakai partikel lebih sedikit");
+
+  const diam = tentukanKualitas({ kurangiGerak: true });
+  assert.equal(diam.debu, 0, "debu melayang adalah gerak");
+  assert.ok(diam.glow && diam.sinar && diam.gradasi, "yang diam tetap tampil");
+  assert.equal(tentukanKualitas({ paksa: "ngawur" }).nama, "penuh");
+});
+
+test("selisih warna langit boleh negatif (THREE.Color.sub memotongnya ke nol)", () => {
+  const latar = new THREE.Color(0xf3ece0);
+  const d = selisihLangit(LAYAR.gedung.langit.atas, latar);
+  assert.ok(d[0] < -0.1, `merah atas harus lebih gelap dari latar, dapat ${d[0]}`);
+  assert.ok(d[2] > 0.05, "biru atas lebih terang");
+  // titik tengah: latar ditambah selisih = warna langit sendiri
+  const hasil = latar.toArray().map((v, i) => v + d[i]);
+  new THREE.Color(LAYAR.gedung.langit.atas).toArray().forEach((v, i) => assert.ok(Math.abs(hasil[i] - v) < 1e-9));
+  assert.deepEqual(selisihLangit(0xf3ece0, latar).map((v) => Math.abs(v) < 1e-9), [true, true, true]);
+});
+
+test("garis tinta memudar menurut jarak: tidak mundur, tidak melewati batas bawah, kuat minimum terjaga", () => {
+  const cfg = LAYAR.gedung.luntur;
+  let lalu = [0, 0];
+  for (const j of [0.5, 1, 3, 7.5, 20, 150, 400]) {
+    const [mulai, akhir, min] = rentangLuntur(cfg, j);
+    assert.ok(akhir > mulai, `j ${j}: rentang kosong`);
+    assert.ok(mulai >= lalu[0] && akhir >= lalu[1], "rentang tumbuh dengan jarak kamera");
+    assert.ok(mulai >= cfg.dasar[0] && akhir >= cfg.dasar[1]);
+    assert.ok(min > 0 && min < 1);
+    lalu = [mulai, akhir];
+  }
+  assert.deepEqual(rentangLuntur(null, 10), [1, 2, 1], "globe: tinta tidak memudar");
+  // ruang lab 20 m: ujung rak terjauh terbaca tetapi lebih ringan
+  const [m, a] = rentangLuntur(LAYAR.lab.luntur, 1);
+  assert.ok(m >= 8 && a <= 40);
+});
+
+test("bayangan kontak dari data lantai: tiap meja dan pilar, tidak ada dari dinding dan kaca", () => {
+  const jejak = jejakKontak(benda);
+  const nama = (n) => jejak.filter((j) => j.nama === n);
+  assert.ok(jejak.length >= 12 && jejak.length <= 80, `${jejak.length} jejak`);
+  assert.ok(nama("meja").length >= 6, `meja: ${nama("meja").length}`);
+  assert.equal(nama("gedung").length, 0, "dinding dan fasad bukan benda berdiri");
+  for (const j of jejak) {
+    assert.ok(Math.abs(j.x) < LANTAI.lebar / 2 && Math.abs(j.z) < LANTAI.dalam / 2, `${j.nama} di luar lantai`);
+    assert.ok(j.w >= 0.1 && j.d >= 0.1);
+  }
+  // bayangan tidak boleh menyentuh benda lain di luar jejaknya secara berlebihan: lebarnya wajar
+  for (const j of jejak) {
+    const { w, d } = lebarKontak(j);
+    assert.ok(w > j.w && w < j.w + 1.2 && d > j.d && d < j.d + 1.2, `${j.nama}: ${w.toFixed(2)} x ${d.toFixed(2)}`);
+  }
+});
+
+test("bayangan kontak: satu mesh gabungan, indeks sah, alfa memudar dari tengah ke tepi", () => {
+  const jejak = jejakKontak(benda);
+  const g = geometriKontak(jejak);
+  assert.equal(g.index.count, jejak.length * 6);
+  assert.equal(g.attributes.position.count, jejak.length * 4);
+  const tinggi = new Set(Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getY(i).toFixed(4)));
+  assert.equal(tinggi.size, 1, "semua bidang sejajar lantai");
+  assert.ok(+[...tinggi][0] > 0.005 && +[...tinggi][0] < 0.03, "di atas bidang lantai (y 0,005), di bawah kaki perabot");
+
+  const n = 64;
+  const px = pikselKontak(n, 0.4);
+  const alfa = (x, y) => px[(y * n + x) * 4 + 3];
+  const c = n / 2;
+  assert.ok(alfa(c, c) >= 0.39 * 255 && alfa(c, c) <= 0.4 * 255);
+  assert.equal(alfa(0, 0), 0, "sudut kosong");
+  assert.equal(alfa(n - 1, c), 0, "tepi kosong");
+  let lalu = 999;
+  for (let x = c; x < n; x++) {
+    assert.ok(alfa(x, c) <= lalu, "alfa menurun ke tepi");
+    lalu = alfa(x, c);
+  }
+});
+
+test("glow: amber untuk tiap lampu server, halo untuk tiap layar, Jakarta di peta; satu draw call", () => {
+  const titik = titikGlowGedung(benda);
+  const lampu = titik.filter((t) => t.ukuran === 0.2);
+  assert.equal(lampu.length, benda.filter((o) => o.bahan === "lampu").length);
+  assert.ok(titik.length > lampu.length, "layar juga mendapat halo");
+  assert.ok(titik.every((t) => t.alfa > 0 && t.alfa <= 0.6));
+  const peta = titikGlowPeta();
+  assert.equal(peta.length, 1);
+  const p = buatTitikCahaya(titik);
+  assert.ok(p.isPoints);
+  assert.equal(p.geometry.attributes.position.count, titik.length);
+  assert.equal(p.material.depthWrite, false);
+  assert.equal(p.material.transparent, true);
+  assert.equal(p.material.depthTest, true, "glow lampu server tertutup rak di depannya");
+});
+
+test("debu: paling banyak 300 titik, di ruang antara jendela dan meja, deterministik", () => {
+  const a = titikDebu(220);
+  const b = titikDebu(220);
+  assert.deepEqual(a, b);
+  assert.ok(a.length <= 300);
+  for (const t of a) {
+    assert.ok(t.posisi[0] >= CELAH_JENDELA[0] && t.posisi[0] <= CELAH_JENDELA[1], "x di celah jendela");
+    assert.ok(t.posisi[1] > 0.3 && t.posisi[1] < 3.1 && t.posisi[2] > 0 && t.posisi[2] < 4);
+  }
+});
+
+test("sinar jendela: bidang bersilangan dari lintel sampai lantai, satu mesh", () => {
+  const g = geometriSinar(5);
+  assert.equal(g.index.count, 5 * 2 * 6);
+  const ys = Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getY(i));
+  assert.ok(Math.min(...ys) >= -0.001 && Math.min(...ys) <= 0.01, "ujung bawah di lantai");
+  assert.ok(Math.max(...ys) < LANTAI.tinggi);
+});
+
+test("anggaran: lapisan gedung paling banyak 4 draw call, hemat 1, mati 0", () => {
+  const penuh = buatEfekGedung({ benda, kualitas: tentukanKualitas({}) });
+  assert.ok(penuh.semua.length <= 4, `${penuh.semua.length} mesh`);
+  assert.deepEqual(penuh.semua.map((m) => m.name).sort(), ["debu", "glow", "kontak", "sinar"]);
+  assert.equal(penuh.debu.geometry.attributes.position.count, 220);
+  const hemat = buatEfekGedung({ benda, kualitas: tentukanKualitas({ hpLemah: true, hp: true }) });
+  assert.deepEqual(hemat.semua.map((m) => m.name), ["kontak"]);
+  assert.equal(buatEfekGedung({ benda, kualitas: tentukanKualitas({ paksa: "mati" }) }).semua.length, 0);
+  // sinar dan debu hanya tampil di babak yang menghadap jendela
+  const e = buatEfekGedung({ benda, kualitas: tentukanKualitas({}) });
+  assert.equal(e.atur({ jam: 3, dekatJendela: false }), false);
+  assert.equal(e.sinar.visible || e.debu.visible, false);
+  assert.equal(e.atur({ jam: 3, dekatJendela: true }), true, "debu bergerak: adegan perlu digambar ulang");
+  assert.ok(e.sinar.visible && e.debu.visible);
+  assert.equal(e.debu.material.uniforms.uT.value, 3);
+  e.dispose();
+});
+
+test("hiasiTahap: lab dapat kabut sewarna latar, peta dapat glow di luar pass tepi, globe tidak disentuh", () => {
+  const buat = (warna) => {
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(warna);
+    return { scene };
+  };
+  const lab = buat(0xcfc7b8);
+  hiasiTahap("lab", lab, tentukanKualitas({}));
+  assert.equal(lab.scene.fog.color.getHex(), 0xcfc7b8);
+  const peta = buat(0xf3ece0);
+  const tambah = hiasiTahap("peta", peta, tentukanKualitas({}));
+  assert.equal(tambah.length, 1);
+  assert.ok(peta.scene.userData.tanpaTepi.includes(tambah[0]), "glow tidak ikut pass normal, jadi tidak digarisi tinta");
+  assert.equal(tambah[0].material.depthTest, false, "bidang peta yang lebih dekat tidak boleh memotong sisi bawah glow");
+  assert.deepEqual(peta.scene.userData.titikCahaya, tambah, "adegan.js mengisi skala piksel titik lewat daftar ini");
+  const globe = buat(0x1f2440);
+  assert.deepEqual(hiasiTahap("globe", globe, tentukanKualitas({})), []);
+  assert.equal(globe.scene.fog, null);
+  const kosong = buat(0xf3ece0);
+  assert.deepEqual(hiasiTahap("peta", kosong, tentukanKualitas({ paksa: "mati" })), []);
+  const labMati = buat(0xcfc7b8);
+  hiasiTahap("lab", labMati, tentukanKualitas({ paksa: "mati" }));
+  assert.equal(labMati.scene.fog, null);
+});
+
+test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render baru", () => {
+  const kode = baca("components/stasiun/adegan.js").replace(/\/\/.*$/gm, "");
+  assert.match(kode, /from "\.\/dunia\.js"/);
+  assert.match(kode, /Object\.entries\(RAMP\)\.map\(\(\[nama, tingkat\]\) => \[nama, buatGradientMap\(kualitas\.gradasi \? tingkat : RAMP_LAMA\)\]\)/);
+  // tombol tunggal: ?kualitas= hanya dibaca di mode uji
+  assert.match(kode, /tentukanKualitas\(\{/);
+  for (const u of ["luntur:", "langitAtas:", "langitBawah:", "vignette:", "butir:"]) assert.ok(kode.includes(u), `uniform ${u}`);
+  // vignette dan butir dipasang sesudah konversi ruang warna, hanya di pass akhir
+  const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false"));
+  assert.ok(frag.lastIndexOf("butir") > frag.indexOf("#include <colorspace_fragment>"), "butir sesudah colorspace_fragment");
+  // tint langit masuk sebelum campuran tinta (celah lantai-dinding menampakkan latar; tinta di sana tidak boleh bergeser warna)
+  assert.ok(frag.indexOf("langitAtas, smoothstep") < frag.indexOf("mix(dasar, tinta"), "langit sebelum tinta");
+  assert.doesNotMatch(frag, /c \+= mix\(langitBawah/);
+  // tidak ada composer, bloom, atau render target baru untuk lapisan ini
+  assert.doesNotMatch(kode, /EffectComposer|BloomEffect|UnrealBloomPass|UnrealBloom/);
+  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 3, "rtWarna, rtNormal, rtLapis seperti sebelumnya");
+  // visibilitas benda tanpa tepi dipulihkan ke keadaan semula, bukan dipaksa true
+  assert.match(kode, /tanpa\.forEach\(\(o, i\) => \(o\.visible = lalu\[i\]\)\)/);
+});

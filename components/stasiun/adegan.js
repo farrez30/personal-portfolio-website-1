@@ -22,6 +22,7 @@ import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
 import { buatKota } from "./kota3d.js";
 import { buatPeta, buatGlobe } from "./peta3d.js";
+import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
 const LATAR = 0xf3ece0;
 const TINTA = 0x2a2836;
@@ -83,6 +84,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const hpLemah = hp && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4);
   const rasio = Math.min(devicePixelRatio || 1, hpLemah ? 1 : hp ? 1.25 : 1.5);
   renderer.setPixelRatio(rasio);
+  // Satu tombol untuk semua lapisan rasa (dunia.js, ADR 0034). ?kualitas=mati|hemat|penuh hanya dibaca
+  // di mode uji, untuk membandingkan dengan dunia tanpa lapisan.
+  const kualitas = tentukanKualitas({ hp, hpLemah, kurangiGerak, paksa: uji ? new URLSearchParams(location.search).get("kualitas") : null });
   const kanvas = renderer.domElement;
   wadah.appendChild(kanvas);
 
@@ -93,9 +97,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
 
   // ---- Bahan ---------------------------------------------------------------------------------
-  const ramp = new THREE.DataTexture(new Uint8Array([150, 212, 255]), 3, 1, THREE.RedFormat);
-  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
-  ramp.needsUpdate = true;
+  // Gradient map per adegan (3 sampai 5 tangga, NearestFilter); tombol kualitas mati memakai tiga tangga lama.
+  const ramps = Object.fromEntries(Object.entries(RAMP).map(([nama, tingkat]) => [nama, buatGradientMap(kualitas.gradasi ? tingkat : RAMP_LAMA)]));
+  const ramp = ramps.gedung;
   const atlas = gambarAtlas(bahasa, hp ? 0.5 : 1);
   const tekstur = (c) => {
     const t = new THREE.CanvasTexture(c);
@@ -246,6 +250,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   scene.add(kunci);
   scene.userData.tanpaTepi = tanpaTepi;
 
+  // ---- Lapisan rasa gedung (dunia.js): bayangan kontak, glow, sinar jendela, debu -----------------
+  // Semuanya di luar pass normal (tanpaTepi), jadi tidak digarisi tinta dan tidak menambah pass.
+  const efek = buatEfekGedung({ benda, kualitas });
+  for (const m of efek.semua) {
+    scene.add(m);
+    tanpaTepi.push(m);
+  }
+  scene.userData.titikCahaya = efek.titikCahaya;
+
   // ---- Peta dan globe (F5) -----------------------------------------------------------------------
   // Dibangun dan dipanaskan saat senggang sesudah kota (tekstur didekode di luar utas utama, lalu
   // diunggah dan programnya dikompilasi), atau langsung bila halaman dibuka di babaknya.
@@ -257,9 +270,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const bangunTahap = (nama) => {
     if (tahap[nama]) return tahap[nama];
     const t0 = performance.now();
-    const t = nama === "lab" ? buatLab({ ramp, daftar, kontak, arsip }) : (nama === "peta" ? buatPeta : buatGlobe)({ ramp, hp, siap: () => (kotor = true) });
+    const t = nama === "lab" ? buatLab({ ramp: ramps.lab, daftar, kontak, arsip }) : (nama === "peta" ? buatPeta : buatGlobe)({ ramp: ramps[nama], hp, siap: () => (kotor = true) });
     panas[nama] = { bangun: +(performance.now() - t0).toFixed(1) };
     tahap[nama] = t;
+    hiasiTahap(nama, t, kualitas);
     kotor = true;
     return t;
   };
@@ -273,7 +287,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       const potong = [];
       let mulai = t0;
       const senggang = window.requestIdleCallback ?? ((f) => setTimeout(f, 50));
-      const lab = await bangunLabBertahap({ ramp, daftar, kontak, arsip }, () => {
+      const lab = await bangunLabBertahap({ ramp: ramps.lab, daftar, kontak, arsip }, () => {
         potong.push(performance.now() - mulai);
         return new Promise((r) => senggang(() => ((mulai = performance.now()), r())));
       });
@@ -281,6 +295,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       if (dibuang) return;
       if (!tahap.lab) {
         tahap.lab = lab;
+        hiasiTahap("lab", lab, kualitas);
         panas.lab = { bangun: +potong.reduce((a, b) => a + b, 0).toFixed(1), potong: potong.map((x) => +x.toFixed(1)) };
       }
       kotor = true;
@@ -321,24 +336,36 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         tinta: { value: new THREE.Color(TINTA) },
         tLapis: { value: null },
         lapis: { value: 0 },
+        // lapisan rasa: tinta memudar menurut jarak (mulai, akhir, kuat terjauh), selisih warna langit
+        // atas dan bawah, vignette dan butir (dua terakhir hanya di pass akhir)
+        luntur: { value: new THREE.Vector3(1, 2, 1) },
+        langitAtas: { value: new THREE.Vector3() },
+        langitBawah: { value: new THREE.Vector3() },
+        vignette: { value: 0 },
+        butir: { value: 0 },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis; uniform vec3 tinta; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
         void main(){
-          vec2 px = tebal / res; float d0 = jarak(vUv); vec3 n0 = nor(vUv); float tepi = 0.;
+          vec2 px = tebal / res; float z0 = texture2D(tDepth, vUv).x; float d0 = jarak(vUv); float dm = d0; vec3 n0 = nor(vUv); float tepi = 0.;
           vec2 arah[8]; arah[0] = vec2(px.x, 0.); arah[1] = vec2(-px.x, 0.); arah[2] = vec2(0., px.y); arah[3] = vec2(0., -px.y);
           arah[4] = px * .7; arah[5] = -px * .7; arah[6] = vec2(px.x, -px.y) * .7; arah[7] = vec2(-px.x, px.y) * .7;
-          for (int i = 0; i < 8; i++) { float d = jarak(vUv + arah[i]); vec3 n = nor(vUv + arah[i]);
+          for (int i = 0; i < 8; i++) { float d = jarak(vUv + arah[i]); vec3 n = nor(vUv + arah[i]); dm = min(dm, d);
             tepi = max(tepi, smoothstep(0.006, 0.02, abs(d - d0) / min(d, d0)));
             tepi = max(tepi, smoothstep(0.25, 0.45, 1. - dot(n, n0))); }
           vec4 w = texture2D(tWarna, vUv);
-          vec3 c = mix(w.rgb, tinta, tepi * 0.92);
+          float kuat = mix(1., luntur.z, smoothstep(luntur.x, luntur.y, dm));
+          // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
+          vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
+          vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
+          if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
+          if (butir > 0.) gl_FragColor.rgb += (fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) - .5) * butir;
         }`,
       depthTest: false,
       depthWrite: false,
@@ -352,13 +379,34 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let rtLapis = null;
   const info = { calls: 0, segitiga: 0, maksCalls: 0, bingkai: 0, pertama: {}, panas };
   // Satu tahap: pass normal + depth, pass warna ke target MSAA, lalu quad tepi ke `keluar`.
-  const gambarTahap = (nama, keluar, lapis) => {
+  // Selisih warna langit (linear) terhadap latar tahap, dihitung sekali per tahap.
+  const langitTahap = {};
+  const langitDari = (nama) =>
+    (langitTahap[nama] ??= (() => {
+      const cfg = kualitas.langit ? LAYAR[nama].langit : null;
+      const dasar = tahap[nama].scene.background;
+      const selisih = (hex) => new THREE.Vector3(...(cfg && dasar?.isColor ? selisihLangit(hex, dasar) : [0, 0, 0]));
+      return cfg ? { atas: selisih(cfg.atas), bawah: selisih(cfg.bawah) } : { atas: new THREE.Vector3(), bawah: new THREE.Vector3() };
+    })());
+  // `akhir` = { vignette, butir } hanya untuk pass yang tampil di layar; pass lapisan silang tanpa itu.
+  const gambarTahap = (nama, keluar, lapis, akhir = null) => {
     const sc = tahap[nama].scene;
     const tanpa = sc.userData.tanpaTepi;
     const latarSc = sc.background;
     const u = quad.material.uniforms;
     u.near.value = camera.near;
     u.far.value = camera.far;
+    u.luntur.value.set(...rentangLuntur(kualitas.tinta ? LAYAR[nama].luntur : null, camera.position.distanceTo(lihat)));
+    const langit = langitDari(nama);
+    u.langitAtas.value.copy(langit.atas);
+    u.langitBawah.value.copy(langit.bawah);
+    u.vignette.value = akhir?.vignette ?? 0;
+    u.butir.value = akhir?.butir ?? 0;
+    // titik cahaya (glow, debu) berukuran meter: skala piksel per meter mengikuti kamera dan target
+    const px = pikselPerSatuan(rtWarna.height, camera.fov);
+    for (const t of sc.userData.titikCahaya ?? []) t.material.uniforms.uPx.value = px;
+    // benda tanpa garis tinta hilang sebentar dari pass normal, lalu kembali seperti keadaan semula
+    const lalu = tanpa.map((o) => o.visible);
     sc.overrideMaterial = matNormal;
     sc.background = latarNormal;
     tanpa.forEach((o) => (o.visible = false));
@@ -366,7 +414,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.render(sc, camera);
     sc.overrideMaterial = null;
     sc.background = latarSc;
-    tanpa.forEach((o) => (o.visible = true));
+    tanpa.forEach((o, i) => (o.visible = lalu[i]));
     renderer.setRenderTarget(rtWarna);
     renderer.render(sc, camera);
     u.lapis.value = lapis;
@@ -378,6 +426,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Bingkai pertama tiap tahap diukur sampai GPU selesai (hanya di mode uji: readPixels memaksa
   // antrean perintah dikerjakan), termasuk unggah tekstur yang belum dipanaskan.
   const piksel = new Uint8Array(4);
+  // Vignette dan butir pass akhir: nilai tahap tampak, dicampur dengan tahap silangnya selama serah terima.
+  const akhirDari = (nama, silang = nama, w = 0) => ({
+    vignette: kualitas.vignette ? LAYAR[nama].vignette + (LAYAR[silang].vignette - LAYAR[nama].vignette) * w : 0,
+    butir: kualitas.butir ? BUTIR : 0,
+  });
   const gambar = (p) => {
     renderer.info.autoReset = false;
     renderer.info.reset();
@@ -388,8 +441,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       pasang(p.silang);
       gambarTahap(p.silang.tahap, rtLapis, 0);
       pasang(p);
-      gambarTahap(p.tahap, null, p.silang.w);
-    } else gambarTahap(p.tahap, null, 0);
+      gambarTahap(p.tahap, null, p.silang.w, akhirDari(p.tahap, p.silang.tahap, p.silang.w));
+    } else gambarTahap(p.tahap, null, 0, akhirDari(p.tahap));
     if (baru.length) {
       if (uji) {
         const gl = renderer.getContext();
@@ -620,6 +673,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (labJalan) jamLab += dt;
     if (lab && lab.nyala(nyalaLab, dt, kurangiGerak)) kotor = true;
     if (((ramai || tampak.includes("globe")) && !kurangiGerak && !jeda && jamBeku == null) || labJalan) kotor = true;
+    // Sinar jendela dan debu hanya di babak yang menghadap jendela (kebiasaan), termasuk perpindahan dari
+    // atau ke sana; debu bergerak, jadi adegan digambar tiap bingkai di sana (kecuali dijeda atau gerak dikurangi).
+    const dekatJendela = tampak.includes("gedung") && (indeks === iKebiasaan || (blend && (blend.lalu === iKebiasaan || blend.ke === iKebiasaan)));
+    if (efek.atur({ jam: kurangiGerak ? 0 : jamGerak(t) / 1000, dekatJendela: !!dekatJendela }) && !kurangiGerak && !jeda) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     pasang(pose);
@@ -687,7 +744,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     await renderer.compileAsync(scene, camera);
     scene.overrideMaterial = null;
     renderer.setRenderTarget(rtWarna);
+    // sinar dan debu tersembunyi di luar babaknya: programnya tetap dikompilasi sebelum bingkai pertama
+    const efekTampak = efek.semua.map((m) => m.visible);
+    efek.semua.forEach((m) => (m.visible = true));
     await renderer.compileAsync(scene, camera);
+    efek.semua.forEach((m, i) => (m.visible = efekTampak[i]));
     renderer.setRenderTarget(null);
     kota?.mesh.forEach((m, i) => (m.visible = tampak[i]));
   };
@@ -815,7 +876,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           m.dispose();
         });
       });
-      ramp.dispose();
+      efek.dispose();
+      Object.values(ramps).forEach((t) => t.dispose());
       rtWarna.dispose();
       rtNormal.dispose();
       quad.geometry.dispose();
@@ -834,7 +896,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       scene,
       camera,
       renderer,
-      info: () => ({ ...info, programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
+      layar: quad.material.uniforms,
+      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
       // Bekukan jam di t milidetik, jalankan satu langkah, gambar. null melepas jam.
       waktu(t) {
         waktuUji = t;
