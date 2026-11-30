@@ -9,4 +9,10 @@ export const TEKS_LAB = {
   berikutnya: { id: "Berikutnya", en: "Next" },
   ciutkan: { id: "Ciutkan daftar proyek", en: "Collapse the project list" },
   bukaDaftar: { id: "Tampilkan daftar proyek", en: "Show the project list" },
+  ruangSebelumnya: { id: "Ruang sebelumnya", en: "Previous room" },
+  ruangBerikutnya: { id: "Ruang berikutnya", en: "Next room" },
 };
+
+// Penanda ruang (modul) di kepala daftar dan pengumuman untuk pembaca layar saat ruang berganti.
+export const teksRuang = (locale, n, total) => (locale === "en" ? `Room ${n} of ${total}` : `Ruang ${n} dari ${total}`);
+export const umumRuang = (locale, n, total, item) => (locale === "en" ? `${teksRuang("en", n, total)}, ${item} items` : `${teksRuang("id", n, total)}, ${item} item`);

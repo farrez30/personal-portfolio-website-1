@@ -16,10 +16,11 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susun, notaTerbang, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
-import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas } from "./naskah.js";
+import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
+import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { buatPeta, buatGlobe } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
@@ -71,7 +72,7 @@ function siapkan(o) {
 }
 
 // `daftar` dan `kontak`: isi loker modul lab, urut seperti daftar HTML (ModulLab.jsx).
-export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "" } = {}) {
+export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {} } = {}) {
   const hp = matchMedia("(pointer: coarse)").matches || innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -502,6 +503,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const pasang = (p) => {
     camera.position.set(...p.posisi);
     lihat.set(...p.lihat);
+    camera.up.set(...naikPose(p)); // atas = y dunia, kecuali potongan antartablet (naskah.js naikPose)
     camera.lookAt(lihat);
     const j = camera.position.distanceTo(lihat);
     // Rentang depth sempit di sekitar sasaran supaya tepi depth tidak bergerigi (previs dunia penuh),
@@ -534,6 +536,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     blend = { dari: dariPose, lalu: a, ke: b, e0: 0, t0: sekarang(), dur: durasiRuas(a, b) * 1000, makro: lintasTahap(a, b), rantai: true };
   };
 
+  // Kamera sungguh di dalam modul lab: anchor modul lab aktif dan zoom dari globe (atau rantai
+  // anchor) sudah selesai. Daftar proyek HTML menunggu kabar ini sebelum tampil (ModulLab.jsx).
+  let masukLalu = false;
+  const lapor = () => {
+    const v = indeks === iLab && !blend && !rantai.length && !!tujuan;
+    if (v === masukLalu) return;
+    masukLalu = v;
+    saatMasuk(v);
+  };
   const keAnchor = (i) => {
     if (i === indeks) return;
     const lalu = indeks;
@@ -624,6 +635,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const t = sekarang();
     const dt = Math.min(0.1, (t - waktuLalu) / 1000);
     waktuLalu = t;
+    lapor();
     if (!terlihat || !tujuan) return false;
     // Dorongan mengikuti gulir dengan sedikit pelembut supaya gulir roda tidak tersendat.
     const g = kurangiGerak ? geserTujuan : geser + (geserTujuan - geser) * Math.min(1, dt * 10);
@@ -677,6 +689,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // atau ke sana; debu bergerak, jadi adegan digambar tiap bingkai di sana (kecuali dijeda atau gerak dikurangi).
     const dekatJendela = tampak.includes("gedung") && (indeks === iKebiasaan || (blend && (blend.lalu === iKebiasaan || blend.ke === iKebiasaan)));
     if (efek.atur({ jam: kurangiGerak ? 0 : jamGerak(t) / 1000, dekatJendela: !!dekatJendela }) && !kurangiGerak && !jeda) kotor = true;
+    // Kamera pergi (gulir cepat) saat globe masih ditarik: tarikan dilepas, bumi kembali ke arah dasarnya.
+    if (tahap.globe?.seret.aktif() && !(indeks === iPenutup && !blend)) tahap.globe.seret.lepas(1);
+    if (tahap.globe?.seret.aktif()) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     pasang(pose);
@@ -684,9 +699,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Rute satu cabang tumbuh sejalan gulir babak langkah-kecil; sesudahnya utuh.
     tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.1) / 0.5 : 0);
-    // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran juga berhenti
-    // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku).
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak });
+    // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran otomatis juga berhenti
+    // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku), dan saat dijeda bumi menahan arah tarikan pengguna.
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
@@ -800,6 +815,28 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     setGeser(k) {
       geserTujuan = Math.min(1, Math.max(0, k));
     },
+    // Tarikan globe oleh pengguna (seret.js): hanya saat kamera diam di babak penutup dan gerak tidak dikurangi.
+    // dx dan dy dalam piksel layar; satu piksel menggeser sebesar 1 / jari-jari bumi di layar, jadi permukaan
+    // mengikuti jari.
+    seret: {
+      mulai() {
+        if (!(indeks === iPenutup && !blend && tahap.globe && !kurangiGerak)) return false;
+        tahap.globe.seret.mulai();
+        kotor = true;
+        return true;
+      },
+      geser(dx, dy, dt) {
+        if (!tahap.globe?.seret.aktif()) return;
+        const k = radPerPiksel(wadah.clientHeight, camera.position.length(), camera.fov);
+        tahap.globe.seret.geser(dx * k, dy * k, dt);
+        kotor = true;
+      },
+      lepas(diam) {
+        if (!tahap.globe?.seret.aktif()) return;
+        tahap.globe.seret.lepas(diam);
+        kotor = true;
+      },
+    },
     setTerlihat(v) {
       if (v && !terlihat) kotor = true;
       terlihat = v;
@@ -897,7 +934,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       camera,
       renderer,
       layar: quad.material.uniforms,
-      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
+      // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
+      tahap: (n) => tahap[n],
+      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
       // Bekukan jam di t milidetik, jalankan satu langkah, gambar. null melepas jam.
       waktu(t) {
         waktuUji = t;

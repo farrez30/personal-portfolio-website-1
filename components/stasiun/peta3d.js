@@ -17,12 +17,32 @@ import {
   TITIK_BOLA,
   ORBIT_KLIEN,
   ORBIT_STASIUN,
-  posisiSatelit,
+  rangkaSatelit,
+  varianSatelit,
   rangkaStasiun,
   JENDELA_STASIUN,
-  SATELIT,
+  SUMBU_MIRING,
 } from "./peta.js";
-import { KOTA_DUNIA, BUSUR, kendaliBusur, titikBusur, kemajuanPaket, warnaBusur, langkahBumi } from "./jaringan.js";
+import {
+  KOTA_DUNIA,
+  BUSUR,
+  CABANG,
+  SIMPUL,
+  JUMLAH_HUB,
+  kendaliAntara,
+  titikBusur,
+  kemajuanPaket,
+  warnaBusur,
+  pilihPaket,
+  ukuranTitik,
+  alfaGaris,
+  langkahBumi,
+  dtBumi,
+  seretMulai,
+  seretGeser,
+  seretLepas,
+} from "./jaringan.js";
+import { VARIAN, BAGIAN, tambalVertex } from "./satelit.js";
 
 const MERAH = 0xe0574b;
 const ABU = 0x847e75;
@@ -177,7 +197,8 @@ export function buatGlobe({ ramp, hp, siap }) {
   tengah.setLength(R_BUMI + v3(jkt).distanceTo(v3(sby)) * 0.35);
   const busur = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(jkt), tengah, v3(sby)), 24, 0.3, 6), merah);
 
-  // Lingkaran orbit: satu mesh gabungan berwarna per titik, tembus pandang, tanpa garis tinta.
+  // Lingkaran orbit: satu mesh gabungan berwarna per titik, tembus pandang, tanpa garis tinta. Cincin klien ikut
+  // berputar bersama dunia; cincin stasiun berdiri sendiri di bingkai dunia, seperti stasiunnya (lihat di bawah).
   const MIRING_Z = 0.25;
   const putar = (miring) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(miring, 0, MIRING_Z));
   const cincin = (r, miring, warna) => {
@@ -188,20 +209,53 @@ export function buatGlobe({ ramp, hp, siap }) {
     g.deleteAttribute("uv");
     return g;
   };
-  const gCincin = [...ORBIT_KLIEN.map((o) => cincin(o.r, o.miring, o.warna)), cincin(ORBIT_STASIUN.r, ORBIT_STASIUN.miring, MERAH)];
-  const lingkar = new THREE.Mesh(mergeGeometries(gCincin), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false }));
+  const bahanCincin = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
+  const gCincin = ORBIT_KLIEN.map((o) => cincin(o.r, o.miring, o.warna));
+  const lingkar = new THREE.Mesh(mergeGeometries(gCincin), bahanCincin());
   gCincin.forEach((g) => g.dispose());
+  const lingkarStasiun = new THREE.Mesh(cincin(ORBIT_STASIUN.r, ORBIT_STASIUN.miring, MERAH), bahanCincin());
 
-  // Satelit klien: badan (warna kelompok) dan panel surya, dua InstancedMesh.
-  const jumlah = ORBIT_KLIEN.reduce((s, o) => s + o.klien.length, 0);
-  const badan = new THREE.InstancedMesh(new THREE.BoxGeometry(SATELIT.badan, SATELIT.badan, SATELIT.badan), toon({ color: 0xffffff }), jumlah);
-  const panel = new THREE.InstancedMesh(new THREE.BoxGeometry(...SATELIT.panel), toon({ color: 0x9fb3e0 }), jumlah);
-  badan.name = "satelit";
-  panel.name = "panel";
-  {
-    let k = 0;
-    for (const o of ORBIT_KLIEN) for (let i = 0; i < o.klien.length; i++) badan.setColorAt(k++, new THREE.Color(o.warna));
-  }
+  // Satelit klien: tiga varian model low-poly (satelit.js), satu InstancedMesh per varian. Warna kelompok hanya jatuh
+  // pada bagian penanda (atribut aMarka), sisanya foil emas, panel biru, dan logam tetap.
+  const geometriBagian = (b) => {
+    let g;
+    if (b.bentuk === "kotak") g = new THREE.BoxGeometry(...b.ukuran);
+    else if (b.bentuk === "bola") g = new THREE.SphereGeometry(b.ukuran[0], 10, 7);
+    else {
+      g = b.bentuk === "kerucut" ? new THREE.CylinderGeometry(b.ukuran[0], b.ukuran[1], b.ukuran[2], 10) : new THREE.CylinderGeometry(b.ukuran[0], b.ukuran[0], b.ukuran[1], 10);
+      if (b.sumbu === "x") g.rotateZ(-Math.PI / 2);
+      else if (b.sumbu === "z") g.rotateX(Math.PI / 2);
+      else if (b.sumbu === "-z") g.rotateX(-Math.PI / 2);
+    }
+    g = g.index ? g.toNonIndexed() : g;
+    g.translate(...b.pos);
+    g.deleteAttribute("uv");
+    const w = new THREE.Color(b.warna);
+    const n = g.attributes.position.count;
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(n * 3).map((_, i) => [w.r, w.g, w.b][i % 3]), 3));
+    g.setAttribute("aMarka", new THREE.BufferAttribute(new Float32Array(n).fill(b.marka ? 1 : 0), 1));
+    return g;
+  };
+  const bahanSatelit = toon({ vertexColors: true });
+  bahanSatelit.onBeforeCompile = (sh) => {
+    sh.vertexShader = tambalVertex(sh.vertexShader, THREE.ShaderChunk.color_vertex);
+  };
+  const slotSatelit = [];
+  const jumlahVarian = Object.fromEntries(VARIAN.map((v) => [v, 0]));
+  ORBIT_KLIEN.forEach((o) => o.klien.forEach((_, i) => slotSatelit.push({ o, i, v: varianSatelit(i), slot: jumlahVarian[varianSatelit(i)]++ })));
+  const satelit = Object.fromEntries(
+    VARIAN.map((v) => {
+      const gb = BAGIAN[v].map(geometriBagian);
+      const mesh = new THREE.InstancedMesh(mergeGeometries(gb), bahanSatelit, jumlahVarian[v]);
+      gb.forEach((g) => g.dispose());
+      mesh.name = "satelit-" + v;
+      // Satelit bergerak tiap bingkai; batas bola instanced tidak dihitung ulang.
+      mesh.frustumCulled = false;
+      return [v, mesh];
+    }),
+  );
+  for (const x of slotSatelit) satelit[x.v].setColorAt(x.slot, new THREE.Color(x.o.warna));
+
   // Stasiun: dua modul silinder, node bola, cincin merah, empat panel; satu mesh gabungan.
   const bagian = [];
   const warnai = (g, warna) => {
@@ -228,89 +282,109 @@ export function buatGlobe({ ramp, hp, siap }) {
   stasiun.name = "stasiun";
   stasiun.scale.setScalar(1.4);
 
-  // Jaringan kota dunia: busur putus-putus yang mengalir, paket cahaya berkecepatan beda-beda, dan kota yang
-  // berdenyut saat paket tiba (diagram arsitektur versi bumi, ADR 0030). Ikut berputar bersama bumi.
+  // Jaringan kota dunia: 14 hub dengan busur utama, ratusan kota kecil di sekitarnya, garis putus-putus yang mengalir,
+  // paket cahaya tipis yang cepat, dan kota yang berdenyut saat paket tiba (ADR 0030 dan 0031). Garis setinggi-tingginya
+  // 12 satuan di atas permukaan, di bawah orbit satelit terendah, jadi tidak pernah bersilangan dengan garis orbit.
   const kutub = new THREE.Group();
   kutub.add(jakarta, cabang, busur);
-  const kunciKota = Object.keys(KOTA_DUNIA);
-  const kendali = BUSUR.map((b) => kendaliBusur(b.dari, b.ke));
-  const SEG = 56;
+  const R_JAR = R_BUMI + 0.35;
+  const urutHub = new Map(Object.keys(KOTA_DUNIA).map((k, i) => [k, i]));
+  const ll = (n) => [SIMPUL[n].lon, SIMPUL[n].lat];
+  const kendaliUtama = BUSUR.map((b) => kendaliAntara(KOTA_DUNIA[b.dari], KOTA_DUNIA[b.ke], R_JAR));
+  const kendaliCabang = CABANG.map((c) => kendaliAntara(ll(c.dari), ll(c.ke), R_JAR));
   const pos = [];
   const jarakGaris = [];
   const kecepatanGaris = [];
+  const alfaGarisA = [];
   const warnaGaris = [];
-  kendali.forEach((k, i) => {
-    const w = new THREE.Color(warnaBusur(i));
+  const tambahGaris = (k, segmen, warna, laju, alfa) => {
+    const w = new THREE.Color(warna);
     let jarak = 0;
     let lalu = titikBusur(k, 0);
-    for (let j = 1; j <= SEG; j++) {
-      const q = titikBusur(k, j / SEG);
+    for (let j = 1; j <= segmen; j++) {
+      const q = titikBusur(k, j / segmen);
       const d = Math.hypot(q[0] - lalu[0], q[1] - lalu[1], q[2] - lalu[2]);
       pos.push(...lalu, ...q);
       jarakGaris.push(jarak, jarak + d);
-      kecepatanGaris.push(1 / BUSUR[i].periode, 1 / BUSUR[i].periode);
+      kecepatanGaris.push(laju, laju);
+      alfaGarisA.push(alfa, alfa);
       warnaGaris.push(w.r, w.g, w.b, w.r, w.g, w.b);
       jarak += d;
       lalu = q;
     }
-  });
+  };
+  BUSUR.forEach((b, i) => tambahGaris(kendaliUtama[i], 48, warnaBusur(i), 1 / b.periode, 0.7));
+  CABANG.forEach((c, i) => tambahGaris(kendaliCabang[i], Math.min(24, Math.max(4, Math.ceil(kendaliCabang[i].jarak / 7))), warnaBusur(c.hub), 1 / c.periode, alfaGaris(c.jarakHub)));
   const gGaris = new THREE.BufferGeometry();
   gGaris.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   gGaris.setAttribute("aJarak", new THREE.Float32BufferAttribute(jarakGaris, 1));
   gGaris.setAttribute("aLaju", new THREE.Float32BufferAttribute(kecepatanGaris, 1));
+  gGaris.setAttribute("aAlfa", new THREE.Float32BufferAttribute(alfaGarisA, 1));
   gGaris.setAttribute("color", new THREE.Float32BufferAttribute(warnaGaris, 3));
   const bahanGaris = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     vertexColors: true,
     uniforms: { uT: { value: 0 }, uAlfa: { value: 0 } },
-    vertexShader: "attribute float aJarak; attribute float aLaju; varying float vJ; varying float vL; varying vec3 vW; void main(){ vJ = aJarak; vL = aLaju; vW = color; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-    fragmentShader: "uniform float uT; uniform float uAlfa; varying float vJ; varying float vL; varying vec3 vW; void main(){ float d = fract(vJ/9. - uT*vL*0.9); if (d > 0.42) discard; gl_FragColor = vec4(vW, uAlfa*(0.3 + 0.7*(1.-d/0.42))); }",
+    vertexShader: "attribute float aJarak; attribute float aLaju; attribute float aAlfa; varying float vJ; varying float vL; varying float vA; varying vec3 vW; void main(){ vJ = aJarak; vL = aLaju; vA = aAlfa; vW = color; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: "uniform float uT; uniform float uAlfa; varying float vJ; varying float vL; varying float vA; varying vec3 vW; void main(){ float d = fract(vJ/9. - uT*vL*0.9); if (d > 0.42) discard; gl_FragColor = vec4(vW, uAlfa*vA*(0.3 + 0.7*(1.-d/0.42))); }",
   });
   const garis = new THREE.LineSegments(gGaris, bahanGaris);
   garis.frustumCulled = false;
   garis.name = "jaringan-garis";
-  // Paket cahaya (satu atau dua per busur) dan titik kota, dua InstancedMesh.
-  const paketBusur = [];
-  BUSUR.forEach((b, i) => {
-    paketBusur.push({ i, balik: false });
-    if (b.dua) paketBusur.push({ i, balik: true });
-  });
-  const paket = new THREE.InstancedMesh(bola(1.15, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), paketBusur.length);
-  paketBusur.forEach((p, k) => paket.setColorAt(k, new THREE.Color(warnaBusur(p.i))));
+  // Paket cahaya: jumlahnya dibatasi (HP lebih sedikit), searah dari kota besar ke kota kecil, satu InstancedMesh.
+  const daftarPaket = pilihPaket(hp ? 56 : 100);
+  const busurPaket = (p) => (p.tipe === "utama" ? BUSUR[p.indeks] : CABANG[p.indeks]);
+  const kendaliPaket = daftarPaket.map((p) => (p.tipe === "utama" ? kendaliUtama[p.indeks] : kendaliCabang[p.indeks]));
+  const tujuanPaket = daftarPaket.map((p) => (p.tipe === "utama" ? urutHub.get(p.balik ? BUSUR[p.indeks].dari : BUSUR[p.indeks].ke) : CABANG[p.indeks].ke));
+  const paket = new THREE.InstancedMesh(bola(0.5, 6, 4), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), daftarPaket.length);
+  daftarPaket.forEach((p, n) => paket.setColorAt(n, new THREE.Color(warnaBusur(p.tipe === "utama" ? p.indeks : CABANG[p.indeks].hub))));
   paket.frustumCulled = false;
   paket.name = "jaringan-paket";
-  const titikKota = new THREE.InstancedMesh(bola(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, depthWrite: false }), kunciKota.length);
+  // Titik kota: hub sebesar 1, kota kecil mengecil bersama jarak ke hubnya.
+  const titikKota = new THREE.InstancedMesh(bola(1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), SIMPUL.length);
+  const radTitik = SIMPUL.map((_, n) => (n < JUMLAH_HUB ? 1 : ukuranTitik(CABANG[n - JUMLAH_HUB].jarakHub)));
+  SIMPUL.forEach((_, n) => titikKota.setColorAt(n, n < JUMLAH_HUB ? new THREE.Color(0xfff1d6) : new THREE.Color(warnaBusur(CABANG[n - JUMLAH_HUB].hub)).lerp(new THREE.Color(0xffffff), 0.4)));
   titikKota.frustumCulled = false;
   titikKota.name = "jaringan-kota";
-  const posKota = kunciKota.map((k) => v3(keBola(...KOTA_DUNIA[k], R_BUMI + 0.6)));
-  const denyutKota = new Float32Array(kunciKota.length);
-  const urutKota = new Map(kunciKota.map((k, i) => [k, i]));
+  const posKota = SIMPUL.map((_, n) => v3(keBola(SIMPUL[n].lon, SIMPUL[n].lat, R_BUMI + 0.5)));
+  const denyutKota = new Float32Array(SIMPUL.length);
   kutub.add(garis, paket, titikKota);
 
-  scene.add(bumi, halo, bintang, kutub, lingkar, badan, panel, stasiun);
+  // Semua yang menempel di bumi dan yang mengorbitnya satu objek: bumi, jaringan, cincin orbit, dan satelit klien
+  // berputar bersama oleh putaran otomatis dan tarikan pengguna, sementara satelit tetap berjalan di orbitnya
+  // (posisi relatif terhadap bumi). Stasiun modul lab tinggal di bingkai dunia: kamera zoom-satelit memakai
+  // rangkaStasiun() di bingkai itu.
+  const dunia = new THREE.Group();
+  dunia.name = "dunia";
+  dunia.add(bumi, kutub, lingkar, ...Object.values(satelit));
+  scene.add(dunia, halo, bintang, stasiun, lingkarStasiun);
   // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
   // akan terlihat sebagai garis hitam.
-  tanpaTepi.push(halo, bintang, lingkar, garis, paket, titikKota);
+  tanpaTepi.push(halo, bintang, lingkar, lingkarStasiun, garis, paket, titikKota);
 
   const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const satu = new THREE.Vector3(1, 1, 1);
-  const rot = ORBIT_KLIEN.map((o) => q.clone().setFromRotationMatrix(putar(o.miring)));
-  const putaran = { sudut: 0, kecepatan: 0 };
+  const nolRot = new THREE.Quaternion();
+  const putaran = { sudut: 0, kecepatan: 0, miring: 0, vSudut: 0, seret: false };
+  const sumbuMiring = v3(SUMBU_MIRING);
+  const sumbuY = new THREE.Vector3(0, 1, 0);
+  const qMiring = new THREE.Quaternion();
+  const qSudut = new THREE.Quaternion();
+  const vx = new THREE.Vector3();
+  const vy = new THREE.Vector3();
+  const vz = new THREE.Vector3();
   let tLalu = null;
   let alfa = 0;
   const skalaKota = new THREE.Vector3();
   const posTmp = new THREE.Vector3();
-  const nolRot = new THREE.Quaternion();
-  const sebelumKe = new Map();
-  /** t = jam globe (detik, beku saat dijeda atau di modul lab); jar = { jaringan, putar } dari adegan. */
-  const atur = (t, jar = { jaringan: false, putar: false }) => {
+  const uLalu = new Float32Array(daftarPaket.length);
+  /** t = jam globe (detik, beku saat dijeda atau di modul lab); jar = { jaringan, putar, tetap, dtNyata } dari adegan. */
+  const atur = (t, jar = { jaringan: false, putar: false, tetap: false }) => {
     const dt = tLalu == null ? 0 : Math.min(0.1, Math.max(0, t - tLalu));
     tLalu = t;
-    const sudut = langkahBumi(putaran, dt, jar.putar);
-    bumi.rotation.y = sudut;
-    kutub.rotation.y = sudut;
+    langkahBumi(putaran, dtBumi(dt, jar.dtNyata ?? 0, jar.putar || jar.tetap), jar.putar, jar.tetap);
+    // kemiringan oleh pengguna mengelilingi sumbu kanan kamera, lalu putaran mengelilingi sumbu bumi sendiri
+    dunia.quaternion.copy(qMiring.setFromAxisAngle(sumbuMiring, putaran.miring)).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.sudut));
     // Jaringan memudar masuk sesudah kamera diam di babak penutup, dan keluar saat kamera pergi.
     // jam beku (dijeda, gerak dikurangi, modul lab): langsung ke nilai tujuan, tanpa menunggu waktu berjalan.
     const tujuanAlfa = jar.jaringan ? 1 : 0;
@@ -318,46 +392,47 @@ export function buatGlobe({ ramp, hp, siap }) {
     garis.visible = paket.visible = titikKota.visible = alfa > 0.01;
     bahanGaris.uniforms.uT.value = t;
     bahanGaris.uniforms.uAlfa.value = alfa * 0.8;
-    paket.material.opacity = alfa;
+    paket.material.opacity = alfa * 0.9;
     titikKota.material.opacity = alfa * 0.9;
     if (alfa > 0.01) {
-      paketBusur.forEach((p, n) => {
-        const b = BUSUR[p.i];
-        const u = kemajuanPaket(b, t, p.balik);
-        const lama = sebelumKe.get(n) ?? u;
+      daftarPaket.forEach((p, n) => {
+        const u = kemajuanPaket(busurPaket(p), t, p.balik);
         // paket yang baru tiba menyalakan kota tujuannya
-        if (lama > 0.9 && u < 0.1) denyutKota[urutKota.get(p.balik ? b.dari : b.ke)] = 1;
-        sebelumKe.set(n, u);
-        const [x, y, z] = titikBusur(kendali[p.i], u);
-        m.compose(posTmp.set(x, y, z), nolRot, satu);
+        if (uLalu[n] > 0.9 && u < 0.1) denyutKota[tujuanPaket[n]] = 1;
+        uLalu[n] = u;
+        const [x, y, z] = titikBusur(kendaliPaket[n], u);
+        m.compose(posTmp.set(x, y, z), nolRot, skalaKota.set(1, 1, 1));
         paket.setMatrixAt(n, m);
       });
       paket.instanceMatrix.needsUpdate = true;
-      kunciKota.forEach((k, n) => {
+      for (let n = 0; n < SIMPUL.length; n++) {
         denyutKota[n] = Math.max(0, denyutKota[n] - dt * 2.2);
-        const s = 0.9 + denyutKota[n] * 1.1;
-        skalaKota.set(s, s, s);
+        const k = radTitik[n] * (0.9 + denyutKota[n] * 1.1);
+        skalaKota.set(k, k, k);
         m.compose(posKota[n], nolRot, skalaKota);
         titikKota.setMatrixAt(n, m);
-      });
+      }
       titikKota.instanceMatrix.needsUpdate = true;
     }
-    let k = 0;
-    ORBIT_KLIEN.forEach((o, j) => {
-      for (let i = 0; i < o.klien.length; i++, k++) {
-        m.compose(v3(posisiSatelit(o, i, t)), rot[j], satu);
-        badan.setMatrixAt(k, m);
-        panel.setMatrixAt(k, m);
-      }
-    });
-    badan.instanceMatrix.needsUpdate = panel.instanceMatrix.needsUpdate = true;
+    // satelit klien: sikap LVLH seperti stasiun (peta.js rangkaSatelit), piring dan laras sensor ke bumi
+    for (const x of slotSatelit) {
+      const R = rangkaSatelit(x.o, x.i, t);
+      m.makeBasis(vx.set(...R.x), vy.set(...R.y), vz.set(...R.z)).setPosition(...R.pusat);
+      satelit[x.v].setMatrixAt(x.slot, m);
+    }
+    for (const v of VARIAN) satelit[v].instanceMatrix.needsUpdate = true;
     // sikap LVLH (peta.js rangkaStasiun): sisi jendela selalu menjauhi bumi
     const R = rangkaStasiun(t);
     stasiun.position.set(...R.pusat);
     stasiun.quaternion.setFromRotationMatrix(m.makeBasis(v3(R.x), v3(R.y), v3(R.z)));
   };
   atur(0);
-  // Satelit bergerak tiap bingkai; batas bola instanced tidak dihitung ulang.
-  badan.frustumCulled = panel.frustumCulled = false;
-  return { scene, janji, atur };
+  // Pegangan tarikan pengguna (adegan.js meneruskan gerakan penunjuk dari seret.js, sudah dalam radian).
+  const seret = {
+    mulai: () => seretMulai(putaran),
+    geser: (dSudut, dMiring, dt) => seretGeser(putaran, dSudut, dMiring, dt),
+    lepas: (diam) => seretLepas(putaran, diam),
+    aktif: () => putaran.seret,
+  };
+  return { scene, janji, atur, seret, info: () => ({ ...putaran, satelit: slotSatelit.length, paket: daftarPaket.length, kota: SIMPUL.length }) };
 }

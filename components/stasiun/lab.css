@@ -9,6 +9,7 @@
 
 .modul-lab__kendali {
   --fokus: #f0b35a;
+  --lampu: #8fe39c; /* warna lampu loker yang menyala di lab3d.js (LAMPU_NYALA) */
   position: sticky;
   top: 14svh;
   display: flex;
@@ -40,9 +41,46 @@
   gap: 0.5rem;
 }
 
-.modul-lab__judul {
+.modul-lab__judulwrap {
+  min-width: 0;
   margin: 0 0.5rem;
+}
+
+.modul-lab__judul {
+  margin: 0;
   font-size: 1.25rem;
+}
+
+/* Penanda ruang: teks dan satu titik per ruang, yang aktif memanjang. */
+.modul-lab__ruang {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.15rem 0 0;
+  color: rgb(236 232 225 / 0.7);
+  font-size: 0.75rem;
+}
+
+.modul-lab__titik {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.modul-lab__titik i {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: rgb(236 232 225 / 0.3);
+  transition: width 0.25s var(--ease, ease), background-color 0.25s linear;
+}
+.modul-lab__titik i[data-aktif] {
+  width: 1rem;
+  background: var(--lampu);
+}
+
+.modul-lab__tombol {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
 }
 
 .modul-lab__ciut {
@@ -57,8 +95,13 @@
   color: inherit;
   cursor: pointer;
 }
-.modul-lab__ciut:hover {
+.modul-lab__ciut:hover:not([aria-disabled="true"]) {
   background: rgb(236 232 225 / 0.16);
+}
+/* aria-disabled, bukan disabled: tombol yang mati tetap memegang fokus keyboard sesudah ditekan di ujung. */
+.modul-lab__ciut[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
 }
 .modul-lab__ciut:focus-visible {
   outline: 2px solid var(--fokus);
@@ -70,7 +113,20 @@
   padding-block: 0.2rem;
 }
 
+/* Ganti ruang: daftar mengerut (tinggi dan opacity) selama JEDA_RUANG, isinya diganti, lalu tumbuh lagi. */
+.modul-lab__isi {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  transition: grid-template-rows 0.22s var(--ease, ease), opacity 0.22s linear;
+}
+.modul-lab__isi[data-ganti="1"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
 .modul-lab__daftar {
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -96,9 +152,26 @@
   transition: background-color 0.2s linear, border-color 0.2s linear;
 }
 
+/* Item yang menyala (hover, fokus, atau gulir) sama dengan loker yang lampunya menyala di adegan:
+   garis dan lampu kecil berwarna lampu loker, latar lebih terang. */
 .modul-lab__daftar > li[data-nyala] > .modul-lab__item {
-  border-left-color: #e0574b;
-  background: rgb(236 232 225 / 0.1);
+  border-left-color: var(--lampu);
+  background: rgb(143 227 156 / 0.14);
+}
+
+.modul-lab__lampu {
+  flex: none;
+  align-self: center;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-left: auto;
+  border-radius: 999px;
+  background: #3a3a48;
+  transition: background-color 0.2s linear, box-shadow 0.2s linear;
+}
+.modul-lab__daftar > li[data-nyala] .modul-lab__lampu {
+  background: var(--lampu);
+  box-shadow: 0 0 0.45rem 0.12rem rgb(143 227 156 / 0.75);
 }
 
 .modul-lab__item:focus-visible {
@@ -249,7 +322,10 @@
   .modul-lab__kendali {
     transition: none;
   }
-  .modul-lab__item {
+  .modul-lab__item,
+  .modul-lab__isi,
+  .modul-lab__titik i,
+  .modul-lab__lampu {
     transition: none;
   }
 
