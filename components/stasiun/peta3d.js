@@ -22,6 +22,7 @@ import {
   JENDELA_STASIUN,
   SATELIT,
 } from "./peta.js";
+import { KOTA_DUNIA, BUSUR, kendaliBusur, titikBusur, kemajuanPaket, warnaBusur, langkahBumi } from "./jaringan.js";
 
 const MERAH = 0xe0574b;
 const ABU = 0x847e75;
@@ -227,14 +228,120 @@ export function buatGlobe({ ramp, hp, siap }) {
   stasiun.name = "stasiun";
   stasiun.scale.setScalar(1.4);
 
-  scene.add(bumi, halo, bintang, jakarta, cabang, busur, lingkar, badan, panel, stasiun);
-  tanpaTepi.push(halo, bintang, lingkar);
+  // Jaringan kota dunia: busur putus-putus yang mengalir, paket cahaya berkecepatan beda-beda, dan kota yang
+  // berdenyut saat paket tiba (diagram arsitektur versi bumi, ADR 0030). Ikut berputar bersama bumi.
+  const kutub = new THREE.Group();
+  kutub.add(jakarta, cabang, busur);
+  const kunciKota = Object.keys(KOTA_DUNIA);
+  const kendali = BUSUR.map((b) => kendaliBusur(b.dari, b.ke));
+  const SEG = 56;
+  const pos = [];
+  const jarakGaris = [];
+  const kecepatanGaris = [];
+  const warnaGaris = [];
+  kendali.forEach((k, i) => {
+    const w = new THREE.Color(warnaBusur(i));
+    let jarak = 0;
+    let lalu = titikBusur(k, 0);
+    for (let j = 1; j <= SEG; j++) {
+      const q = titikBusur(k, j / SEG);
+      const d = Math.hypot(q[0] - lalu[0], q[1] - lalu[1], q[2] - lalu[2]);
+      pos.push(...lalu, ...q);
+      jarakGaris.push(jarak, jarak + d);
+      kecepatanGaris.push(1 / BUSUR[i].periode, 1 / BUSUR[i].periode);
+      warnaGaris.push(w.r, w.g, w.b, w.r, w.g, w.b);
+      jarak += d;
+      lalu = q;
+    }
+  });
+  const gGaris = new THREE.BufferGeometry();
+  gGaris.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  gGaris.setAttribute("aJarak", new THREE.Float32BufferAttribute(jarakGaris, 1));
+  gGaris.setAttribute("aLaju", new THREE.Float32BufferAttribute(kecepatanGaris, 1));
+  gGaris.setAttribute("color", new THREE.Float32BufferAttribute(warnaGaris, 3));
+  const bahanGaris = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexColors: true,
+    uniforms: { uT: { value: 0 }, uAlfa: { value: 0 } },
+    vertexShader: "attribute float aJarak; attribute float aLaju; varying float vJ; varying float vL; varying vec3 vW; void main(){ vJ = aJarak; vL = aLaju; vW = color; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: "uniform float uT; uniform float uAlfa; varying float vJ; varying float vL; varying vec3 vW; void main(){ float d = fract(vJ/9. - uT*vL*0.9); if (d > 0.42) discard; gl_FragColor = vec4(vW, uAlfa*(0.3 + 0.7*(1.-d/0.42))); }",
+  });
+  const garis = new THREE.LineSegments(gGaris, bahanGaris);
+  garis.frustumCulled = false;
+  garis.name = "jaringan-garis";
+  // Paket cahaya (satu atau dua per busur) dan titik kota, dua InstancedMesh.
+  const paketBusur = [];
+  BUSUR.forEach((b, i) => {
+    paketBusur.push({ i, balik: false });
+    if (b.dua) paketBusur.push({ i, balik: true });
+  });
+  const paket = new THREE.InstancedMesh(bola(1.15, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), paketBusur.length);
+  paketBusur.forEach((p, k) => paket.setColorAt(k, new THREE.Color(warnaBusur(p.i))));
+  paket.frustumCulled = false;
+  paket.name = "jaringan-paket";
+  const titikKota = new THREE.InstancedMesh(bola(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, depthWrite: false }), kunciKota.length);
+  titikKota.frustumCulled = false;
+  titikKota.name = "jaringan-kota";
+  const posKota = kunciKota.map((k) => v3(keBola(...KOTA_DUNIA[k], R_BUMI + 0.6)));
+  const denyutKota = new Float32Array(kunciKota.length);
+  const urutKota = new Map(kunciKota.map((k, i) => [k, i]));
+  kutub.add(garis, paket, titikKota);
+
+  scene.add(bumi, halo, bintang, kutub, lingkar, badan, panel, stasiun);
+  // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
+  // akan terlihat sebagai garis hitam.
+  tanpaTepi.push(halo, bintang, lingkar, garis, paket, titikKota);
 
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const satu = new THREE.Vector3(1, 1, 1);
   const rot = ORBIT_KLIEN.map((o) => q.clone().setFromRotationMatrix(putar(o.miring)));
-  const atur = (t) => {
+  const putaran = { sudut: 0, kecepatan: 0 };
+  let tLalu = null;
+  let alfa = 0;
+  const skalaKota = new THREE.Vector3();
+  const posTmp = new THREE.Vector3();
+  const nolRot = new THREE.Quaternion();
+  const sebelumKe = new Map();
+  /** t = jam globe (detik, beku saat dijeda atau di modul lab); jar = { jaringan, putar } dari adegan. */
+  const atur = (t, jar = { jaringan: false, putar: false }) => {
+    const dt = tLalu == null ? 0 : Math.min(0.1, Math.max(0, t - tLalu));
+    tLalu = t;
+    const sudut = langkahBumi(putaran, dt, jar.putar);
+    bumi.rotation.y = sudut;
+    kutub.rotation.y = sudut;
+    // Jaringan memudar masuk sesudah kamera diam di babak penutup, dan keluar saat kamera pergi.
+    // jam beku (dijeda, gerak dikurangi, modul lab): langsung ke nilai tujuan, tanpa menunggu waktu berjalan.
+    const tujuanAlfa = jar.jaringan ? 1 : 0;
+    alfa = dt === 0 ? tujuanAlfa : alfa + (tujuanAlfa - alfa) * Math.min(1, dt * 4);
+    garis.visible = paket.visible = titikKota.visible = alfa > 0.01;
+    bahanGaris.uniforms.uT.value = t;
+    bahanGaris.uniforms.uAlfa.value = alfa * 0.8;
+    paket.material.opacity = alfa;
+    titikKota.material.opacity = alfa * 0.9;
+    if (alfa > 0.01) {
+      paketBusur.forEach((p, n) => {
+        const b = BUSUR[p.i];
+        const u = kemajuanPaket(b, t, p.balik);
+        const lama = sebelumKe.get(n) ?? u;
+        // paket yang baru tiba menyalakan kota tujuannya
+        if (lama > 0.9 && u < 0.1) denyutKota[urutKota.get(p.balik ? b.dari : b.ke)] = 1;
+        sebelumKe.set(n, u);
+        const [x, y, z] = titikBusur(kendali[p.i], u);
+        m.compose(posTmp.set(x, y, z), nolRot, satu);
+        paket.setMatrixAt(n, m);
+      });
+      paket.instanceMatrix.needsUpdate = true;
+      kunciKota.forEach((k, n) => {
+        denyutKota[n] = Math.max(0, denyutKota[n] - dt * 2.2);
+        const s = 0.9 + denyutKota[n] * 1.1;
+        skalaKota.set(s, s, s);
+        m.compose(posKota[n], nolRot, skalaKota);
+        titikKota.setMatrixAt(n, m);
+      });
+      titikKota.instanceMatrix.needsUpdate = true;
+    }
     let k = 0;
     ORBIT_KLIEN.forEach((o, j) => {
       for (let i = 0; i < o.klien.length; i++, k++) {
