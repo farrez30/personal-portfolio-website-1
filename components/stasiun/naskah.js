@@ -95,6 +95,36 @@ export function durasiAntara(dari, ke, kurangiGerak = false) {
   return lintasTahap(dari, ke) ? 0 : 1.2;
 }
 
+// Gulir cepat yang melompati serah terima antarskala (satelit ke peta, kota ke gedung, dan seterusnya)
+// tidak lagi dipotong: kamera menjalani tiap anchor di antaranya, dipadatkan, supaya tiap serah terima
+// tetap berupa gerak yang sama dengan gulir pelan (masukan Farrez 1 Des 2026). Potongan hanya untuk gerak dikurangi.
+export const FAKTOR_RANTAI = 0.45;
+export const RUAS_MIN = 0.35;
+export const RUAS_MAKS = 1.2;
+
+// Lompatan dari anchor `dari` ke `ke` perlu dirantai: lebih dari satu langkah dan melewati serah terima.
+export function perluRantai(dari, ke) {
+  return dari >= 0 && ke >= 0 && Math.abs(ke - dari) > 1 && lintasTahap(dari, ke) && !!ANCHOR_V5[dari]?.pose && !!ANCHOR_V5[ke]?.pose;
+}
+
+// Anchor yang dilewati dari `dari` (tidak termasuk) sampai `ke` (termasuk), hanya yang punya pose.
+export function jalurAnchor(dari, ke, tegak = false) {
+  if (dari < 0 || ke < 0 || dari === ke) return [];
+  const arah = Math.sign(ke - dari);
+  const hasil = [];
+  for (let k = dari + arah; ; k += arah) {
+    if (poseAnchor(k, tegak)) hasil.push(k);
+    if (k === ke) break;
+  }
+  return hasil;
+}
+
+// Lama satu ruas rantai (detik): durasi perpindahan biasa dipadatkan, tetap terbaca sebagai gerak.
+export function durasiRuas(dari, ke) {
+  const d = durasiAntara(dari, ke, false);
+  return Math.min(RUAS_MAKS, Math.max(RUAS_MIN, d * FAKTOR_RANTAI));
+}
+
 // Dorongan pelan selama satu babak dibaca: kamera mulai 5% lebih jauh dan mendekat ke posenya
 // sejalan progres gulir k (0..1), supaya bingkai tidak diam tapi benda tetap di tempat.
 export const DORONG = 0.05;
