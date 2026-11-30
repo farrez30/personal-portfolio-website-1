@@ -238,7 +238,9 @@ function catmullRom(titik, u) {
 // naik tegak di atas jalan depan (garis tengah z = 15), lalu menjauh ke bidikan kota.
 export const TITIK_JENDELA = [[8.6, 2.4, 0.6], [8, 2.4, 2.6], [8, 2.4, 5.5], [8, 2.6, 11], [8, 8, 15], [8.4, 34, 15.5], [10, 90, 17], [45, 210, 95], [185, 300, 300]];
 
-const ORBIT_BUKA = 6;
+// jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
+// lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
+const ORBIT_RADIUS = 1.6;
 const JALUR = {
   // Nota merah lepas dari timbangan meja 1, terbang melengkung ke timbangan meja 2; kamera mundur
   // ke belakangnya dan mengikuti, lalu turun ke pose meja 2.
@@ -312,7 +314,7 @@ const JALUR = {
     const [c, s] = [Math.cos(th), Math.sin(th)];
     // jarak mendatar membesar di tengah putaran: kamera yang hanya sepuluh senti dari garis tegak titik
     // bidik memutar pandangan puluhan derajat dalam sekejap saat titik bidik mulai berpindah
-    const buka = 1 + ORBIT_BUKA * Math.sin(Math.PI * klamp(e / 0.65));
+    const buka = 1 + Math.max(0, ORBIT_RADIUS / Math.max(0.05, Math.hypot(r[0], r[2])) - 1) * Math.sin(Math.PI * klamp(e / 0.65));
     const p = [(r[0] * c + r[2] * s) * buka + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin(Math.PI * klamp(e / 0.65)), (-r[0] * s + r[2] * c) * buka + a.lihat[2]];
     return { posisi: lerp(p, b.posisi, seg(e, 0.55, 1)), lihat: lerp(a.lihat, b.lihat, seg(e, 0.4, 0.85)) };
   },

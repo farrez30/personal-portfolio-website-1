@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { ukurSemua, lompatDeret, kuat } from "./ukur-kamera.mjs";
 import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.js";
-import { TABLET } from "../components/stasiun/lantai.js";
+import { TABLET, susunLantai, batas } from "../components/stasiun/lantai.js";
 
 const HASIL = ukurSemua(240);
 
@@ -63,4 +63,22 @@ test("tanpa naik eksplisit, jalur layar memutar pandangan puluhan derajat per bi
   assert.ok(maks > 12, `lompatan tanpa naik ${maks.toFixed(1)} derajat`);
   const dengan = (dari, sampai) => Array.from({ length: 121 }, (_, k) => poseJalur(i, a, b, dari + ((sampai - dari) * k) / 120, bingkai));
   assert.ok(Math.max(lompatDeret(dengan(0, 0.499)), lompatDeret(dengan(0.501, 1))) < maks / 2);
+});
+
+test("orbit dan nota ikut: kamera tidak lewat lebih dekat dari 0,6 m ke orang mana pun (kapsul di lorong memenuhi layar)", () => {
+  const orang = susunLantai().filter((o) => o.kel?.startsWith("orang") && o.bentuk === "kapsul").map(batas);
+  const dekat = (p) => Math.min(...orang.map((b) => {
+    const d = [0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k]));
+    return Math.hypot(...d);
+  }));
+  for (const jenis of ["orbit", "ikut"]) {
+    const i = ANCHOR_V5.findIndex((a) => a.keluar === jenis);
+    for (const bingkai of [{ aspek: 16 / 9, tegak: false }, { aspek: 390 / 844, tegak: true }]) {
+      const [a, b] = [poseAnchor(i, bingkai.tegak), poseAnchor(i + 1, bingkai.tegak)];
+      for (let k = 0; k <= 120; k++) {
+        const p = poseJalur(i, a, b, k / 120, bingkai);
+        assert.ok(dekat(p.posisi) >= 0.6, `${jenis} e=${(k / 120).toFixed(2)}: ${dekat(p.posisi).toFixed(2)} m dari orang`);
+      }
+    }
+  }
 });
