@@ -16,7 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susun, notaTerbang, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
-import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER } from "./naskah.js";
+import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
@@ -409,6 +409,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let tujuan = null; // pose anchor kini (tanpa dorongan)
   let pose = null; // pose yang sedang dipakai kamera
   let blend = null; // { dari, lalu, ke, t0, dur }
+  let rantai = []; // anchor yang masih dilewati sesudah ruas kini (gulir cepat melewati serah terima)
   let geser = 0;
   let geserTujuan = 0;
   let kotor = true;
@@ -476,6 +477,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     camera.updateProjectionMatrix();
   };
 
+  const mulaiRuas = (a, b, dariPose) => {
+    blend = { dari: dariPose, lalu: a, ke: b, e0: 0, t0: sekarang(), dur: durasiRuas(a, b) * 1000, makro: lintasTahap(a, b), rantai: true };
+  };
+
   const keAnchor = (i) => {
     if (i === indeks) return;
     const lalu = indeks;
@@ -484,8 +489,29 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!ke) {
       tujuan = null;
       blend = null;
+      rantai = [];
       return;
     }
+    // Gulir cepat melewati serah terima antarskala: jangan memotong. Ruas kini diselesaikan, lalu anchor
+    // di antaranya dijalani satu per satu, dipadatkan. Permintaan baru di tengah rantai hanya mengganti sisanya.
+    if (pose && tujuan && !kurangiGerak && (blend?.rantai || perluRantai(blend ? blend.ke : lalu, i))) {
+      const titik = blend ? blend.ke : lalu;
+      const jalan = jalurAnchor(titik, i, tegak);
+      if (blend) {
+        blend.rantai = true;
+        rantai = jalan;
+      }
+      else {
+        const pertama = jalan.shift();
+        rantai = jalan;
+        mulaiRuas(lalu, pertama, { ...pose });
+      }
+      tujuan = ke;
+      if (ke.rel) bangunTahap("lab");
+      kotor = true;
+      return;
+    }
+    rantai = [];
     const awal = { dari: pose ? { ...pose } : null, lalu, e0: 0 };
     let dur = pose && tujuan ? durasiAntara(lalu, i, kurangiGerak) : 0;
     if (blend && dur > 0) {
@@ -528,6 +554,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         tujuan = ke;
         pose = sasaranDari(ke, sekarang());
         blend = null;
+        rantai = [];
       }
     }
     camera.updateProjectionMatrix();
@@ -570,8 +597,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (buka) kotor = true;
     if (blend) {
       const u = Math.min(1, (t - blend.t0) / blend.dur);
-      pose = poseAntara(blend.lalu, blend.ke, blend.dari, sasaran, blend.e0 + (1 - blend.e0) * u, { aspek: camera.aspect, tegak, stasiun: rangkaBeku });
-      if (u >= 1) blend = null;
+      // Dalam rantai, ruas kini menuju anchor perantara, bukan anchor akhir.
+      const tjRuas = blend.ke !== indeks ? poseAnchor(blend.ke, tegak) : null;
+      const sasaranRuas = tjRuas ? sasaranDari(tjRuas, t) : sasaran;
+      pose = poseAntara(blend.lalu, blend.ke, blend.dari, sasaranRuas, blend.e0 + (1 - blend.e0) * u, { aspek: camera.aspect, tegak, stasiun: rangkaBeku });
+      if (u >= 1) {
+        if (blend.rantai && rantai.length) {
+          const asal = blend.ke;
+          mulaiRuas(asal, rantai.shift(), { ...pose });
+        } else blend = null;
+      }
       kotor = true;
     } else if (kotor) pose = sasaran;
     // Kota bergerak terus selama babak ramai (kecuali gerak dikurangi): lalu lintas memadat
