@@ -11,6 +11,23 @@ import { susunLab, pusatModul, MODUL, NODE, PALKA, RAK, PINTU, MUKA_RAK, PERALAT
 const MERAH = 0xe0574b;
 const LAMPU_MATI = new THREE.Color(0x3a3a48);
 const LAMPU_NYALA = new THREE.Color(0x8fe39c);
+// Halo lampu yang menyala: lebih jenuh dari lampunya supaya terbaca di atas pintu krem.
+const HALO = { warna: new THREE.Color(0x4fe07f), lebar: 0.84 };
+
+// Gradasi radial putih: inti pekat dan ekor lembut yang meluruh. Satu tekstur kecil untuk seluruh halo, tanpa kanvas.
+function teksturHalo() {
+  const n = 64;
+  const d = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const r = Math.min(1, Math.hypot((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5) * 2);
+      d.set([255, 255, 255, Math.round(255 * Math.min(1, 0.9 * (1 - r) ** 3 + 0.4 * (1 - r) ** 1.4))], (y * n + x) * 4);
+    }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 // Geometri berwarna per titik, siap digabung (non-indexed, tanpa uv kecuali diminta).
 function warnai(g, warna, uv = false) {
@@ -232,8 +249,9 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   const gPintu = [];
   const gLabel = [];
   const gLampu = [];
-  const rentang = { pintu: [], label: [], lampu: [] };
-  let jumlah = { pintu: 0, label: 0, lampu: 0 };
+  const gHalo = [];
+  const rentang = { pintu: [], label: [], lampu: [], cahaya: [] };
+  let jumlah = { pintu: 0, label: 0, lampu: 0, cahaya: 0 };
   const catat = (jenis, daftarGeo, i, g) => {
     rentang[jenis][i] = [jumlah[jenis], g.attributes.position.count];
     jumlah[jenis] += g.attributes.position.count;
@@ -264,19 +282,29 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     for (let k = 0; k < uv.count; k++) uv.setXY(k, u0 + uv.getX(k) / kolom, v0 + uv.getY(k) / baris);
     catat("label", gLabel, l.i, warnai(pl, 0xffffff, true));
     catat("lampu", gLampu, l.i, warnai(new THREE.CircleGeometry(0.055, 16).translate(x + 0.32, y + 0.22, z + PINTU.tebal / 2 + 0.004), LAMPU_MATI));
+    // halo di depan lampu: satu kuadran per loker, warna tetap dan alfa 0 sampai loker menyala
+    const kuadran = new THREE.PlaneGeometry(HALO.lebar, HALO.lebar).translate(x + 0.32, y + 0.22, z + PINTU.tebal / 2 + 0.006).toNonIndexed();
+    const rgba = new Float32Array(kuadran.attributes.position.count * 4);
+    for (let k = 0; k < rgba.length; k += 4) rgba.set([HALO.warna.r, HALO.warna.g, HALO.warna.b, 0], k);
+    kuadran.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
+    catat("cahaya", gHalo, l.i, kuadran);
   }
   yield;
   const pintu = new THREE.Mesh(mergeGeometries(gPintu), bahanToon);
   const label = new THREE.Mesh(mergeGeometries(gLabel), new THREE.MeshBasicMaterial({ map: atlas }));
   const lampu = new THREE.Mesh(mergeGeometries(gLampu), new THREE.MeshBasicMaterial({ vertexColors: true }));
-  [...gPintu, ...gLabel, ...gLampu].forEach((g) => g.dispose());
+  // Halo: alfa biasa (bukan aditif), karena pintunya hampir putih dan cahaya aditif tertelan di sana.
+  // Di luar pass garis tinta (tanpaTepi), jadi tepinya tidak ikut digarisi.
+  const cahaya = new THREE.Mesh(mergeGeometries(gHalo), new THREE.MeshBasicMaterial({ map: teksturHalo(), vertexColors: true, transparent: true, depthWrite: false }));
+  [...gPintu, ...gLabel, ...gLampu, ...gHalo].forEach((g) => g.dispose());
   pintu.name = "pintu";
   label.name = "label";
   lampu.name = "lampu";
-  scene.add(pintu, label, lampu);
-  tanpaTepi.push(label, lampu);
-  const asli = { pintu: pintu.geometry.attributes.position.array.slice(), label: label.geometry.attributes.position.array.slice(), lampu: lampu.geometry.attributes.position.array.slice() };
-  const mesh = { pintu, label, lampu };
+  cahaya.name = "cahaya";
+  scene.add(pintu, label, lampu, cahaya);
+  tanpaTepi.push(label, lampu, cahaya);
+  const asli = { pintu: pintu.geometry.attributes.position.array.slice(), label: label.geometry.attributes.position.array.slice(), lampu: lampu.geometry.attributes.position.array.slice(), cahaya: cahaya.geometry.attributes.position.array.slice() };
+  const mesh = { pintu, label, lampu, cahaya };
 
   yield;
   // Lembar cetak biru menyembul tiga perempat dari loker kontak (keputusan Farrez 20 Nov).
@@ -377,6 +405,8 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     tas.position.set(xTas, 0.72 + Math.sin(d * 0.9) * 0.04, -0.7);
     tas.rotation.set(0, Math.sin(d * 0.3) * 0.2, Math.sin(d * 0.6) * 0.08);
     strip.material.color.setScalar(0.9 + 0.1 * Math.sin(d * 0.8));
+    // halo lampu berdenyut pelan (sama diamnya dengan gerak latar saat jeda atau gerak dikurangi)
+    cahaya.material.opacity = 0.86 + 0.14 * Math.sin(d * 2.6);
   };
   atur(0);
 
@@ -384,12 +414,16 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   const nilaiNyala = new Float32Array(n);
   let sasaranNyala = -1;
   const warnaLampu = lampu.geometry.attributes.color;
+  const alfaHalo = cahaya.geometry.attributes.color;
   const c = new THREE.Color();
   const tulisLampu = (i) => {
     c.copy(LAMPU_MATI).lerp(LAMPU_NYALA, nilaiNyala[i]);
     const [a, k] = rentang.lampu[i];
     for (let j = a; j < a + k; j++) warnaLampu.setXYZ(j, c.r, c.g, c.b);
     warnaLampu.needsUpdate = true;
+    const [h, m] = rentang.cahaya[i];
+    for (let j = h; j < h + m; j++) alfaHalo.setW(j, nilaiNyala[i]);
+    alfaHalo.needsUpdate = true;
   };
   // Kembali true bila masih memudar (adegan perlu digambar lagi).
   const nyala = (i, dt, langsung = false) => {
@@ -408,7 +442,7 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   // ---- Loker meluncur keluar --------------------------------------------------------------------
   let tarikan = { i: -1, u: 0 };
   const geser = (i, dz) => {
-    for (const jenis of ["pintu", "label", "lampu"]) {
+    for (const jenis of ["pintu", "label", "lampu", "cahaya"]) {
       const pos = mesh[jenis].geometry.attributes.position;
       const [a, k] = rentang[jenis][i];
       for (let j = a; j < a + k; j++) pos.array[j * 3 + 2] = asli[jenis][j * 3 + 2] + dz;

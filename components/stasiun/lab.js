@@ -268,6 +268,42 @@ export function lokerNyala({ buka = -1, fokus = -1, hover = -1, gulir = 0 } = {}
   return gulir;
 }
 
+// ---- HUD per ruang ------------------------------------------------------------------------------
+// Satu ruang = satu modul (empat rak, delapan loker). Daftar HTML hanya memuat loker ruang yang
+// sedang dilihat kamera: ruang diambil dari loker yang menyala, dan loker yang menyala karena
+// gulir adalah loker terdekat dengan kamera, jadi daftar berganti saat kamera lewat palka.
+export const JEDA_RUANG = 0.22; // detik: daftar mengerut sebelum isinya diganti, lalu tumbuh lagi
+export function hudRuang(susunan, nyala) {
+  const n = susunan.loker.length;
+  const i = Math.min(n - 1, Math.max(0, nyala));
+  const ruang = susunan.loker[i]?.modul ?? 0;
+  return { ruang, jumlah: susunan.modul, loker: susunan.loker.filter((l) => l.modul === ruang).map((l) => l.i) };
+}
+// Loker yang menentukan ruang: panel terbuka, lalu fokus keyboard, lalu gulir. Hover tidak ikut:
+// pointer yang diam di atas daftar tidak boleh mengunci isinya di ruang lama saat kamera pindah.
+export function lokerRuang({ buka = -1, fokus = -1, gulir = 0 } = {}) {
+  return buka >= 0 ? buka : fokus >= 0 ? fokus : gulir;
+}
+// Loker pertama di ruang tetangga (arah -1 atau 1), atau -1 di ujung. Tujuan tombol pindah ruang,
+// jalan keyboard ke ruang lain karena daftar hanya memuat satu ruang.
+export function ruangLain(susunan, ruang, arah) {
+  const m = ruang + arah;
+  return m < 0 || m >= susunan.modul ? -1 : susunan.loker.find((l) => l.modul === m).i;
+}
+// Daftar tampil bila seksinya sudah naik ke sepertiga layar dan, selama dunia 3D terpasang, kamera
+// sudah di dalam ruang (zoom dari globe selesai). Tanpa dunia 3D hanya aturan gulir yang berlaku.
+const AMBANG_HUD = 0.35;
+export const seksiDekat = (atas, tinggiLayar) => atas < tinggiLayar * AMBANG_HUD;
+// Gulir halaman ke titik k, tetapi tidak sampai ke posisi tempat daftar tersembunyi: titik gulir
+// loker pertama (k = 0) menaruh puncak seksi di tengah layar, di luar daerah daftar, jadi fokus dan
+// tombol ruang yang menggulir ke sana akan menyembunyikan daftar yang sedang dipakai.
+export function gulirLoker(k, tinggiLayar, atas, tinggi) {
+  return Math.max(gulirDariK(k, tinggiLayar, atas, tinggi), atas - tinggiLayar * AMBANG_HUD + 2);
+}
+export function hudTampil({ dunia, masuk, dekat }) {
+  return dekat && (!dunia || masuk);
+}
+
 // Benda padat di dalam modul untuk tes tembus dan raycast: rak, rak peralatan, sekat bersama
 // lubang palkanya (sebagai empat kotak di sekeliling lubang), dinding.
 export function bendaLab(susunan) {

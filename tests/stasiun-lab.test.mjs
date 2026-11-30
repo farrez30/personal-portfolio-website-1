@@ -289,7 +289,8 @@ const sumberLab = bacaBerkas(new URL("../components/stasiun/ModulLab.jsx", impor
 const cssLab = bacaBerkas(new URL("../components/stasiun/lab.css", import.meta.url), "utf8");
 
 test("daftar proyek tersembunyi sampai kamera sampai di modul lab, dan tidak bisa difokus saat tersembunyi", () => {
-  assert.match(sumberLab, /setTampil\(r\.top < innerHeight \* 0\.35\)/);
+  assert.match(sumberLab, /setDekat\(seksiDekat\(r\.top, innerHeight\)\)/);
+  assert.match(sumberLab, /hudTampil\(\{ dunia: state\.dunia, masuk: state\.masuk, dekat \}\)/);
   assert.match(sumberLab, /data-tampil=\{tampil \? "1" : "0"\}/);
   assert.match(cssLab, /\.modul-lab__kendali\[data-tampil="0"\]\s*\{[^}]*opacity: 0;[^}]*visibility: hidden;[^}]*pointer-events: none;/s);
 });

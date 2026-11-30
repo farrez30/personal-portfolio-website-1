@@ -144,7 +144,7 @@ function DuniaImersif({ aktif }) {
         const { buatDuniaV5 } = await import("./adegan");
         if (batal) return;
         performance.mark("stasiun:modul");
-        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa] });
+        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa], saatMasuk: (v) => kendaliLab.set({ masuk: v }) });
         saatKendali(kendaliLab.get());
         kendaliLab.set({ dunia: true });
         hitungTitik();
@@ -172,7 +172,7 @@ function DuniaImersif({ aktif }) {
       ro.disconnect();
       lepasKendali();
       kendaliLab.layarLoker = null;
-      kendaliLab.set({ dunia: false, jeda: false });
+      kendaliLab.set({ dunia: false, jeda: false, masuk: false });
       setRuang(false);
       d?.dispose();
     };
