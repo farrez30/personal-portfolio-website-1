@@ -47,7 +47,7 @@ Status: draf, menunggu Farrez membaca (19 Nov 2026).
 | Laut globe | `#2b3656` | daratan `#454459`, garis pantai `#8a9ab8` 2,5 px, lampu kota kuning hangat |
 | Aksen objek persisten | `#b8322a` untuk nota (toon), `#e0574b` untuk garis dan ruko | nota lebih gelap supaya lolos cek nilai |
 | Garis tinta | `#2a2836`, opasitas 92% | |
-| Bayangan toon | ramp `[150, 212, 255]` | bayangan = 59% terang dasar, tidak dipilih per material |
+| Bayangan toon | ramp per adegan, mis. gedung dan kota `[140, 190, 226, 255]` (tabel "Lapisan rasa") | tangga terendah 55% terang dasar, tidak dipilih per material |
 
 - Rentang nilai (diukur di render dorongan, skala 0 sampai 255, 19 Nov): nota merah Y 97, piring kuning Y 190, dinding Y 209, rata-rata bingkai Y 204. Sebelum nota digelapkan, nota dan piring hampir sama di abu-abu.
 - Saturasi maksimum: pastel di bawah 45% HSL, kecuali aksen merah.
@@ -68,7 +68,7 @@ Status: draf, menunggu Farrez membaca (19 Nov 2026).
 | Normal | tidak | | |
 | Roughness / metalness | tidak | | |
 | AO | tidak | | |
-| Gradient map (toon) | ya, `DataTexture` 3 x 1 `RedFormat` | NoColorSpace, NearestFilter | kode |
+| Gradient map (toon) | ya, `DataTexture` n x 1 `RedFormat`, n = 3 sampai 5 per adegan (`RAMP` di `dunia.js`) | NoColorSpace, NearestFilter | kode |
 | Matcap | tidak | | |
 | Emissive | layar dan lampu (`MeshBasicMaterial`) | sRGB | gambar layar proyek nyata |
 
@@ -86,11 +86,44 @@ Status: draf, menunggu Farrez membaca (19 Nov 2026).
 
 - `outputColorSpace`: SRGBColorSpace.
 - Tone mapping: `NoToneMapping` (ramp sudah menentukan terang).
-- Grade: tidak ada.
+- Grade: tidak ada. Langit, vignette, dan butir ada di bagian "Lapisan rasa" di bawah.
 - Urutan pass: pass normal + depth (`MeshNormalMaterial` override, tanpa titik, garis, sprite, dan instanced dasar), pass warna ke target HalfFloat MSAA 4, lalu quad tepi: 8 sampel pada jarak 1,5 px desktop dan 1,6 px HP; tepi depth `smoothstep(0.006, 0.02, |d - d0| / min(d, d0))`; tepi normal `smoothstep(0.25, 0.45, 1 - dot(n, n0))`; warna tinta dicampur 92%.
 - Rentang depth: `near` = 2% jarak kamera ke sasaran, `far` = 12 kali (globe 30 kali), supaya tepi depth tidak bergerigi.
-- Efek lain: motion blur antarbabak tetap dari dunia sekarang; tanpa bloom, vignette, grain.
+- Efek lain: motion blur antarbabak tetap dari dunia sekarang; tanpa bloom. Vignette dan butir tipis hidup di quad tepi yang sama (ADR 0034), bukan pass baru.
 - Yang dimatikan di HP: MSAA turun ke 2 sampel bila p95 di atas anggaran; bayangan kota dimatikan.
+
+## Lapisan rasa (ADR 0034, 1 Des 2026)
+
+Masukan Farrez: dunia "terlalu polos, ada yang kurang". Semua lapisan di `components/stasiun/dunia.js`,
+satu tombol `kualitas` (`penuh`, `hemat`, `mati`), dan **tidak ada pass render baru**: tinta memudar,
+langit, vignette, dan butir masuk ke shader quad tepi; sisanya satu draw call per lapisan.
+
+| Lapisan | Nilai | Di mana | Biaya |
+|---|---|---|---|
+| Gradient map per adegan | gedung dan kota `[140,190,226,255]`, lab `[145,196,230,255]`, globe `[70,130,205,255]`, peta tetap 3 tangga lama | semua toon | nol |
+| Tinta memudar menurut jarak | mulai 2,2 kali jarak kamera (minimum 16 m), selesai 7 kali (minimum 50 m), kuat terjauh 40%; lab 9 sampai 32 m; peta 2 sampai 4,5 kali; globe tidak | shader quad tepi | nol |
+| Langit bergradasi | gedung `#d2e9ee` atas ke `#f8e6d2` bawah; globe `#131733` ke `#2d3b69`; ditambahkan hanya di piksel tanpa benda (kedalaman 1), jadi bintang utuh | shader quad tepi | nol |
+| Vignette | gedung 0,16, peta 0,14, lab 0,18, globe 0,30; dicampur antartahap saat serah terima | pass akhir saja | nol |
+| Butir | 0,03 di sRGB, statis (tanpa waktu, tidak memaksa gambar ulang), sesudah `colorspace_fragment` | pass akhir saja | nol |
+| Kabut lab | sewarna latar `#cfc7b8`, 12 sampai 36 m | adegan lab | nol |
+| Bayangan kontak | satu bidang bergradasi (elips super, alfa puncak 0,5, warna tinta) di bawah tiap benda berdiri: dihitung dari data lantai, 20 jejak | gedung | 1 draw call |
+| Glow | `THREE.Points` berukuran meter: lampu server amber, halo di belakang layar, Jakarta merah di peta; pencampuran biasa (hari terang, aditif tak terlihat di krem) | gedung dan peta | 1 draw call per adegan |
+| Sinar jendela dan debu | 5 sinar (2 bidang silang) dari celah jendela searah lampu kunci; 220 titik debu (HP 120) melayang; hanya babak kebiasaan dan perpindahan dari atau ke sana | gedung | 2 draw call, hanya di sana |
+
+Terukur 1 Des 2026 (Chrome GPU, sesudah merge master, `?kualitas=mati` lawan `penuh`, jam beku sama): draw
+call desktop gerbang 13 ke 15, dorongan 12 ke 14, harga-diam 13 ke 15, tarikan 11 ke 13, biaya 14 ke 16,
+kelangsungan 13 ke 15, data 15 ke 17, kebiasaan 15 ke 20, ramai 25 ke 27, langkah-kecil 9 ke 10, penutup 24
+ke 24, modul-lab 11 ke 11. Median bingkai HP emulasi (390 x 844 DPR 2, CPU 4x lebih lambat) sama dalam
+derau ukur (7 sampai 12 ms; p95 5 sampai 46 ms bergantung bingkai, tidak naik secara konsisten).
+
+Aturan lapisan: atmosfer per adegan paling banyak tiga lapis (kabut, cahaya, partikel); gradient map 3
+sampai 5 tangga dan selalu `NearestFilter`; debu paling banyak 300 titik; tidak ada lapisan yang masuk pass
+normal (garis tinta tidak menggarisi glow atau sinar); `hemat` (HP kelas bawah) hanya tinta, langit,
+vignette, kabut, dan bayangan kontak; gerak dikurangi menghapus debu saja.
+
+Belum dipakai: tekstur AI (Flow) 10 sampai 20% ke warna. Benda dunia ini satu mesh gabungan berwarna per
+titik tanpa kerapatan UV yang seragam, dan lembar ini menetapkan tanpa tekstur albedo; alasan lengkap di
+ADR 0034. Bloom penuh: bagian sesi HUD lab.
 
 ## Blok gaya untuk generator
 
@@ -132,6 +165,8 @@ Perbandingan: outline image-space memakai draw call 1,6 sampai 2 kali clay, seta
 
 ## Riwayat keputusan
 
+- 2026-12-01: lapisan rasa (ADR 0034). Dunia dinilai terlalu polos; gradient map per adegan, tinta memudar, langit,
+  vignette, butir, bayangan kontak, glow, sinar jendela, dan debu, semuanya di balik tombol `kualitas`.
 - 2026-11-19: skin toon dengan outline, kamera perspektif (ADR 0020). Outline image-space menggantikan
   inverted hull karena hull belang di silinder bersudut tajam. Nota digelapkan ke `#b8322a` setelah cek
   nilai. Map dan monitor di babak dorongan digeser setelah cek siluet.

@@ -27,7 +27,7 @@ import {
   hiasiTahap,
   selisihLangit,
 } from "../components/stasiun/dunia.js";
-import { susunLantai, CELAH_JENDELA, LANTAI } from "../components/stasiun/lantai.js";
+import { susunLantai, batas, CELAH_JENDELA, LANTAI } from "../components/stasiun/lantai.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const benda = susunLantai();
@@ -241,4 +241,29 @@ test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render
   assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 3, "rtWarna, rtNormal, rtLapis seperti sebelumnya");
   // visibilitas benda tanpa tepi dipulihkan ke keadaan semula, bukan dipaksa true
   assert.match(kode, /tanpa\.forEach\(\(o, i\) => \(o\.visible = lalu\[i\]\)\)/);
+});
+
+// Masukan Farrez 1 Des 2026: pola garis miring seperti dither di bawah kusen gelap jendela. Bukan shadow
+// acne: kusen (0,25 x 2,3 x 0,3) dan dinding fasad (0,9 x 0,3) sama tebal dan sama pusat di z = 4, jadi
+// muka depan dan belakangnya sebidang di y 0,4 sampai 0,9 dan kedalamannya bertarung (z-fighting); garis
+// tinta dari tepi kedalaman menjadikannya hatch. Tes ini mencari muka kotak sebidang yang saling menimpa.
+test("tidak ada dua kotak gedung dengan muka sebidang yang saling menimpa (z-fighting)", () => {
+  const kotak = benda
+    .filter((o) => o.bentuk === "kotak" && o.bahan !== "kaca" && o.kel?.startsWith("gedung"))
+    .map((o) => ({ o, ...batas(o) }));
+  const sumbu = [0, 1, 2];
+  const temuan = [];
+  for (let i = 0; i < kotak.length; i++)
+    for (let j = i + 1; j < kotak.length; j++) {
+      const [a, b] = [kotak[i], kotak[j]];
+      // warna sama: bertarungpun tak terlihat (dinding samping dan fasad bertemu di bawah lantai)
+      if (a.o.warna === b.o.warna) continue;
+      for (const k of sumbu) {
+        const lain = sumbu.filter((x) => x !== k);
+        const tumpang = lain.every((x) => Math.min(a.max[x], b.max[x]) - Math.max(a.min[x], b.min[x]) > 1e-4);
+        if (!tumpang) continue;
+        for (const sisi of ["min", "max"]) if (Math.abs(a[sisi][k] - b[sisi][k]) < 1e-5) temuan.push(`${a.o.warna.toString(16)}/${b.o.warna.toString(16)} sumbu ${k} ${sisi} ${a[sisi][k].toFixed(3)}`);
+      }
+    }
+  assert.deepEqual(temuan, []);
 });

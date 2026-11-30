@@ -72,7 +72,12 @@ phase in `desain/cerita-v5/build/f2` to `f6`.
 
 - **Palette:** cream paper `#f3ece0`, night `#1f2440`, pastels under 45% HSL saturation, ink
   `#2a2836` at 92%, red `#e0574b` only for persistent objects (the note, the client's shop, the
-  route, the lab module's ring). Toon ramp `[150, 212, 255]`, no tone mapping, no environment map.
+  route, the lab module's ring). Toon ramps per scene (3 to 5 steps, `NearestFilter`, `RAMP` in
+  `components/stasiun/dunia.js`), no tone mapping, no environment map.
+- **Atmosphere layers (ADR 0034):** ink lines fade with distance, a sky gradient, a faint vignette and
+  static grain live in the ink composite shader (no extra pass); contact shadows under furniture, lamp
+  and screen glow, window rays and dust motes (the "kebiasaan" chapter only) are one draw call each.
+  One switch, `kualitas` (`penuh`, `hemat`, `mati`), turns them off; `?kualitas=` works in test mode.
 - **Satellite zoom (5.5 s):** the globe clock freezes, the camera circles the earth to the
   station (LVLH attitude, window facing out), the dark window glass fills the screen for about
   0.4 s, then the corridor.
