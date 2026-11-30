@@ -98,9 +98,3 @@
 .cerita-kerja--dunia .bab--penutup .bab__seret[data-seret] {
   cursor: grabbing;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .cerita-kerja--dunia .bab--penutup .bab__seret {
-    display: none;
-  }
-}

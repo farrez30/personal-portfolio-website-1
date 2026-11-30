@@ -754,12 +754,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     setGeser(k) {
       geserTujuan = Math.min(1, Math.max(0, k));
     },
-    // Tarikan globe oleh pengguna (seret.js): hanya saat kamera diam di babak penutup dan gerak tidak dikurangi.
+    // Tarikan globe oleh pengguna (seret.js): hanya saat kamera diam di babak penutup. Gerak dikurangi tidak
+    // melarangnya (menggeser bumi dengan tangan adalah manipulasi langsung, bukan gerak otomatis), tetapi tanpa inersia.
     // dx dan dy dalam piksel layar; satu piksel menggeser sebesar 1 / jari-jari bumi di layar, jadi permukaan
     // mengikuti jari.
     seret: {
       mulai() {
-        if (!(indeks === iPenutup && !blend && tahap.globe && !kurangiGerak)) return false;
+        if (!(indeks === iPenutup && !blend && tahap.globe)) return false;
         tahap.globe.seret.mulai();
         kotor = true;
         return true;
@@ -772,7 +773,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       },
       lepas(diam) {
         if (!tahap.globe?.seret.aktif()) return;
-        tahap.globe.seret.lepas(diam);
+        tahap.globe.seret.lepas(kurangiGerak ? 1 : diam);
         kotor = true;
       },
     },
