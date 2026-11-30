@@ -16,7 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susun, notaTerbang, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
-import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas } from "./naskah.js";
+import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
@@ -449,6 +449,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const pasang = (p) => {
     camera.position.set(...p.posisi);
     lihat.set(...p.lihat);
+    camera.up.set(...naikPose(p)); // atas = y dunia, kecuali potongan antartablet (naskah.js naikPose)
     camera.lookAt(lihat);
     const j = camera.position.distanceTo(lihat);
     // Rentang depth sempit di sekitar sasaran supaya tepi depth tidak bergerigi (previs dunia penuh),

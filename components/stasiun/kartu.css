@@ -1,0 +1,118 @@
+/* Kartu teks babak cerita v5 (KartuBabak.jsx, kartu.js): satu kartu aktif pada satu waktu.
+   Keadaan di <li class="bab">:
+     data-kartu  diam | siap | aktif | keluar    (siap = pose awal varian, tanpa transisi)
+     data-varian geser | naik | putar | tirai     (keluarga gerak, mengikuti gerak kamera)
+     data-arah   1 | -1                           (gulir maju atau mundur; gerak berbalik arah)
+   Kartu yang tidak aktif hanya transparan dan tidak menerima klik; teksnya tetap ada di pohon
+   aksesibilitas dan bisa dijangkau keyboard (fokus menampilkannya, lihat cerita.css). */
+
+.cerita-kerja--dunia .bab[data-kartu] {
+  --a: 1;
+  --geser: clamp(2.5rem, 7vw, 6rem);
+  --ease: cubic-bezier(0.215, 0.61, 0.355, 1); /* easeOutCubic */
+  --buka: inset(-0.5em -1.5em);
+}
+
+.cerita-kerja--dunia .bab[data-arah="-1"] {
+  --a: -1;
+}
+
+/* Pose tiap keluarga, masuk (m) dan keluar (k). Nilai identitas = tanpa pose. */
+.bab[data-varian="geser"] {
+  --m-tf: translate3d(calc(var(--a) * var(--geser)), 0, 0);
+  --k-tf: translate3d(calc(var(--a) * var(--geser) * -0.6), 0, 0);
+}
+
+.bab[data-varian="naik"] {
+  --m-tf: translate3d(0, calc(var(--a) * 2rem), 0);
+  --k-tf: translate3d(0, calc(var(--a) * -1.5rem), 0);
+}
+
+.bab[data-varian="putar"] {
+  --m-tf: perspective(900px) rotateY(calc(var(--a) * -16deg));
+  --k-tf: perspective(900px) rotateY(calc(var(--a) * 12deg));
+}
+
+.bab[data-varian="tirai"] {
+  --m-tf: scale(1.03);
+  --k-tf: scale(0.985);
+  --m-klip: inset(-0.5em calc(50% + var(--a) * 50%) -0.5em calc(50% - var(--a) * 50%));
+  --k-klip: inset(-0.5em calc(50% - var(--a) * 50%) -0.5em calc(50% + var(--a) * 50%));
+}
+
+/* Kartu: opasitas dan pose. Keluar cepat, masuk lambat (kartu.js: KELUAR_MS, MASUK_MS). */
+.cerita-kerja--dunia .bab[data-kartu] .bab__teks {
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  transition:
+    opacity var(--kartu-keluar, 200ms) var(--ease),
+    transform var(--kartu-keluar, 200ms) var(--ease);
+}
+
+.cerita-kerja--dunia .bab[data-kartu="siap"] .bab__teks {
+  transform: var(--m-tf, none);
+  transition: none;
+}
+
+.cerita-kerja--dunia .bab[data-kartu="aktif"] .bab__teks {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  transition-duration: var(--kartu-masuk, 600ms);
+}
+
+.cerita-kerja--dunia .bab[data-kartu="keluar"] .bab__teks {
+  transform: var(--k-tf, none);
+}
+
+/* Isi kartu: tiap bagian naik sedikit dan menyusul berurutan; di keluarga tirai disapu. */
+.cerita-kerja--dunia .bab[data-kartu] .bab__teks > * {
+  --s: 0;
+  clip-path: var(--buka);
+  translate: 0 0;
+  transition:
+    clip-path var(--kartu-keluar, 200ms) var(--ease),
+    translate var(--kartu-keluar, 200ms) var(--ease);
+}
+
+.cerita-kerja--dunia .bab[data-kartu] .bab__teks > :nth-child(2) {
+  --s: 1;
+}
+
+.cerita-kerja--dunia .bab[data-kartu] .bab__teks > :nth-child(3) {
+  --s: 2;
+}
+
+.cerita-kerja--dunia .bab[data-kartu] .bab__teks > :nth-child(n + 4) {
+  --s: 3;
+}
+
+.cerita-kerja--dunia .bab[data-kartu="siap"] .bab__teks > * {
+  clip-path: var(--m-klip, var(--buka));
+  translate: 0 calc(var(--a) * 0.8rem);
+  transition: none;
+}
+
+.cerita-kerja--dunia .bab[data-kartu="aktif"] .bab__teks > * {
+  clip-path: var(--buka);
+  translate: 0 0;
+  transition-duration: var(--kartu-masuk, 600ms);
+  transition-delay: calc(var(--s) * 70ms);
+}
+
+.cerita-kerja--dunia .bab[data-kartu="keluar"] .bab__teks > * {
+  clip-path: var(--k-klip, var(--buka));
+  translate: 0 calc(var(--a) * -0.5rem);
+}
+
+/* Gerak dikurangi: pergantian instan, tanpa pose. Tetap satu kartu aktif (kartu.js). */
+@media (prefers-reduced-motion: reduce) {
+  .cerita-kerja--dunia .bab[data-kartu] .bab__teks,
+  .cerita-kerja--dunia .bab[data-kartu] .bab__teks > * {
+    transition: none !important;
+    transform: none !important;
+    translate: none !important;
+    clip-path: none !important;
+  }
+}

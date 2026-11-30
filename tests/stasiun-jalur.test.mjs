@@ -109,9 +109,10 @@ test("ikut: nota lepas dari timbangan meja 1, kamera mengikutinya, nota mendarat
     const n1 = pada(j, 1).nota;
     assert.deepEqual(n0.posisi, nota.dari.posisi);
     n1.posisi.forEach((v, k) => assert.ok(Math.abs(v - nota.ke.posisi[k]) < 1e-9));
-    // putaran akhir sama dengan pose diam nota meja 2 (modulo satu putaran)
+    // putaran akhir sama dengan pose diam nota meja 2, modulo setengah putaran (kertas persegi
+    // panjang polos tampak sama setelah diputar 180 derajat; jalurnya tidak perlu berputar penuh)
     const beda = n1.rot[1] - nota.ke.ry;
-    assert.ok(Math.abs(Math.atan2(Math.sin(beda), Math.cos(beda))) < 1e-9 && Math.abs(n1.rot[0]) < 1e-9);
+    assert.ok(Math.abs(Math.sin(beda)) < 1e-9 && Math.abs(n1.rot[0]) < 1e-9);
     assert.ok(Math.abs(n1.s - nota.ke.s) < 1e-9 && n0.s === nota.dari.s);
     // nota naik di tengah jalan dan kamera menatapnya (di tengah bingkai) selama terbang
     assert.ok(pada(j, 0.5).nota.posisi[1] > Math.max(nota.dari.posisi[1], nota.ke.posisi[1]) + 0.35);
