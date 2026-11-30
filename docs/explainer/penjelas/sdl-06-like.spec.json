@@ -1,0 +1,1953 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-06 / Counters and estimates",
+  "id": "SDL-06 / Penghitung dan perkiraan"
+ },
+ "tingkat": {
+  "en": "Intermediate",
+  "id": "Menengah"
+ },
+ "menit": 7,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Likes must be exact, views can be close",
+  "id": "Like harus pas, view boleh kira-kira"
+ },
+ "ringkasan": {
+  "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+  "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: people, a like service, Postgres counter rows and a Redis viewer count, with sliders for counter rows, likes per second and unique viewers.",
+  "id": "Adegan isometrik: orang, layanan like, baris penghitung di Postgres, dan hitungan penonton di Redis, dengan slider untuk baris penghitung, like per detik, dan penonton unik."
+ },
+ "metrik": [
+  {
+   "id": "puncak",
+   "label": {
+    "en": "Likes a second at the peak",
+    "id": "Like per detik di puncak"
+   }
+  },
+  {
+   "id": "baris",
+   "label": {
+    "en": "Counter rows",
+    "id": "Baris penghitung"
+   }
+  },
+  {
+   "id": "dicatat",
+   "label": {
+    "en": "Taps answered a second",
+    "id": "Ketukan terjawab per detik"
+   }
+  },
+  {
+   "id": "gagal",
+   "label": {
+    "en": "Likes failed",
+    "id": "Like gagal"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "req",
+   {
+    "en": "like or view",
+    "id": "like atau view"
+   }
+  ],
+  [
+   "write",
+   {
+    "en": "saved",
+    "id": "disimpan"
+   }
+  ],
+  [
+   "slow",
+   {
+    "en": "waiting",
+    "id": "menunggu"
+   }
+  ]
+ ],
+ "goals": [
+  {
+   "text": {
+    "en": "Why one counter row stalls under a crowd",
+    "id": "Kenapa satu baris penghitung macet saat ramai"
+   },
+   "step": 2
+  },
+  {
+   "text": {
+    "en": "How a like stays exact with one SQL statement",
+    "id": "Bagaimana like tetap pas dengan satu pernyataan SQL"
+   },
+   "step": 4
+  },
+  {
+   "text": {
+    "en": "How many rows share the work, and when more stops helping",
+    "id": "Berapa baris yang berbagi kerja, dan kapan tambahan tak lagi membantu"
+   },
+   "step": 5
+  },
+  {
+   "text": {
+    "en": "Why a unique-viewer count can be approximate",
+    "id": "Kenapa hitungan penonton unik boleh perkiraan"
+   },
+   "step": 6
+  }
+ ],
+ "seri": {
+  "nomor": 6,
+  "dari": 7,
+  "sebelumnya": {
+   "judul": {
+    "en": "Concert seats: one seat, one person",
+    "id": "Kursi konser: satu kursi, satu orang"
+   },
+   "href": "sdl-05-kursi.html"
+  },
+  "berikutnya": {
+   "judul": {
+    "en": "Stopping bots bothers some honest buyers too",
+    "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+   },
+   "href": "sdl-07-bot.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "One photo, a flood of taps",
+    "id": "Satu foto, banjir ketukan"
+   },
+   "chapter": "problem",
+   "isi": {
+    "en": "A photo of a rice cooker goes viral. At the peak 1,500 likes arrive every second, and 40,000 viewers send 800 views a second. Every like must be saved, and the number on screen must match the likes that exist.",
+    "id": "Foto rice cooker jadi viral. Di puncaknya 1.500 like masuk tiap detik, dan 40.000 penonton mengirim 800 view per detik. Setiap like harus tersimpan, dan angka di layar harus sama dengan like yang ada."
+   },
+   "berubah": [
+    {
+     "en": "+ People",
+     "id": "+ Orang"
+    },
+    {
+     "en": "+ Like service",
+     "id": "+ Layanan like"
+    },
+    {
+     "en": "+ Postgres",
+     "id": "+ Postgres"
+    }
+   ],
+   "metrik": {
+    "puncak": {
+     "en": "1,500",
+     "id": "1.500"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.2
+     },
+     "pg": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "1 counter row",
+         "id": "1 baris penghitung"
+        },
+        "tone": "paper",
+        "icon": "database"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lp": {
+      "from": "layanan",
+      "to": "pg",
+      "pts": [
+       "layanan",
+       [
+        "pg",
+        "layanan"
+       ],
+       "pg"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "lp"
+      ],
+      "kind": "write",
+      "rate": 1
+     }
+    ]
+   },
+   "short": {
+    "en": "Flood",
+    "id": "Banjir"
+   }
+  },
+  {
+   "judul": {
+    "en": "One row, one line to wait in",
+    "id": "Satu baris, satu antrean"
+   },
+   "chapter": "problem",
+   "isi": {
+    "en": "With one counter row, every like locks that row until it is written to disk, and the next like waits. Only about 539 taps a second got an answer (372 in the rerun). The p95 wait reached 4,975.6 ms, near the 5 second limit, and 8,615 likes failed.",
+    "id": "Dengan satu baris penghitung, tiap like mengunci baris itu sampai tertulis ke disk, dan like berikutnya menunggu. Hanya sekitar 539 ketukan per detik yang terjawab (372 di pengulangan). Waktu tunggu p95 sampai 4.975,6 ms, mendekati batas 5 detik, dan 8.615 like gagal."
+   },
+   "callout": {
+    "jenis": "warn",
+    "teks": {
+     "en": "On top of that, 40,377 taps were never sent: all 3,000 simulated users were stuck waiting for an answer.",
+     "id": "Selain itu, 40.377 ketukan tidak sempat terkirim: semua 3.000 pengguna simulasi tersangkut menunggu jawaban."
+    }
+   },
+   "berubah": [
+    {
+     "en": "~ Every like queues on one row",
+     "id": "~ Semua like antre di satu baris"
+    },
+    {
+     "en": "+ 8,615 likes failed",
+     "id": "+ 8.615 like gagal"
+    }
+   ],
+   "metrik": {
+    "baris": 1,
+    "dicatat": {
+     "en": "539",
+     "id": "539"
+    },
+    "gagal": {
+     "en": "8,615",
+     "id": "8.615"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 18,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.26
+     },
+     "pg": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "1 row",
+         "id": "1 baris"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "8,615 failed",
+         "id": "8.615 gagal"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.8
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lp": {
+      "from": "layanan",
+      "to": "pg",
+      "pts": [
+       "layanan",
+       [
+        "pg",
+        "layanan"
+       ],
+       "pg"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 2.4
+     },
+     {
+      "route": [
+       "lp"
+      ],
+      "kind": "slow",
+      "rate": 0.5
+     }
+    ]
+   },
+   "short": {
+    "en": "One row",
+    "id": "Satu baris"
+   }
+  },
+  {
+   "judul": {
+    "en": "Many rows, one total",
+    "id": "Banyak baris, satu jumlah"
+   },
+   "chapter": "solution",
+   "isi": {
+    "en": "Split the counter into 16 rows. Each like adds to one row picked at random, so many likes are written at the same time, and the total is the sum of the rows. The same load got about 1,639 answers a second, p95 4.6 ms (19.5 ms in the rerun), and no like failed.",
+    "id": "Pecah penghitung jadi 16 baris. Tiap like menambah satu baris yang dipilih acak, jadi banyak like ditulis bersamaan, dan jumlahnya adalah hasil menjumlah semua baris. Beban yang sama dijawab sekitar 1.639 ketukan per detik, p95 4,6 ms (19,5 ms di pengulangan), dan tidak ada like yang gagal."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "A counter split into rows in Postgres",
+     "id": "Penghitung yang dipecah jadi baris di Postgres"
+    },
+    "bukan": {
+     "en": "Splitting keys in Redis, or one row plus a cache",
+     "id": "Memecah key di Redis, atau satu baris plus cache"
+    },
+    "sebab": {
+     "en": "Redis runs its commands one at a time, so splitting a key gains nothing there. The slow part here is the row lock, and more rows split that lock.",
+     "id": "Redis menjalankan perintah satu per satu, jadi memecah key di sana tidak menambah apa-apa. Yang lambat di sini kunci barisnya, dan baris tambahan membagi kunci itu."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ 16 counter rows",
+     "id": "+ 16 baris penghitung"
+    },
+    {
+     "en": "+ Random row per like",
+     "id": "+ Baris acak untuk tiap like"
+    },
+    {
+     "en": "+ Total = sum of rows",
+     "id": "+ Jumlah = hasil menjumlah baris"
+    }
+   ],
+   "metrik": {
+    "baris": 16,
+    "dicatat": {
+     "en": "1,639",
+     "id": "1.639"
+    },
+    "gagal": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 18,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.88
+     },
+     "pg": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "16 rows",
+         "id": "16 baris"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lp": {
+      "from": "layanan",
+      "to": "pg",
+      "pts": [
+       "layanan",
+       [
+        "pg",
+        "layanan"
+       ],
+       "pg"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 2.4
+     },
+     {
+      "route": [
+       "lp"
+      ],
+      "kind": "write",
+      "rate": 2.4
+     }
+    ]
+   },
+   "short": {
+    "en": "Many rows",
+    "id": "Banyak baris"
+   }
+  },
+  {
+   "judul": {
+    "en": "One statement, always exact",
+    "id": "Satu pernyataan, selalu pas"
+   },
+   "chapter": "technique",
+   "isi": {
+    "en": "The like and its row go up in one SQL statement, so they rise together or not at all. A second tap from the same person hits the unique key and adds nothing: 7,499 repeat taps were turned away in the 16-row run. In all 4 recordings the total equalled the like rows, every second.",
+    "id": "Like dan barisnya naik dalam satu pernyataan SQL, jadi keduanya naik bersama atau tidak sama sekali. Ketukan kedua dari orang yang sama membentur kunci unik dan tidak menambah apa-apa: 7.499 ketukan ulang ditolak di uji 16 baris. Di keempat rekaman, jumlahnya sama dengan baris like, di tiap detik."
+   },
+   "callout": {
+    "jenis": "insight",
+    "teks": {
+     "en": "A like answered as failed may already be saved: 864 of them in the one-row run. The insert gives the same result however often it repeats (idempotent), so tapping again still counts once.",
+     "id": "Like yang dijawab gagal bisa saja sudah tersimpan: 864 like begitu di uji satu baris. Penyimpanannya memberi hasil yang sama berapa kali pun diulang (idempoten), jadi mengetuk lagi tetap terhitung sekali."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Unique key (post, person)",
+     "id": "+ Kunci unik (pos, orang)"
+    },
+    {
+     "en": "~ Like and row in one transaction",
+     "id": "~ Like dan baris dalam satu transaksi"
+    }
+   ],
+   "metrik": {
+    "baris": 16,
+    "gagal": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.88,
+      "tags": [
+       {
+        "text": {
+         "en": "1 statement",
+         "id": "1 pernyataan"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     },
+     "pg": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "sum = like rows",
+         "id": "jumlah = baris like"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "7,499 repeats refused",
+         "id": "7.499 ulang ditolak"
+        },
+        "tone": "paper",
+        "icon": "ban"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lp": {
+      "from": "layanan",
+      "to": "pg",
+      "pts": [
+       "layanan",
+       [
+        "pg",
+        "layanan"
+       ],
+       "pg"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "lp"
+      ],
+      "kind": "ping",
+      "rate": 1.2,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Exact",
+    "id": "Pas"
+   }
+  },
+  {
+   "judul": {
+    "en": "How many rows are enough",
+    "id": "Berapa baris yang cukup"
+   },
+   "chapter": "tradeoff",
+   "isi": {
+    "en": "More rows, more likes a second: 689 with 1 row, 4,664 with 16, 6,123 with 64. After 16 the gain thins out (31% more for four times the rows) while service CPU goes from 88% to 97%. Reading the total costs more too: 64 rows are 64 numbers to add up.",
+    "id": "Makin banyak baris, makin banyak like per detik: 689 dengan 1 baris, 4.664 dengan 16, 6.123 dengan 64. Sesudah 16 tambahannya menipis (31% lebih banyak untuk baris empat kali lipat) sementara CPU layanan naik dari 88% ke 97%. Membaca jumlahnya juga makin mahal: 64 baris berarti 64 angka dijumlah."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "16 rows",
+     "id": "16 baris"
+    },
+    "bukan": {
+     "en": "64 rows or more",
+     "id": "64 baris atau lebih"
+    },
+    "sebab": {
+     "en": "Each doubling past 16 adds less (+23% for 32, then +6% for 64), and every row is one more number to add up whenever someone reads the total.",
+     "id": "Tiap penggandaan sesudah 16 menambah makin sedikit (+23% untuk 32, lalu +6% untuk 64), dan tiap baris adalah satu angka lagi yang harus dijumlah setiap kali jumlahnya dibaca."
+    }
+   },
+   "callout": {
+    "jenis": "tip",
+    "teks": {
+     "en": "That the CPU is now the limit, not the rows, is the lab's own reading of these numbers. It was not measured separately.",
+     "id": "Bahwa prosesorlah yang kini jadi batas, bukan jumlah baris, adalah tafsiran lab sendiri atas angka ini. Tidak diukur terpisah."
+    }
+   },
+   "berubah": [
+    {
+     "en": "~ 1 row: 689 a second",
+     "id": "~ 1 baris: 689 per detik"
+    },
+    {
+     "en": "~ 64 rows: 6,123 a second",
+     "id": "~ 64 baris: 6.123 per detik"
+    }
+   ],
+   "metrik": {
+    "baris": 64,
+    "dicatat": {
+     "en": "6,123",
+     "id": "6.123"
+    },
+    "gagal": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 20,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.97,
+      "heat": 0.6,
+      "tags": [
+       {
+        "text": {
+         "en": "CPU 97%",
+         "id": "CPU 97%"
+        },
+        "tone": "amber",
+        "icon": "gauge"
+       }
+      ]
+     },
+     "pg": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "64 rows, 6,123 a second",
+         "id": "64 baris, 6.123 per detik"
+        },
+        "tone": "paper",
+        "icon": "database"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lp": {
+      "from": "layanan",
+      "to": "pg",
+      "pts": [
+       "layanan",
+       [
+        "pg",
+        "layanan"
+       ],
+       "pg"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 3
+     },
+     {
+      "route": [
+       "lp"
+      ],
+      "kind": "write",
+      "rate": 3
+     }
+    ]
+   },
+   "short": {
+    "en": "Enough",
+    "id": "Cukup"
+   }
+  },
+  {
+   "judul": {
+    "en": "Counting viewers without remembering them",
+    "id": "Menghitung penonton tanpa mengingat mereka"
+   },
+   "chapter": "solution",
+   "isi": {
+    "en": "An exact count of unique viewers needs a list of everyone: 30,314 names took 1,426,313 bytes. HyperLogLog keeps 16,384 small numbers in 14,384 bytes and said 30,410 instead of 30,314, off by 0.32%.",
+    "id": "Hitungan penonton unik yang pasti butuh daftar semua orang: 30.314 nama memakan 1.426.313 byte. HyperLogLog hanya menyimpan 16.384 angka kecil dalam 14.384 byte, dan menjawab 30.410 padahal 30.314, selisih 0,32%."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "HyperLogLog in Redis",
+     "id": "HyperLogLog di Redis"
+    },
+    "bukan": {
+     "en": "An exact set, or COUNT(DISTINCT) in Postgres",
+     "id": "Set yang pasti, atau COUNT(DISTINCT) di Postgres"
+    },
+    "sebab": {
+     "en": "A unique-viewer number may be close. An exact list grows with every viewer, while HyperLogLog stays the same size.",
+     "id": "Angka penonton unik boleh kira-kira. Daftar yang pasti tumbuh bersama tiap penonton, sedangkan HyperLogLog ukurannya tetap."
+    }
+   },
+   "callout": {
+    "jenis": "tip",
+    "teks": {
+     "en": "At the end of the four recordings it was off by at most 0.32%, and by 1.32% in the worst single second. The textbook standard error for 16,384 registers is 0.81%.",
+     "id": "Di akhir keempat rekaman selisihnya paling besar 0,32%, dan 1,32% di detik terburuk. Galat baku buku teks untuk 16.384 register adalah 0,81%."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ HyperLogLog",
+     "id": "+ HyperLogLog"
+    },
+    {
+     "en": "~ 14,384 bytes instead of 1,426,313",
+     "id": "~ 14.384 byte, bukan 1.426.313"
+    }
+   ],
+   "metrik": {
+    "baris": 16,
+    "dicatat": {
+     "en": "1,639",
+     "id": "1.639"
+    },
+    "gagal": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.4
+     },
+     "redis": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "blue",
+      "glyph": "hash",
+      "label": {
+       "en": [
+        "Viewer",
+        "count"
+       ],
+       "id": [
+        "Hitungan",
+        "penonton"
+       ]
+      },
+      "sub": "Redis",
+      "tags": [
+       {
+        "text": {
+         "en": "14,384 bytes",
+         "id": "14.384 byte"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "exact list: 1,426,313 bytes",
+         "id": "daftar pasti: 1.426.313 byte"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lr": {
+      "from": "layanan",
+      "to": "redis",
+      "pts": [
+       "layanan",
+       [
+        "layanan",
+        "redis"
+       ],
+       "redis"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "lr"
+      ],
+      "kind": "msg",
+      "rate": 1.2
+     }
+    ]
+   },
+   "short": {
+    "en": "HyperLogLog",
+    "id": "HyperLogLog"
+   }
+  },
+  {
+   "judul": {
+    "en": "Bots that slip through",
+    "id": "Bot yang lolos"
+   },
+   "chapter": "insight",
+   "isi": {
+    "en": "The view checker sees only a name and how long someone watched. It dropped 18,553 short views and 785 repeats, yet 2,401 of 11,402 bot views still counted: those bots use a new name for every view and watch just long enough.",
+    "id": "Pemeriksa view hanya melihat nama dan lama menonton. Ia membuang 18.553 view pendek dan 785 view ulang, tapi 2.401 dari 11.402 view bot tetap terhitung: bot itu memakai nama baru untuk tiap view dan menonton cukup lama."
+   },
+   "callout": {
+    "jenis": "next",
+    "teks": {
+     "en": "A new name costs a bot nothing. What is harder to fake is the device, the network and how fast someone moves. The next lesson (SDL-07) scores those.",
+     "id": "Nama baru tidak makan biaya bagi bot. Yang lebih susah dipalsukan: perangkat, jaringan, dan seberapa cepat orang bergerak. Pelajaran berikutnya (SDL-07) menilai ketiganya."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ 2,401 bot views counted",
+     "id": "+ 2.401 view bot terhitung"
+    }
+   ],
+   "metrik": {
+    "baris": 16,
+    "dicatat": {
+     "en": "1,639",
+     "id": "1.639"
+    },
+    "gagal": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "orang": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "People",
+       "id": "Orang"
+      }
+     },
+     "bot": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "bot",
+      "label": {
+       "en": [
+        "Bots"
+       ],
+       "id": [
+        "Bot"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "2,401 counted",
+         "id": "2.401 terhitung"
+        },
+        "tone": "red",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "new name each view",
+         "id": "nama baru tiap view"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.5
+     },
+     "layanan": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Like",
+        "service"
+       ],
+       "id": [
+        "Layanan",
+        "like"
+       ]
+      },
+      "cpu": 0.4
+     },
+     "redis": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "blue",
+      "glyph": "hash",
+      "label": {
+       "en": [
+        "Viewer",
+        "count"
+       ],
+       "id": [
+        "Hitungan",
+        "penonton"
+       ]
+      },
+      "sub": "Redis",
+      "tags": [
+       {
+        "text": {
+         "en": "2,401 of 11,402 bot views",
+         "id": "2.401 dari 11.402 view bot"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "ol": {
+      "from": "orang",
+      "to": "layanan",
+      "pts": [
+       "orang",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "bl": {
+      "from": "bot",
+      "to": "layanan",
+      "pts": [
+       "bot",
+       "layanan"
+      ],
+      "heads": "end"
+     },
+     "lr": {
+      "from": "layanan",
+      "to": "redis",
+      "pts": [
+       "layanan",
+       [
+        "layanan",
+        "redis"
+       ],
+       "redis"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "ol"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "bl"
+      ],
+      "kind": "mine",
+      "rate": 1.6
+     },
+     {
+      "route": [
+       "lr"
+      ],
+      "kind": "msg",
+      "rate": 1.2
+     }
+    ]
+   },
+   "short": {
+    "en": "Bots",
+    "id": "Bot"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Try the counter",
+   "id": "Coba penghitungnya"
+  },
+  "pengantar": {
+   "en": "Move the rows and the likes per second. Start with \"Recorded, 1 row\", then switch to 16 rows.",
+   "id": "Geser jumlah baris dan like per detik. Mulai dari \"Uji direkam, 1 baris\", lalu pindah ke 16 baris."
+  },
+  "adegan": {
+   "entitas": {
+    "orang": {
+     "type": "crowd",
+     "x0": -3,
+     "x1": 3,
+     "y0": -15,
+     "y1": -9,
+     "count": 14,
+     "label": {
+      "en": "People",
+      "id": "Orang"
+     }
+    },
+    "layanan": {
+     "type": "block",
+     "x": 0,
+     "y": 1,
+     "color": "orange",
+     "glyph": "server",
+     "label": {
+      "en": [
+       "Like",
+       "service"
+      ],
+      "id": [
+       "Layanan",
+       "like"
+      ]
+     }
+    },
+    "pg": {
+     "type": "db",
+     "x": 10,
+     "y": -1,
+     "label": "Postgres"
+    },
+    "redis": {
+     "type": "block",
+     "x": 10,
+     "y": 12,
+     "color": "blue",
+     "glyph": "hash",
+     "label": {
+      "en": [
+       "Viewer",
+       "count"
+      ],
+      "id": [
+       "Hitungan",
+       "penonton"
+      ]
+     },
+     "sub": "Redis"
+    }
+   },
+   "tautan": {
+    "ol": {
+     "from": "orang",
+     "to": "layanan",
+     "pts": [
+      "orang",
+      "layanan"
+     ],
+     "heads": "end"
+    },
+    "lp": {
+     "from": "layanan",
+     "to": "pg",
+     "pts": [
+      "layanan",
+      [
+       "pg",
+       "layanan"
+      ],
+      "pg"
+     ],
+     "heads": "end"
+    },
+    "lr": {
+     "from": "layanan",
+     "to": "redis",
+     "pts": [
+      "layanan",
+      [
+       "layanan",
+       "redis"
+      ],
+      "redis"
+     ],
+     "heads": "end"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "ol"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "lp"
+     ],
+     "kind": "write",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "lr"
+     ],
+     "kind": "msg",
+     "rate": 0.9
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "tingkat",
+    "label": {
+     "en": "Counter rows",
+     "id": "Baris penghitung"
+    },
+    "min": 0,
+    "max": 6,
+    "langkah": 1,
+    "awal": 0,
+    "satuan": "",
+    "teks": {
+     "0": {
+      "en": "1 row",
+      "id": "1 baris"
+     },
+     "1": {
+      "en": "2 rows",
+      "id": "2 baris"
+     },
+     "2": {
+      "en": "4 rows",
+      "id": "4 baris"
+     },
+     "3": {
+      "en": "8 rows",
+      "id": "8 baris"
+     },
+     "4": {
+      "en": "16 rows",
+      "id": "16 baris"
+     },
+     "5": {
+      "en": "32 rows",
+      "id": "32 baris"
+     },
+     "6": {
+      "en": "64 rows",
+      "id": "64 baris"
+     }
+    },
+    "bantu": {
+     "en": "Each step doubles the rows. Measured at 1, 2, 4, 8, 16, 32 and 64.",
+     "id": "Tiap langkah menggandakan baris. Diukur di 1, 2, 4, 8, 16, 32, dan 64."
+    }
+   },
+   {
+    "id": "laju",
+    "label": {
+     "en": "Likes arriving per second",
+     "id": "Like masuk per detik"
+    },
+    "min": 100,
+    "max": 6000,
+    "langkah": 100,
+    "awal": 1500,
+    "satuan": {
+     "en": "likes/s",
+     "id": "like/dtk"
+    },
+    "bantu": {
+     "en": "Recorded peak: 1,500 a second",
+     "id": "Puncak di rekaman: 1.500 per detik"
+    }
+   },
+   {
+    "id": "penonton",
+    "label": {
+     "en": "Unique viewers",
+     "id": "Penonton unik"
+    },
+    "min": 2,
+    "max": 1000,
+    "langkah": 1,
+    "awal": 30,
+    "satuan": {
+     "en": "thousand",
+     "id": "ribu"
+    },
+    "bantu": {
+     "en": "Recorded: up to 30,415. Above that the lab extends a straight line.",
+     "id": "Direkam: sampai 30.415. Di atasnya lab memperpanjang garis lurus."
+    }
+   }
+  ],
+  "tabel": {
+   "kap": [
+    [
+     0,
+     688.5
+    ],
+    [
+     1,
+     955.75
+    ],
+    [
+     2,
+     1488.75
+    ],
+    [
+     3,
+     3007
+    ],
+    [
+     4,
+     4663.5
+    ],
+    [
+     5,
+     5759.25
+    ],
+    [
+     6,
+     6122.75
+    ]
+   ],
+   "p95": [
+    [
+     0,
+     172.68
+    ],
+    [
+     1,
+     143.18
+    ],
+    [
+     2,
+     102.57
+    ],
+    [
+     3,
+     45.05
+    ],
+    [
+     4,
+     24.23
+    ],
+    [
+     5,
+     15.9
+    ],
+    [
+     6,
+     13.85
+    ]
+   ],
+   "cpu": [
+    [
+     0,
+     25.63
+    ],
+    [
+     1,
+     32.53
+    ],
+    [
+     2,
+     47.88
+    ],
+    [
+     3,
+     67.45
+    ],
+    [
+     4,
+     88.43
+    ],
+    [
+     5,
+     94.17
+    ],
+    [
+     6,
+     96.75
+    ]
+   ]
+  },
+  "hitung": [
+   [
+    "baris",
+    "pow(2, tingkat)"
+   ],
+   [
+    "kap",
+    "tab('kap', tingkat)"
+   ],
+   [
+    "dicatat",
+    "min(laju, kap)"
+   ],
+   [
+    "gagal",
+    "max(0, laju - kap)"
+   ],
+   [
+    "rho",
+    "laju / kap"
+   ],
+   [
+    "p95",
+    "tab('p95', tingkat)"
+   ],
+   [
+    "cpu",
+    "tab('cpu', tingkat)"
+   ],
+   [
+    "cpuLay",
+    "clamp(se(rho > 1, cpu, cpu * rho) / 100, 0, 1)"
+   ],
+   [
+    "orang",
+    "clamp(laju / 250, 2, 20)"
+   ],
+   [
+    "memSet",
+    "penonton * 46.25"
+   ],
+   [
+    "memHll",
+    "14.384"
+   ],
+   [
+    "luar",
+    "penonton > 30.415"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "orang": {
+     "props": {
+      "count": "orang"
+     }
+    },
+    "layanan": {
+     "props": {
+      "cpu": "cpuLay"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{dicatat} likes/s",
+        "id": "{dicatat} like/dtk"
+       },
+       "tone": "paper",
+       "icon": "gauge"
+      }
+     ]
+    },
+    "pg": {
+     "props": {
+      "heat": "rho > 1"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{baris} rows",
+        "id": "{baris} baris"
+       },
+       "tone": "paper",
+       "icon": "database"
+      },
+      {
+       "bila": "rho > 1",
+       "text": {
+        "en": "{gagal} lost a second",
+        "id": "{gagal} hilang per detik"
+       },
+       "tone": "red",
+       "icon": "alert"
+      }
+     ]
+    },
+    "redis": {
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{memHll:1} KB",
+        "id": "{memHll:1} KB"
+       },
+       "tone": "green",
+       "icon": "check"
+      },
+      {
+       "bila": "1",
+       "text": {
+        "en": "exact list {memSet} KB",
+        "id": "daftar pasti {memSet} KB"
+       },
+       "tone": "amber",
+       "icon": "alert"
+      }
+     ]
+    }
+   },
+   "tautan": {
+    "ol": {
+     "label": {
+      "en": "{laju} likes/s",
+      "id": "{laju} like/dtk"
+     }
+    },
+    "lp": {
+     "style": [
+      {
+       "bila": "rho > 1",
+       "nilai": "dashed"
+      }
+     ]
+    }
+   },
+   "aliran": [
+    {
+     "rate": "laju / 1000"
+    },
+    {
+     "rate": "dicatat / 1000",
+     "kind": [
+      {
+       "bila": "rho > 1",
+       "nilai": "slow"
+      }
+     ]
+    },
+    {
+     "rate": "penonton / 400"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "kap",
+    "label": {
+     "en": "Capacity of these rows",
+     "id": "Kapasitas baris ini"
+    },
+    "rumus": "kap",
+    "satuan": {
+     "en": "likes/s",
+     "id": "like/dtk"
+    },
+    "desimal": 0,
+    "bukti": "rekaman"
+   },
+   {
+    "id": "dicatat",
+    "label": {
+     "en": "Likes recorded per second",
+     "id": "Like tercatat per detik"
+    },
+    "rumus": "dicatat",
+    "satuan": {
+     "en": "likes/s",
+     "id": "like/dtk"
+    },
+    "desimal": 0,
+    "bukti": "model"
+   },
+   {
+    "id": "gagal",
+    "label": {
+     "en": "Likes not recorded per second",
+     "id": "Like tidak tercatat per detik"
+    },
+    "rumus": "gagal",
+    "satuan": {
+     "en": "likes/s",
+     "id": "like/dtk"
+    },
+    "desimal": 0,
+    "bukti": "model",
+    "nada": "gagal > 0",
+    "nadaTeks": {
+     "en": "More arrive than the rows can write",
+     "id": "Yang datang lebih banyak dari yang sanggup ditulis"
+    }
+   },
+   {
+    "id": "p95",
+    "label": {
+     "en": "p95 wait at full load",
+     "id": "Waktu tunggu p95 saat beban penuh"
+    },
+    "rumus": "p95",
+    "satuan": "ms",
+    "desimal": 1,
+    "bukti": "rekaman",
+    "nada": "laju < kap",
+    "nadaTeks": {
+     "en": "Below capacity: from the full-load test, not this load",
+     "id": "Di bawah kapasitas: dari uji beban penuh, bukan beban ini"
+    }
+   },
+   {
+    "id": "cpu",
+    "label": {
+     "en": "Service CPU at full load",
+     "id": "CPU layanan saat beban penuh"
+    },
+    "rumus": "cpu",
+    "satuan": "%",
+    "desimal": 0,
+    "bukti": "rekaman",
+    "nada": "cpu >= 90",
+    "nadaTeks": {
+     "en": "Nearly full: more rows add little",
+     "id": "Hampir penuh: baris tambahan menambah sedikit"
+    }
+   },
+   {
+    "id": "memSet",
+    "label": {
+     "en": "Exact viewer list",
+     "id": "Daftar penonton yang pasti"
+    },
+    "rumus": "memSet",
+    "satuan": "KB",
+    "desimal": 0,
+    "bukti": "model",
+    "nada": "luar",
+    "nadaTeks": {
+     "en": "Above the 30,415 viewers recorded: a straight line",
+     "id": "Di atas 30.415 penonton yang direkam: garis lurus"
+    }
+   },
+   {
+    "id": "memHll",
+    "label": {
+     "en": "HyperLogLog",
+     "id": "HyperLogLog"
+    },
+    "rumus": "memHll",
+    "satuan": "KB",
+    "desimal": 1,
+    "bukti": "rekaman"
+   }
+  ],
+  "grafik": {
+   "sumbuX": "tingkat",
+   "judul": {
+    "en": "Likes a second by counter rows (each step doubles the rows)",
+    "id": "Like per detik menurut baris penghitung (tiap langkah menggandakan baris)"
+   },
+   "garis": [
+    {
+     "id": "kap",
+     "label": {
+      "en": "capacity",
+      "id": "kapasitas"
+     },
+     "rumus": "kap"
+    },
+    {
+     "id": "dicatat",
+     "label": {
+      "en": "recorded at this load",
+      "id": "tercatat di beban ini"
+     },
+     "rumus": "dicatat"
+    }
+   ],
+   "batas": [
+    {
+     "y": 1500,
+     "label": {
+      "en": "peak of the full run: 1,500 a second",
+      "id": "puncak uji penuh: 1.500 per detik"
+     }
+    }
+   ]
+  },
+  "pratetap": [
+   {
+    "label": {
+     "en": "Recorded, 1 row",
+     "id": "Uji direkam, 1 baris"
+    },
+    "nilai": {
+     "tingkat": 0,
+     "laju": 1500,
+     "penonton": 30
+    }
+   },
+   {
+    "label": {
+     "en": "Recorded, 16 rows",
+     "id": "Uji direkam, 16 baris"
+    },
+    "nilai": {
+     "tingkat": 4,
+     "laju": 1500,
+     "penonton": 30
+    }
+   },
+   {
+    "label": {
+     "en": "A crowd 16 rows cannot take",
+     "id": "Ramai yang tak tertampung 16 baris"
+    },
+    "nilai": {
+     "tingkat": 4,
+     "laju": 6000,
+     "penonton": 30
+    }
+   },
+   {
+    "label": {
+     "en": "A million viewers",
+     "id": "Sejuta penonton"
+    },
+    "nilai": {
+     "tingkat": 4,
+     "laju": 1500,
+     "penonton": 1000
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Capacity, p95 and CPU come from the laptop curve of 2026-11-23 (hasil/like/kurva.json): 64 k6 users tap like nonstop, 15 s per point, two rounds per row count, and the lab shows the mean of the two. The slider stops only on measured points (1 to 64 rows); in between the lab interpolates straight on the log scale of the rows. The service is capped at 1 vCPU, Postgres, Redis and k6 share the laptop.",
+    "id": "Kapasitas, p95, dan CPU datang dari kurva laptop 2026-11-23 (hasil/like/kurva.json): 64 pengguna k6 menekan like terus tanpa jeda, 15 detik per titik, dua putaran per jumlah baris, dan lab menampilkan rata-rata keduanya. Slider hanya berhenti di titik yang diukur (1 sampai 64 baris); di antaranya lab menginterpolasi lurus pada skala log jumlah baris. Layanan dibatasi 1 vCPU, Postgres, Redis, dan k6 berbagi laptop."
+   },
+   {
+    "en": "Recorded per second is the smaller of the likes arriving and the capacity: below capacity every like is answered, above it only the capacity is. Against the full run (1,500 likes a second at the peak): 1 row, the model says 689, the recording says 539 (372 in the rerun). 16 rows, the model says 1,500, the recording 1,639 (1,597 in the rerun), a little higher because recorded answers include repeat taps. The model is too generous for 1 row, probably because the full run also carried 800 views a second on the same service. That reason is a guess, not a measurement.",
+    "id": "Tercatat per detik adalah yang lebih kecil antara like yang datang dan kapasitas: di bawah kapasitas semua like terjawab, di atasnya hanya sebesar kapasitas. Dibanding uji penuh (1.500 like per detik di puncak): 1 baris, model 689, rekaman 539 (372 di pengulangan). 16 baris, model 1.500, rekaman 1.639 (1.597 di pengulangan), sedikit lebih tinggi karena jawaban di rekaman ikut menghitung ketukan ulang. Model terlalu murah hati untuk 1 baris, mungkin karena uji penuh juga membawa 800 view per detik di layanan yang sama. Alasan itu dugaan, bukan hasil ukur."
+   },
+   {
+    "en": "The model does not tell failed likes from taps that were never sent. In the full run with 1 row, 8,615 likes failed and 40,377 taps were never sent. The wait (p95) comes from the closed full-load test; in the open-load recording with 1 row it reached 4,975.6 ms, the 5 second limit, and with 16 rows it was 4.6 ms (19.5 ms in the rerun).",
+    "id": "Model tidak membedakan like yang gagal dari ketukan yang tidak sempat terkirim. Di uji penuh dengan 1 baris, 8.615 like gagal dan 40.377 ketukan tidak sempat terkirim. Waktu tunggu (p95) datang dari uji beban penuh yang tertutup; di rekaman dengan beban terbuka untuk 1 baris angkanya sampai 4.975,6 ms, mentok di batas 5 detik, dan untuk 16 baris 4,6 ms (19,5 ms di pengulangan)."
+   },
+   {
+    "en": "The exact viewer list takes 46.25 bytes per viewer (mean of the four recordings at the end, 45.42 to 47.08) and the lab extends it in a straight line past the 30,415 viewers recorded. HyperLogLog took 14,384 bytes in all four recordings. Below about 1,662 viewers Redis keeps a smaller form (2,096 and 3,120 bytes recorded), so the slider starts at 2 thousand.",
+    "id": "Daftar penonton yang pasti memakan 46,25 byte per penonton (rata-rata empat rekaman di akhir uji, 45,42 sampai 47,08) dan lab memperpanjangnya lurus melewati 30.415 penonton yang direkam. HyperLogLog memakai 14.384 byte di keempat rekaman. Di bawah sekitar 1.662 penonton Redis menyimpan bentuk yang lebih kecil (2.096 dan 3.120 byte terekam), jadi slider mulai dari 2 ribu."
+   },
+   {
+    "en": "That a like is exact is a design guarantee backed by the recordings, not something the sliders compute: in all four recordings the like total equalled the like rows, every second.",
+    "id": "Bahwa like selalu pas adalah jaminan desain yang didukung rekaman, bukan hasil hitungan slider: di keempat rekaman, jumlah like sama dengan baris like di tiap detik."
+   }
+  ]
+ }
+}

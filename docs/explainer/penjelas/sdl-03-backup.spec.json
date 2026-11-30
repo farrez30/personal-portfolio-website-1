@@ -1,0 +1,2226 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-03 / Backup and restore",
+  "id": "SDL-03 / Backup dan restore"
+ },
+ "tingkat": {
+  "en": "Intermediate",
+  "id": "Menengah"
+ },
+ "menit": 7,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Backup and restore: the disk is gone mid-sale",
+  "id": "Backup dan restore: disk hilang di tengah penjualan"
+ },
+ "ringkasan": {
+  "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+  "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: buyers, a shop, the Postgres books, a backup volume with the WAL archive and a Redis record, with controls for the backup method, the moment around the crash and the Redis refill.",
+  "id": "Adegan isometrik: pembeli, toko, buku Postgres, volume backup dengan arsip WAL, dan catatan Redis, dengan kontrol untuk cara backup, saat di sekitar kecelakaan, dan isi ulang dari Redis."
+ },
+ "metrik": [
+  {
+   "id": "rto",
+   "label": {
+    "en": "Recovery time",
+    "id": "Lama pulih"
+   }
+  },
+  {
+   "id": "hilang1",
+   "label": {
+    "en": "Paid lost after restore",
+    "id": "Lunas hilang sesudah restore"
+   }
+  },
+  {
+   "id": "hilang2",
+   "label": {
+    "en": "Paid lost after refill",
+    "id": "Lunas hilang sesudah isi ulang"
+   }
+  },
+  {
+   "id": "seimbang",
+   "label": {
+    "en": "Ledger balanced",
+    "id": "Buku besar seimbang"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "write",
+   {
+    "en": "write",
+    "id": "tulis"
+   }
+  ],
+  [
+   "push",
+   {
+    "en": "WAL archive",
+    "id": "arsip WAL"
+   }
+  ],
+  [
+   "msg",
+   {
+    "en": "record",
+    "id": "catatan"
+   }
+  ]
+ ],
+ "pelajari": [
+  {
+   "en": "The difference between recovery time (RTO) and data lost (RPO)",
+   "id": "Beda antara lama pulih (RTO) dan data yang hilang (RPO)"
+  },
+  {
+   "en": "Why the default archive setting loses a whole short sale",
+   "id": "Kenapa setelan arsip bawaan kehilangan seluruh penjualan yang singkat"
+  },
+  {
+   "en": "How a second record of the same data closes the gap",
+   "id": "Bagaimana catatan kedua atas data yang sama menutup celahnya"
+  }
+ ],
+ "seri": {
+  "nomor": 3,
+  "dari": 7,
+  "sebelumnya": {
+   "judul": {
+    "en": "Payments: a bill, a notification, a ledger",
+    "id": "Pembayaran: tagihan, notifikasi, buku besar"
+   },
+   "href": "sdl-02-pembayaran.html"
+  },
+  "berikutnya": {
+   "judul": {
+    "en": "Big file upload: pick up where it dropped",
+    "id": "Unggah berkas besar: lanjut dari yang putus"
+   },
+   "href": "sdl-04-berkas.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "The disk disappears",
+    "id": "Disk-nya hilang"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "At second 50 of the sale, Postgres is killed and its data disk is deleted. At that moment the books held 4,019 to 5,248 paid orders, depending on the run. The Postgres books live on that disk.",
+    "id": "Di detik ke-50 penjualan, Postgres dimatikan paksa dan disk datanya dihapus. Saat itu buku memuat 4.019 sampai 5.248 pesanan lunas, tergantung putaran ujinya. Buku Postgres hanya ada di disk itu."
+   },
+   "tahu": {
+    "en": "Two numbers matter: how long until the shop works again (RTO), and how much data is lost (RPO).",
+    "id": "Dua angka yang dilihat: berapa lama sampai toko jalan lagi (RTO), dan berapa data yang hilang (RPO)."
+   },
+   "berubah": [
+    {
+     "en": "+ Disk deleted at second 50",
+     "id": "+ Disk dihapus di detik ke-50"
+    },
+    {
+     "en": "+ 4,019 to 5,248 paid orders at risk",
+     "id": "+ 4.019 sampai 5.248 pesanan lunas terancam"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 12,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "disk deleted",
+         "id": "disk dihapus"
+        },
+        "tone": "red",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "4,019 to 5,248 paid",
+         "id": "4.019 sampai 5.248 lunas"
+        },
+        "tone": "paper",
+        "icon": "check"
+       }
+      ],
+      "dead": 1
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.5
+     }
+    ]
+   },
+   "short": {
+    "en": "Disk lost",
+    "id": "Disk hilang"
+   }
+  },
+  {
+   "judul": {
+    "en": "A copy, plus a diary",
+    "id": "Satu salinan, plus buku harian"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Before the sale, a full backup is taken: 1.6 to 5.2 seconds, 7.8 MB. While the sale runs, Postgres also writes a diary of every change, called the WAL, and the lab copies it to another volume. To recover: restore the backup, then replay the diary on top.",
+    "id": "Sebelum penjualan, diambil backup penuh: 1,6 sampai 5,2 detik, 7,8 MB. Selama penjualan, Postgres juga menulis buku harian tiap perubahan, namanya WAL, dan lab menyalinnya ke volume lain. Cara pulih: pasang backup, lalu putar ulang buku hariannya di atasnya."
+   },
+   "berubah": [
+    {
+     "en": "+ Full backup",
+     "id": "+ Backup penuh"
+    },
+    {
+     "en": "+ WAL archive",
+     "id": "+ Arsip WAL"
+    },
+    {
+     "en": "+ Separate volume",
+     "id": "+ Volume terpisah"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 12,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres"
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "backup 7.8 MB",
+         "id": "backup 7,8 MB"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 1
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "push",
+      "rate": 0.8
+     }
+    ]
+   },
+   "short": {
+    "en": "Copy + diary",
+    "id": "Salinan + harian"
+   }
+  },
+  {
+   "judul": {
+    "en": "The default diary arrives too late",
+    "id": "Buku harian bawaan datang terlambat"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "By default Postgres sends a WAL file away only when it fills 16 MB. A short sale never fills one. In the default run the books held 88 orders after the restore, against 6,275 before the disk was lost: 52.2 seconds of the sale went down with it.",
+    "id": "Secara bawaan Postgres baru mengirim berkas WAL saat penuh 16 MB. Penjualan sesingkat ini tidak mengisinya. Di uji dengan setelan bawaan, buku memuat 88 pesanan sesudah restore, dibanding 6.275 sebelum disk hilang: 52,2 detik penjualan ikut hilang."
+   },
+   "berubah": [
+    {
+     "en": "~ WAL archived only when 16 MB fills",
+     "id": "~ WAL dikirim hanya saat 16 MB penuh"
+    },
+    {
+     "en": "~ 52.2 s of sale lost",
+     "id": "~ 52,2 dtk penjualan hilang"
+    }
+   ],
+   "metrik": {
+    "hilang1": {
+     "en": "5,168",
+     "id": "5.168"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "88 of 6,275 orders back",
+         "id": "88 dari 6.275 pesanan kembali"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ],
+      "heat": 0.8
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "waits for 16 MB",
+         "id": "menunggu 16 MB"
+        },
+        "tone": "amber",
+        "icon": "hourglass"
+       },
+       {
+        "text": {
+         "en": "52.2 s since last archive",
+         "id": "52,2 dtk sejak arsip terakhir"
+        },
+        "tone": "red",
+        "icon": "clock"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "push",
+      "rate": 0.1
+     }
+    ]
+   },
+   "short": {
+    "en": "Default",
+    "id": "Bawaan"
+   }
+  },
+  {
+   "judul": {
+    "en": "Ship the diary every 30 seconds",
+    "id": "Kirim buku harian tiap 30 detik"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "A 30-second archive timeout sends the WAL away every 30 seconds, full or not. With the built-in tools the books came back with 2,881 of 5,665 orders and the newest archive was 21.4 s old. pgBackRest: 2,953 of 6,310, 21.1 s old.",
+    "id": "Batas waktu arsip 30 detik mengirim WAL tiap 30 detik, penuh atau tidak. Dengan alat bawaan, buku kembali 2.881 dari 5.665 pesanan dan arsip terbaru berumur 21,4 dtk. pgBackRest: 2.953 dari 6.310, berumur 21,1 dtk."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "Shorten the archive gap to 30 seconds",
+     "id": "Pendekkan jeda arsip jadi 30 detik"
+    },
+    "bukan": {
+     "en": "Keep the default and buy a better backup tool",
+     "id": "Biarkan bawaan dan beli alat backup yang lebih bagus"
+    },
+    "sebab": {
+     "en": "The newest archive was 21.4 and 21.1 seconds old with two different tools, so the gap seems to decide what is lost, not the tool. That is the lab's reading of one run each, not a proven rule.",
+     "id": "Arsip terbaru berumur 21,4 dan 21,1 detik dengan dua alat yang berbeda, jadi jedanya yang tampak menentukan apa yang hilang, bukan alatnya. Ini tafsir lab atas satu putaran tiap cara, bukan aturan yang terbukti."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Archive timeout 30 s",
+     "id": "+ Batas waktu arsip 30 dtk"
+    },
+    {
+     "en": "~ Newest archive 21.4 s old",
+     "id": "~ Arsip terbaru berumur 21,4 dtk"
+    }
+   ],
+   "metrik": {
+    "hilang1": {
+     "en": "2,439",
+     "id": "2.439"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "2,881 of 5,665 orders back",
+         "id": "2.881 dari 5.665 pesanan kembali"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "WAL every 30 s",
+         "id": "WAL tiap 30 dtk"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "21.4 s old",
+         "id": "berumur 21,4 dtk"
+        },
+        "tone": "amber",
+        "icon": "clock"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "push",
+      "rate": 0.9
+     }
+    ]
+   },
+   "short": {
+    "en": "30 s gap",
+    "id": "Jeda 30 dtk"
+   }
+  },
+  {
+   "judul": {
+    "en": "The shop keeps its own record",
+    "id": "Toko punya catatan sendiri"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Redis keeps a record of every paid and cancelled order, and nobody trims it. At the end of the sale the books still lacked 3,485 to 5,401 paid orders compared with that record. Refilling the books from Redis took 1.7 to 2 seconds, and then nothing was missing.",
+    "id": "Redis menyimpan catatan tiap pesanan yang lunas atau batal, dan tidak ada yang memangkasnya. Di akhir penjualan, buku masih kekurangan 3.485 sampai 5.401 pesanan lunas dibanding catatan itu. Mengisi ulang buku dari Redis memakan 1,7 sampai 2 detik, lalu tidak ada yang kurang."
+   },
+   "tahu": {
+    "en": "Redis is a single copy too. If it is lost together with the disk, this safety net is gone.",
+    "id": "Redis juga satu salinan. Kalau ia hilang bersama disknya, jaring pengaman ini ikut hilang."
+   },
+   "berubah": [
+    {
+     "en": "+ Shop record in Redis",
+     "id": "+ Catatan toko di Redis"
+    },
+    {
+     "en": "+ Refill the books from it",
+     "id": "+ Isi ulang buku darinya"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 6,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "refilled",
+         "id": "terisi ulang"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      }
+     },
+     "redis": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "yellow",
+      "glyph": "zap",
+      "label": {
+       "en": [
+        "Redis"
+       ],
+       "id": [
+        "Redis"
+       ]
+      },
+      "sub": {
+       "en": "shop record",
+       "id": "catatan toko"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "record of every order",
+         "id": "catatan tiap pesanan"
+        },
+        "tone": "paper",
+        "icon": "listChecks"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     },
+     "tr": {
+      "from": "toko",
+      "to": "redis",
+      "pts": [
+       "toko",
+       "redis"
+      ],
+      "heads": "end"
+     },
+     "rb": {
+      "from": "redis",
+      "to": "buku",
+      "pts": [
+       "redis",
+       [
+        "redis",
+        "buku"
+       ],
+       "buku"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "tr"
+      ],
+      "kind": "msg",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "rb"
+      ],
+      "kind": "write",
+      "rate": 1.4
+     }
+    ]
+   },
+   "short": {
+    "en": "Redis",
+    "id": "Redis"
+   }
+  },
+  {
+   "judul": {
+    "en": "Back in 10 to 14 seconds, nothing missing",
+    "id": "Pulih dalam 10 sampai 14 detik, tidak ada yang hilang"
+   },
+   "teknik": {
+    "en": "RESULT",
+    "id": "HASIL"
+   },
+   "isi": {
+    "en": "Recovery took 10 to 14 seconds in the three runs. After the Redis refill the books matched the shop's record exactly: 0 paid and 0 cancelled orders missing, in all three. The ledger balanced and the income was right every time.",
+    "id": "Pulih memakan 10 sampai 14 detik di tiga putaran. Sesudah isi ulang dari Redis, buku sama persis dengan catatan toko: 0 pesanan lunas dan 0 pesanan batal yang kurang, di ketiganya. Buku besar seimbang dan pendapatannya benar setiap kali."
+   },
+   "berubah": [
+    {
+     "en": "+ Recovery 10 to 14 s",
+     "id": "+ Pulih 10 sampai 14 dtk"
+    },
+    {
+     "en": "+ 0 paid, 0 cancelled missing",
+     "id": "+ 0 lunas, 0 batal yang kurang"
+    }
+   ],
+   "metrik": {
+    "rto": {
+     "en": "10 to 14 s",
+     "id": "10 sampai 14 dtk"
+    },
+    "hilang2": {
+     "en": "0",
+     "id": "0"
+    },
+    "seimbang": {
+     "en": "3 of 3",
+     "id": "3 dari 3"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 6,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres",
+      "tags": [
+       {
+        "text": {
+         "en": "0 missing",
+         "id": "0 yang kurang"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "ledger balanced",
+         "id": "buku besar seimbang"
+        },
+        "tone": "green",
+        "icon": "scale"
+       }
+      ]
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      }
+     },
+     "redis": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "yellow",
+      "glyph": "zap",
+      "label": {
+       "en": [
+        "Redis"
+       ],
+       "id": [
+        "Redis"
+       ]
+      },
+      "sub": {
+       "en": "shop record",
+       "id": "catatan toko"
+      }
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     },
+     "tr": {
+      "from": "toko",
+      "to": "redis",
+      "pts": [
+       "toko",
+       "redis"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "tr"
+      ],
+      "kind": "msg",
+      "rate": 0.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Result",
+    "id": "Hasil"
+   }
+  },
+  {
+   "judul": {
+    "en": "What this does not show",
+    "id": "Yang belum ditunjukkan uji ini"
+   },
+   "teknik": {
+    "en": "LIMIT",
+    "id": "BATAS"
+   },
+   "isi": {
+    "en": "One run per method on one laptop, so the spread between runs is unknown. The backup sits on another volume, not in another building. The backups are 7.8 MB; a bigger database would take longer to copy (our reasoning, not measured). The 30-second built-in run failed its speed check (buying p95 of 945 ms); its books still matched.",
+    "id": "Satu putaran per cara di satu laptop, jadi sebaran antarputaran tidak diketahui. Backup ada di volume lain, bukan di gedung lain. Backup-nya 7,8 MB; database yang lebih besar akan lebih lama disalin (penalaran kami, belum diukur). Putaran 30 detik dengan alat bawaan gagal di pemeriksaan kecepatannya (p95 pembelian 945 ms); bukunya tetap cocok."
+   },
+   "berubah": [
+    {
+     "en": "~ One run per method",
+     "id": "~ Satu putaran per cara"
+    },
+    {
+     "en": "~ Same laptop, other volume",
+     "id": "~ Laptop yang sama, volume lain"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "buku": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "database",
+      "label": {
+       "en": [
+        "Books"
+       ],
+       "id": [
+        "Buku"
+       ]
+      },
+      "sub": "Postgres"
+     },
+     "arsip": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "store",
+      "glyph": "box",
+      "label": {
+       "en": [
+        "Backup",
+        "+ WAL"
+       ],
+       "id": [
+        "Backup",
+        "+ WAL"
+       ]
+      },
+      "sub": {
+       "en": "other volume",
+       "id": "volume lain"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "same laptop",
+         "id": "laptop yang sama"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "redis": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "yellow",
+      "glyph": "zap",
+      "label": {
+       "en": [
+        "Redis"
+       ],
+       "id": [
+        "Redis"
+       ]
+      },
+      "sub": {
+       "en": "shop record",
+       "id": "catatan toko"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "one copy",
+         "id": "satu salinan"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "buku",
+        "toko"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     },
+     "ba": {
+      "from": "buku",
+      "to": "arsip",
+      "pts": [
+       "buku",
+       "arsip"
+      ],
+      "heads": "end",
+      "label": "WAL"
+     },
+     "tr": {
+      "from": "toko",
+      "to": "redis",
+      "pts": [
+       "toko",
+       "redis"
+      ],
+      "heads": "end"
+     },
+     "rb": {
+      "from": "redis",
+      "to": "buku",
+      "pts": [
+       "redis",
+       [
+        "redis",
+        "buku"
+       ],
+       "buku"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 0.5
+     },
+     {
+      "route": [
+       "ba"
+      ],
+      "kind": "push",
+      "rate": 0.5
+     }
+    ]
+   },
+   "short": {
+    "en": "Limits",
+    "id": "Batas"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Lose the disk, pick the rescue",
+   "id": "Disk hilang, pilih penyelamatnya"
+  },
+  "pengantar": {
+   "en": "Pick how the backup was made, then step through the moments around the crash.",
+   "id": "Pilih cara backup-nya, lalu telusuri saat-saat di sekitar kecelakaan itu."
+  },
+  "adegan": {
+   "entitas": {
+    "pembeli": {
+     "type": "crowd",
+     "x0": -3,
+     "x1": 3,
+     "y0": -15,
+     "y1": -9,
+     "count": 12,
+     "label": {
+      "en": "Buyers",
+      "id": "Pembeli"
+     }
+    },
+    "toko": {
+     "type": "block",
+     "x": 0,
+     "y": 1,
+     "color": "orange",
+     "glyph": "cart",
+     "label": {
+      "en": [
+       "Shop"
+      ],
+      "id": [
+       "Toko"
+      ]
+     },
+     "sub": "API"
+    },
+    "buku": {
+     "type": "block",
+     "x": 10,
+     "y": -1,
+     "color": "blue",
+     "glyph": "database",
+     "label": {
+      "en": [
+       "Books"
+      ],
+      "id": [
+       "Buku"
+      ]
+     },
+     "sub": "Postgres"
+    },
+    "arsip": {
+     "type": "block",
+     "x": 10,
+     "y": 12,
+     "color": "store",
+     "glyph": "box",
+     "label": {
+      "en": [
+       "Backup",
+       "+ WAL"
+      ],
+      "id": [
+       "Backup",
+       "+ WAL"
+      ]
+     },
+     "sub": {
+      "en": "other volume",
+      "id": "volume lain"
+     }
+    },
+    "redis": {
+     "type": "block",
+     "x": -10,
+     "y": 1,
+     "color": "yellow",
+     "glyph": "zap",
+     "label": {
+      "en": [
+       "Redis"
+      ],
+      "id": [
+       "Redis"
+      ]
+     },
+     "sub": {
+      "en": "shop record",
+      "id": "catatan toko"
+     }
+    }
+   },
+   "tautan": {
+    "pt": {
+     "from": "pembeli",
+     "to": "toko",
+     "pts": [
+      "pembeli",
+      "toko"
+     ],
+     "heads": "end"
+    },
+    "tb": {
+     "from": "toko",
+     "to": "buku",
+     "pts": [
+      "toko",
+      [
+       "buku",
+       "toko"
+      ],
+      "buku"
+     ],
+     "heads": "end"
+    },
+    "ba": {
+     "from": "buku",
+     "to": "arsip",
+     "pts": [
+      "buku",
+      "arsip"
+     ],
+     "heads": "end",
+     "label": "WAL"
+    },
+    "tr": {
+     "from": "toko",
+     "to": "redis",
+     "pts": [
+      "toko",
+      "redis"
+     ],
+     "heads": "end"
+    },
+    "rb": {
+     "from": "redis",
+     "to": "buku",
+     "pts": [
+      "redis",
+      [
+       "redis",
+       "buku"
+      ],
+      "buku"
+     ],
+     "heads": "end",
+     "style": "dashed"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "pt"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "tb"
+     ],
+     "kind": "write",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "ba"
+     ],
+     "kind": "push",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "tr"
+     ],
+     "kind": "msg",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "rb"
+     ],
+     "kind": "write",
+     "rate": 0.9
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "cara",
+    "label": {
+     "en": "Backup method",
+     "id": "Cara backup"
+    },
+    "min": 1,
+    "max": 3,
+    "langkah": 1,
+    "awal": 1,
+    "satuan": "",
+    "teks": {
+     "1": {
+      "en": "Postgres defaults",
+      "id": "Setelan bawaan Postgres"
+     },
+     "2": {
+      "en": "Archive every 30 seconds",
+      "id": "Arsip tiap 30 detik"
+     },
+     "3": {
+      "en": "pgBackRest, every 30 seconds",
+      "id": "pgBackRest, tiap 30 detik"
+     }
+    },
+    "bantu": {
+     "en": "One recorded run per method",
+     "id": "Satu putaran rekaman per cara"
+    }
+   },
+   {
+    "id": "titik",
+    "label": {
+     "en": "Moment",
+     "id": "Saat"
+    },
+    "min": 1,
+    "max": 3,
+    "langkah": 1,
+    "awal": 2,
+    "satuan": "",
+    "teks": {
+     "1": {
+      "en": "Just before the disk was lost",
+      "id": "Sesaat sebelum disk hilang"
+     },
+     "2": {
+      "en": "Just after the restore",
+      "id": "Sesudah restore"
+     },
+     "3": {
+      "en": "End of the sale",
+      "id": "Akhir penjualan"
+     }
+    }
+   },
+   {
+    "id": "isi",
+    "label": {
+     "en": "Refill the books from Redis",
+     "id": "Isi ulang buku dari Redis"
+    },
+    "min": 0,
+    "max": 1,
+    "langkah": 1,
+    "awal": 0,
+    "satuan": "",
+    "teks": {
+     "0": {
+      "en": "no",
+      "id": "tidak"
+     },
+     "1": {
+      "en": "yes",
+      "id": "ya"
+     }
+    },
+    "bantu": {
+     "en": "Changes the numbers only at the end of the sale",
+     "id": "Mengubah angka hanya di akhir penjualan"
+    }
+   }
+  ],
+  "tabel": {
+   "rto": [
+    [
+     1,
+     10.2
+    ],
+    [
+     2,
+     13.8
+    ],
+    [
+     3,
+     10.9
+    ]
+   ],
+   "gap": [
+    [
+     1,
+     52.2
+    ],
+    [
+     2,
+     21.4
+    ],
+    [
+     3,
+     21.1
+    ]
+   ]
+  },
+  "grid": {
+   "sumbu": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "nilai": {
+    "pesanan": [
+     6275,
+     6275,
+     88,
+     88,
+     693,
+     6995,
+     5665,
+     5665,
+     2881,
+     2881,
+     3702,
+     7294,
+     6310,
+     6310,
+     2953,
+     2953,
+     3553,
+     7038
+    ],
+    "dibayar": [
+     5187,
+     5187,
+     19,
+     19,
+     583,
+     5984,
+     4019,
+     4019,
+     1580,
+     1580,
+     2348,
+     5957,
+     5248,
+     5248,
+     1928,
+     1928,
+     2497,
+     5982
+    ],
+    "bm": [
+     5187,
+     5187,
+     5187,
+     5187,
+     5984,
+     5984,
+     4019,
+     4019,
+     4019,
+     4019,
+     5957,
+     5957,
+     5248,
+     5248,
+     5248,
+     5248,
+     5982,
+     5982
+    ]
+   }
+  },
+  "hitung": [
+   [
+    "pesanan",
+    "grid('pesanan', cara, titik, isi)"
+   ],
+   [
+    "dibayar",
+    "grid('dibayar', cara, titik, isi)"
+   ],
+   [
+    "bm",
+    "grid('bm', cara, titik, isi)"
+   ],
+   [
+    "hilang",
+    "bm - dibayar"
+   ],
+   [
+    "rto",
+    "tab('rto', cara)"
+   ],
+   [
+    "gap",
+    "tab('gap', cara)"
+   ],
+   [
+    "refill",
+    "titik == 3 && isi == 1"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "buku": {
+     "props": {
+      "heat": "hilang > 0"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{dibayar} paid in the books",
+        "id": "{dibayar} lunas di buku"
+       },
+       "tone": "paper",
+       "icon": "check"
+      },
+      {
+       "bila": "hilang > 0",
+       "text": {
+        "en": "{hilang} missing",
+        "id": "{hilang} kurang"
+       },
+       "tone": "red",
+       "icon": "alert"
+      },
+      {
+       "bila": "hilang == 0",
+       "text": {
+        "en": "nothing missing",
+        "id": "tidak ada yang kurang"
+       },
+       "tone": "green",
+       "icon": "check"
+      }
+     ]
+    },
+    "arsip": {
+     "props": {},
+     "tags": [
+      {
+       "bila": "cara == 1",
+       "text": {
+        "en": "WAL waits for 16 MB",
+        "id": "WAL menunggu 16 MB"
+       },
+       "tone": "amber",
+       "icon": "hourglass"
+      },
+      {
+       "bila": "cara == 2",
+       "text": {
+        "en": "WAL every 30 s",
+        "id": "WAL tiap 30 dtk"
+       },
+       "tone": "green",
+       "icon": "check"
+      },
+      {
+       "bila": "cara == 3",
+       "text": {
+        "en": "pgBackRest, every 30 s",
+        "id": "pgBackRest, tiap 30 dtk"
+       },
+       "tone": "green",
+       "icon": "check"
+      },
+      {
+       "bila": "1",
+       "text": {
+        "en": "{gap:1} s since last archive",
+        "id": "{gap:1} dtk sejak arsip terakhir"
+       },
+       "tone": "paper",
+       "icon": "clock"
+      }
+     ]
+    },
+    "redis": {
+     "props": {},
+     "tags": [
+      {
+       "bila": "refill",
+       "text": {
+        "en": "refills the books",
+        "id": "mengisi ulang buku"
+       },
+       "tone": "green",
+       "icon": "refresh"
+      },
+      {
+       "bila": "!refill",
+       "text": {
+        "en": "keeps its own record",
+        "id": "menyimpan catatannya sendiri"
+       },
+       "tone": "paper",
+       "icon": "listChecks"
+      }
+     ]
+    }
+   },
+   "tautan": {
+    "rb": {
+     "style": [
+      {
+       "bila": "!refill",
+       "nilai": "off"
+      }
+     ]
+    }
+   },
+   "aliran": [
+    {
+     "rate": "se(titik == 2, 0.3, 1)"
+    },
+    {
+     "rate": "se(titik == 2, 0.3, 0.8)"
+    },
+    {
+     "rate": "se(cara == 1, 0.1, 0.9)"
+    },
+    {
+     "rate": "0.8"
+    },
+    {
+     "rate": "se(refill, 1.6, 0.01)"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "rto",
+    "label": {
+     "en": "Time to recover",
+     "id": "Lama pulih"
+    },
+    "rumus": "rto",
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "desimal": 1,
+    "bukti": "rekaman"
+   },
+   {
+    "id": "gap",
+    "label": {
+     "en": "Age of the newest archive when the disk was lost",
+     "id": "Umur arsip terbaru saat disk hilang"
+    },
+    "rumus": "gap",
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "desimal": 1,
+    "bukti": "rekaman"
+   },
+   {
+    "id": "pesanan",
+    "label": {
+     "en": "Orders in the books",
+     "id": "Pesanan di buku"
+    },
+    "rumus": "pesanan",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "dibayar",
+    "label": {
+     "en": "Paid orders in the books",
+     "id": "Pesanan lunas di buku"
+    },
+    "rumus": "dibayar",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "bm",
+    "label": {
+     "en": "Paid orders it should hold",
+     "id": "Pesanan lunas yang seharusnya ada"
+    },
+    "rumus": "bm",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "hilang",
+    "label": {
+     "en": "Paid orders missing",
+     "id": "Pesanan lunas yang kurang"
+    },
+    "rumus": "hilang",
+    "satuan": "",
+    "bukti": "rekaman",
+    "nada": "hilang > 0",
+    "nadaTeks": {
+     "en": "Paid orders are missing from the books",
+     "id": "Ada pesanan lunas yang tidak ada di buku"
+    }
+   }
+  ],
+  "pratetap": [
+   {
+    "label": {
+     "en": "Defaults, just after the restore",
+     "id": "Bawaan, sesudah restore"
+    },
+    "nilai": {
+     "cara": 1,
+     "titik": 2,
+     "isi": 0
+    }
+   },
+   {
+    "label": {
+     "en": "30 s archive, just after the restore",
+     "id": "Arsip 30 dtk, sesudah restore"
+    },
+    "nilai": {
+     "cara": 2,
+     "titik": 2,
+     "isi": 0
+    }
+   },
+   {
+    "label": {
+     "en": "Defaults, end, no refill",
+     "id": "Bawaan, akhir, tanpa isi ulang"
+    },
+    "nilai": {
+     "cara": 1,
+     "titik": 3,
+     "isi": 0
+    }
+   },
+   {
+    "label": {
+     "en": "Defaults, end, refilled",
+     "id": "Bawaan, akhir, diisi ulang"
+    },
+    "nilai": {
+     "cara": 1,
+     "titik": 3,
+     "isi": 1
+    }
+   },
+   {
+    "label": {
+     "en": "pgBackRest, end, refilled",
+     "id": "pgBackRest, akhir, diisi ulang"
+    },
+    "nilai": {
+     "cara": 3,
+     "titik": 3,
+     "isi": 1
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Every number here is measured: it comes from hasil/backup/{bawaan-0, bawaan-30, pgbackrest-30}/hasil.json, one run per method. The lab only picks a run and a moment; the only arithmetic is \"should hold\" minus \"in the books\". Nothing is modelled or interpolated.",
+    "id": "Semua angka di sini hasil ukur: berasal dari hasil/backup/{bawaan-0, bawaan-30, pgbackrest-30}/hasil.json, satu putaran per cara. Lab hanya memilih putaran dan saat; satu-satunya hitungan adalah \"seharusnya ada\" dikurangi \"di buku\". Tidak ada yang dimodelkan atau diinterpolasi."
+   },
+   {
+    "en": "\"Missing\" uses two different yardsticks. Just after the restore it is measured against the books at the moment the disk was lost. At the end of the sale it is measured against the shop's Redis record, which also holds payments made while Postgres was down. Do not compare the numbers across those two moments.",
+    "id": "\"Kurang\" memakai dua ukuran yang berbeda. Sesudah restore, ia diukur terhadap buku saat disk hilang. Di akhir penjualan, ia diukur terhadap catatan Redis toko, yang juga memuat pembayaran selama Postgres mati. Angka di dua saat itu tidak boleh dibandingkan."
+   },
+   {
+    "en": "The 30-second built-in run and the pgBackRest run lost 2,784 and 3,357 orders, with newest archives 21.4 and 21.1 s old. The order counts differ because the sale ran at a different pace in each run (5,665 and 6,310 orders before the disk was lost). \"The gap decides, not the tool\" is the lab's own reading of single runs, not a measured rule.",
+    "id": "Putaran 30 detik dengan alat bawaan dan putaran pgBackRest kehilangan 2.784 dan 3.357 pesanan, dengan arsip terbaru berumur 21,4 dan 21,1 dtk. Jumlah pesanannya beda karena laju penjualan tiap putaran berbeda (5.665 dan 6.310 pesanan sebelum disk hilang). \"Jedanya yang menentukan, bukan alatnya\" adalah tafsir lab sendiri atas putaran tunggal, bukan aturan yang terukur."
+   },
+   {
+    "en": "Why the default run lost so much (a short sale never fills a 16 MB WAL segment) is the lab's own explanation. What the recording shows is consistent with it: the newest archive when the disk was lost was the backup's own label file, so no WAL had been archived since the backup.",
+    "id": "Kenapa putaran bawaan kehilangan begitu banyak (penjualan singkat tidak pernah mengisi satu segmen WAL 16 MB) adalah penjelasan lab sendiri. Rekaman sejalan dengannya: arsip terbaru saat disk hilang adalah berkas label backup itu sendiri, jadi belum ada WAL yang diarsipkan sejak backup."
+   },
+   {
+    "en": "The 30-second built-in run failed its speed check (code 99: buying p95 of 945 ms); the other two passed. Its books still matched the shop's record, but the sale in that run was slower, so its order counts are not like for like.",
+    "id": "Putaran 30 detik dengan alat bawaan gagal di pemeriksaan kecepatan (kode 99: p95 pembelian 945 ms); dua lainnya lolos. Bukunya tetap cocok dengan catatan toko, tetapi penjualan di putaran itu lebih lambat, jadi jumlah pesanannya tidak sebanding."
+   },
+   {
+    "en": "The disk loss is simulated on one laptop: the backup and the WAL archive sit on a separate volume of the same machine. It shows a lost disk, not a lost building. Redis is also one copy, so the refill depends on it surviving.",
+    "id": "Hilangnya disk disimulasikan di satu laptop: backup dan arsip WAL ada di volume lain pada mesin yang sama. Ini menunjukkan disk yang hilang, bukan gedung yang hilang. Redis juga satu salinan, jadi isi ulang bergantung pada ia selamat."
+   },
+   {
+    "en": "Recovery time (10 to 14 s) is for backups of 7.8 MB. A bigger database would take longer; that is our reasoning, not a measurement.",
+    "id": "Lama pulih (10 sampai 14 dtk) berlaku untuk backup 7,8 MB. Database yang lebih besar akan lebih lama; itu penalaran kami, bukan hasil ukur."
+   }
+  ]
+ }
+}

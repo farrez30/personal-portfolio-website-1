@@ -1,0 +1,1702 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-04 / Large files",
+  "id": "SDL-04 / Berkas besar"
+ },
+ "tingkat": {
+  "en": "Beginner",
+  "id": "Pemula"
+ },
+ "menit": 6,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Big file upload: pick up where it dropped",
+  "id": "Unggah berkas besar: lanjut dari yang putus"
+ },
+ "ringkasan": {
+  "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+  "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: a browser, the shop server, storage and its part list, with sliders for file size, part size, where the line drops and the storage server.",
+  "id": "Adegan isometrik: browser, server toko, penyimpanan, dan daftar bagiannya, dengan slider untuk ukuran berkas, ukuran bagian, titik putus, dan server penyimpanan."
+ },
+ "metrik": [
+  {
+   "id": "berkas",
+   "label": {
+    "en": "Test file (MB)",
+    "id": "Berkas uji (MB)"
+   }
+  },
+  {
+   "id": "kali",
+   "label": {
+    "en": "Server CPU, times more",
+    "id": "CPU server, kali lipat"
+   }
+  },
+  {
+   "id": "bagian",
+   "label": {
+    "en": "Parts in the test file",
+    "id": "Bagian di berkas uji"
+   }
+  },
+  {
+   "id": "ulang",
+   "label": {
+    "en": "Sent twice (MB)",
+    "id": "Terkirim dua kali (MB)"
+   }
+  },
+  {
+   "id": "lulus",
+   "label": {
+    "en": "Tests passed",
+    "id": "Uji lulus"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "req",
+   {
+    "en": "file data",
+    "id": "data berkas"
+   }
+  ],
+  [
+   "ping",
+   {
+    "en": "list and receipts",
+    "id": "daftar dan tanda terima"
+   }
+  ]
+ ],
+ "pelajari": [
+  {
+   "en": "Why a dropped upload should not start from zero",
+   "id": "Kenapa unggahan yang putus tidak boleh mulai dari nol"
+  },
+  {
+   "en": "What a part, a receipt and a part list each do",
+   "id": "Apa kerja bagian, tanda terima, dan daftar bagian"
+  },
+  {
+   "en": "Why the file should not travel through your own server",
+   "id": "Kenapa berkas tidak boleh lewat server sendiri"
+  }
+ ],
+ "seri": {
+  "nomor": 4,
+  "dari": 7,
+  "sebelumnya": {
+   "judul": {
+    "en": "Backup and restore: the disk is gone mid-sale",
+    "id": "Backup dan restore: disk hilang di tengah penjualan"
+   },
+   "href": "sdl-03-backup.html"
+  },
+  "berikutnya": {
+   "judul": {
+    "en": "Concert seats: one seat, one person",
+    "id": "Kursi konser: satu kursi, satu orang"
+   },
+   "href": "sdl-05-kursi.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "One piece, all or nothing",
+    "id": "Satu potong, semua atau tidak sama sekali"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "A product video is a big file. If it goes out as one request and the connection drops, everything sent so far is lost and the browser starts again from zero. With the 64 MB test file cut at 36 MB, that is 36 MB sent for nothing.",
+    "id": "Video produk itu berkas besar. Kalau dikirim dalam satu permintaan lalu koneksi putus, semua yang sudah terkirim hilang dan browser mulai lagi dari nol. Pada berkas uji 64 MB yang putus di 36 MB, berarti 36 MB terkirim percuma."
+   },
+   "tahu": {
+    "en": "The one-piece case is arithmetic on the recorded cut point plus how one upload request normally behaves. The lab only ran the multipart version.",
+    "id": "Kasus satu potong ini hitungan dari titik putus yang direkam, ditambah perilaku biasa satu permintaan unggah. Lab hanya menjalankan versi multipart."
+   },
+   "berubah": [
+    {
+     "en": "+ Browser",
+     "id": "+ Browser"
+    },
+    {
+     "en": "+ Storage",
+     "id": "+ Penyimpanan"
+    },
+    {
+     "en": "~ One request for the whole file",
+     "id": "~ Satu permintaan untuk seluruh berkas"
+    }
+   ],
+   "metrik": {
+    "berkas": {
+     "en": "64",
+     "id": "64"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "cut at 36 MB",
+         "id": "putus di 36 MB"
+        },
+        "tone": "red",
+        "icon": "unplug"
+       }
+      ]
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "kept: 0 MB",
+         "id": "tersimpan: 0 MB"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end",
+      "style": "cut",
+      "label": {
+       "en": "whole file",
+       "id": "seluruh berkas"
+      }
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "heavy",
+      "rate": 0.5
+     }
+    ]
+   },
+   "short": {
+    "en": "One piece",
+    "id": "Satu potong"
+   }
+  },
+  {
+   "judul": {
+    "en": "Through the shop's server",
+    "id": "Lewat server toko"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "The file could also travel through the shop's own server on its way to storage. Then that server carries every byte. In the lab it used 746 to 791 ms of CPU for the pass-through, against 75 to 91 ms for a direct upload: 8.4 to 9.9 times more.",
+    "id": "Berkas bisa juga lewat server toko sendiri sebelum sampai ke penyimpanan. Maka server itu ikut memikul setiap byte. Di lab ia memakai 746 sampai 791 ms CPU untuk jalur lewat server, dibanding 75 sampai 91 ms untuk unggahan langsung: 8,4 sampai 9,9 kali lebih banyak."
+   },
+   "tahu": {
+    "en": "Memory stays small either way (7.9 to 11.8 MB), because the server passes the bytes on without holding them. The cost is CPU and network.",
+    "id": "Memori tetap kecil di kedua jalur (7,9 sampai 11,8 MB), karena server meneruskan byte tanpa menampungnya. Yang mahal CPU dan jaringannya."
+   },
+   "berubah": [
+    {
+     "en": "+ Shop server",
+     "id": "+ Server toko"
+    },
+    {
+     "en": "~ Server CPU: 8.4 to 9.9 times more",
+     "id": "~ CPU server: 8,4 sampai 9,9 kali lebih banyak"
+    }
+   ],
+   "metrik": {
+    "kali": {
+     "en": "8.4 to 9.9",
+     "id": "8,4 sampai 9,9"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Shop",
+        "server"
+       ],
+       "id": [
+        "Server",
+        "toko"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "791 ms CPU",
+         "id": "791 ms CPU"
+        },
+        "tone": "red",
+        "icon": "alert"
+       }
+      ],
+      "cpu": 0.95,
+      "heat": 0.8
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      }
+     }
+    },
+    "tautan": {
+     "bt": {
+      "from": "browser",
+      "to": "toko",
+      "pts": [
+       "browser",
+       "toko"
+      ],
+      "heads": "end",
+      "label": {
+       "en": "file",
+       "id": "berkas"
+      }
+     },
+     "ts": {
+      "from": "toko",
+      "to": "simpan",
+      "pts": [
+       "toko",
+       [
+        "simpan",
+        "toko"
+       ],
+       "simpan"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bt"
+      ],
+      "kind": "heavy",
+      "rate": 0.9
+     },
+     {
+      "route": [
+       "ts"
+      ],
+      "kind": "heavy",
+      "rate": 0.9
+     }
+    ]
+   },
+   "short": {
+    "en": "Through server",
+    "id": "Lewat server"
+   }
+  },
+  {
+   "judul": {
+    "en": "Parts, each with its own address",
+    "id": "Bagian, tiap bagian beralamat sendiri"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Cut the file into 8 MB parts. The shop's server only signs a short-lived address for each part, and the browser sends the parts straight to storage, 4 at a time. This is a multipart upload. The 64 MB test file becomes 8 parts, the 256 MB speed-test file 32.",
+    "id": "Potong berkas jadi bagian (part) 8 MB. Server toko hanya menandatangani alamat berumur pendek untuk tiap bagian, dan browser mengirim bagiannya langsung ke penyimpanan, 4 sekaligus. Ini disebut multipart upload. Berkas uji 64 MB jadi 8 bagian, berkas uji kecepatan 256 MB jadi 32."
+   },
+   "tahu": {
+    "en": "The three servers speak S3, the storage language Amazon made and many others copy. That is why the same tests ran on all three.",
+    "id": "Ketiga server bicara S3, bahasa penyimpanan buatan Amazon yang banyak ditiru. Karena itu uji yang sama bisa dijalankan di ketiganya."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "The browser sends parts straight to storage",
+     "id": "Browser mengirim bagian langsung ke penyimpanan"
+    },
+    "bukan": {
+     "en": "The file goes through the shop's server",
+     "id": "Berkas lewat server toko"
+    },
+    "sebab": {
+     "en": "In the lab the shop's server used 75 to 91 ms of CPU for a direct upload and 746 to 791 ms for a pass-through.",
+     "id": "Di lab server toko memakai 75 sampai 91 ms CPU untuk unggahan langsung dan 746 sampai 791 ms untuk jalur lewat server."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Parts",
+     "id": "+ Bagian"
+    },
+    {
+     "en": "+ Signed address per part",
+     "id": "+ Alamat bertanda per bagian"
+    },
+    {
+     "en": "- File through the shop server",
+     "id": "- Berkas lewat server toko"
+    }
+   ],
+   "metrik": {
+    "bagian": {
+     "en": "8",
+     "id": "8"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Shop",
+        "server"
+       ],
+       "id": [
+        "Server",
+        "toko"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "signs addresses",
+         "id": "menandatangani alamat"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ],
+      "cpu": 0.1
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "8 parts of 8 MB",
+         "id": "8 bagian @ 8 MB"
+        },
+        "tone": "paper",
+        "icon": "package"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bt": {
+      "from": "browser",
+      "to": "toko",
+      "pts": [
+       "browser",
+       "toko"
+      ],
+      "heads": "end",
+      "style": "dashed",
+      "label": {
+       "en": "address",
+       "id": "alamat"
+      }
+     },
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end",
+      "label": {
+       "en": "parts",
+       "id": "bagian"
+      }
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bt"
+      ],
+      "kind": "ping",
+      "rate": 0.6,
+      "bounce": true
+     },
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "req",
+      "rate": 1.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Parts",
+    "id": "Bagian"
+   }
+  },
+  {
+   "judul": {
+    "en": "A list of what arrived",
+    "id": "Daftar yang sudah sampai"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Storage keeps a list of the parts it has received. Every part comes back with a receipt, an ETag, and storage lets the browser read it (the CORS test checked this). To resume, the browser asks for the list instead of guessing.",
+    "id": "Penyimpanan mencatat bagian yang sudah diterima. Tiap bagian pulang membawa tanda terima bernama ETag, dan penyimpanan membolehkan browser membacanya (uji CORS memeriksa ini). Untuk lanjut, browser meminta daftarnya, bukan menebak."
+   },
+   "berubah": [
+    {
+     "en": "+ Part list",
+     "id": "+ Daftar bagian"
+    },
+    {
+     "en": "+ Receipt per part",
+     "id": "+ Tanda terima per bagian"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      }
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "8 parts stored",
+         "id": "8 bagian tersimpan"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     },
+     "daftar": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "blue",
+      "glyph": "listChecks",
+      "label": {
+       "en": [
+        "Part",
+        "list"
+       ],
+       "id": [
+        "Daftar",
+        "bagian"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "8 receipts",
+         "id": "8 tanda terima"
+        },
+        "tone": "paper",
+        "icon": "hash"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end"
+     },
+     "sd": {
+      "from": "simpan",
+      "to": "daftar",
+      "pts": [
+       "simpan",
+       "daftar"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "req",
+      "rate": 1.2
+     },
+     {
+      "route": [
+       "sd"
+      ],
+      "kind": "ping",
+      "rate": 0.7,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Part list",
+    "id": "Daftar bagian"
+   }
+  },
+  {
+   "judul": {
+    "en": "Resume from what is left",
+    "id": "Lanjut dari yang tersisa"
+   },
+   "teknik": {
+    "en": "RESULT",
+    "id": "HASIL"
+   },
+   "isi": {
+    "en": "The line drops at 36 MB, inside part 5. The browser asks for the list: parts 1 to 4 are stored. It sends parts 5 to 8 again and nothing else. 4 MB went out twice, 6.3% of the file, and the finished file matches the original (SHA-256).",
+    "id": "Koneksi putus di 36 MB, di tengah bagian 5. Browser meminta daftar: bagian 1 sampai 4 sudah tersimpan. Hanya bagian 5 sampai 8 yang dikirim lagi. 4 MB terkirim dua kali, 6,3% dari berkas, dan berkas jadinya cocok dengan aslinya (SHA-256)."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "Ask storage which parts it has",
+     "id": "Tanya penyimpanan bagian mana yang ada"
+    },
+    "bukan": {
+     "en": "Trust the browser's own memory of what it sent",
+     "id": "Percaya ingatan browser sendiri soal yang sudah dikirim"
+    },
+    "sebab": {
+     "en": "After a reload the browser remembers nothing, but storage still holds the list. The lab's design notes call for resuming from that list.",
+     "id": "Sesudah halaman dimuat ulang browser tidak ingat apa-apa, sedangkan penyimpanan masih memegang daftarnya. Catatan rancangan lab memilih lanjut dari daftar itu."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ 4 stored parts kept",
+     "id": "+ 4 bagian tersimpan dipakai"
+    },
+    {
+     "en": "+ Only 4 parts sent again",
+     "id": "+ Hanya 4 bagian dikirim lagi"
+    },
+    {
+     "en": "~ Sent twice: 4 MB",
+     "id": "~ Terkirim dua kali: 4 MB"
+    }
+   ],
+   "metrik": {
+    "ulang": {
+     "en": "4",
+     "id": "4"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "send parts 5 to 8",
+         "id": "kirim bagian 5 sampai 8"
+        },
+        "tone": "paper",
+        "icon": "refresh"
+       }
+      ]
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "4 parts kept",
+         "id": "4 bagian tersimpan"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "4 MB sent twice",
+         "id": "4 MB terkirim dua kali"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "daftar": {
+      "type": "block",
+      "x": 10,
+      "y": 12,
+      "color": "blue",
+      "glyph": "listChecks",
+      "label": {
+       "en": [
+        "Part",
+        "list"
+       ],
+       "id": [
+        "Daftar",
+        "bagian"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "asked: 4 of 8",
+         "id": "ditanya: 4 dari 8"
+        },
+        "tone": "paper",
+        "icon": "listChecks"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end"
+     },
+     "sd": {
+      "from": "simpan",
+      "to": "daftar",
+      "pts": [
+       "simpan",
+       "daftar"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "sd"
+      ],
+      "kind": "ping",
+      "rate": 0.8,
+      "bounce": true
+     },
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "req",
+      "rate": 0.7
+     }
+    ]
+   },
+   "short": {
+    "en": "Resume",
+    "id": "Lanjut"
+   }
+  },
+  {
+   "judul": {
+    "en": "Addresses that cannot be bent",
+    "id": "Alamat yang tidak bisa dibengkokkan"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Each address is tied to one part of one file and expires fast. In the test, changing the signature, the part number or the file name was refused with 403 on all three servers. After a cancel, asking for the list and sending a new part both got 404.",
+    "id": "Tiap alamat terikat ke satu bagian dari satu berkas dan cepat kedaluwarsa. Di uji, mengubah tanda tangan, nomor bagian, atau nama berkas ditolak dengan 403 di ketiga server. Sesudah dibatalkan, meminta daftar dan mengirim bagian baru sama-sama dijawab 404."
+   },
+   "tahu": {
+    "en": "The test addresses lived 2 s and were tried after 4 s. SeaweedFS and RustFS answered 403, like AWS; Garage answered 400.",
+    "id": "Alamat uji berumur 2 dtk dan dicoba sesudah 4 dtk. SeaweedFS dan RustFS menjawab 403, sama seperti AWS; Garage menjawab 400."
+   },
+   "berubah": [
+    {
+     "en": "+ Signature check",
+     "id": "+ Cek tanda tangan"
+    },
+    {
+     "en": "+ Expiry",
+     "id": "+ Masa berlaku"
+    },
+    {
+     "en": "+ Tampering: 403",
+     "id": "+ Dibengkokkan: 403"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "404: after cancel",
+         "id": "404: sesudah batal"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       }
+      ]
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "server",
+      "label": {
+       "en": [
+        "Shop",
+        "server"
+       ],
+       "id": [
+        "Server",
+        "toko"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "address lives 2 s",
+         "id": "alamat hidup 2 dtk"
+        },
+        "tone": "green",
+        "icon": "clock"
+       }
+      ],
+      "cpu": 0.1
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "403: tampered",
+         "id": "403: dibengkokkan"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bt": {
+      "from": "browser",
+      "to": "toko",
+      "pts": [
+       "browser",
+       "toko"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     },
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bt"
+      ],
+      "kind": "ping",
+      "rate": 0.5,
+      "bounce": true
+     },
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "kill",
+      "rate": 1.2
+     }
+    ]
+   },
+   "short": {
+    "en": "Signed address",
+    "id": "Alamat bertanda"
+   }
+  },
+  {
+   "judul": {
+    "en": "Three stores, same result",
+    "id": "Tiga penyimpanan, hasil sama"
+   },
+   "teknik": {
+    "en": "RESULT",
+    "id": "HASIL"
+   },
+   "isi": {
+    "en": "SeaweedFS, Garage and RustFS passed 7 of 7 tests, and the resume numbers were identical. Upload speed was 176.8, 176.6 and 190.1 MB/s, one run each on one laptop. A gap of 8% (upload) or 21% (download) cannot be told apart from noise.",
+    "id": "SeaweedFS, Garage, dan RustFS lulus 7 dari 7 uji, dan angka lanjut-dari-sisanya sama persis. Kecepatan unggah 176,8, 176,6, dan 190,1 MB/dtk, satu putaran per server di satu laptop. Selisih 8% (unggah) atau 21% (unduh) belum bisa dibedakan dari gangguan."
+   },
+   "tahu": {
+    "en": "Garage differs in two small ways: it let a request from another site through (CORS answered *), where the others refused it with 403, and it answered 400 on an expired address.",
+    "id": "Garage beda di dua hal kecil: ia meloloskan permintaan dari situs lain (CORS menjawab *), padahal yang lain menolaknya dengan 403, dan ia menjawab 400 untuk alamat kedaluwarsa."
+   },
+   "berubah": [
+    {
+     "en": "+ 7 of 7 tests passed",
+     "id": "+ 7 dari 7 uji lulus"
+    },
+    {
+     "en": "+ 0 corrupted files",
+     "id": "+ 0 berkas rusak"
+    }
+   ],
+   "metrik": {
+    "lulus": {
+     "en": "7 of 7",
+     "id": "7 dari 7"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "browser": {
+      "type": "device",
+      "x": 0,
+      "y": -12,
+      "label": {
+       "en": "Browser",
+       "id": "Browser"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "7 of 7 tests passed",
+         "id": "7 dari 7 uji lulus"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     },
+     "simpan": {
+      "type": "db",
+      "x": 10,
+      "y": -1,
+      "label": {
+       "en": "Storage",
+       "id": "Penyimpanan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "SeaweedFS 176.8 MB/s",
+         "id": "SeaweedFS 176,8 MB/dtk"
+        },
+        "tone": "paper",
+        "icon": "gauge"
+       },
+       {
+        "text": {
+         "en": "Garage 176.6 MB/s",
+         "id": "Garage 176,6 MB/dtk"
+        },
+        "tone": "paper",
+        "icon": "gauge"
+       },
+       {
+        "text": {
+         "en": "RustFS 190.1 MB/s",
+         "id": "RustFS 190,1 MB/dtk"
+        },
+        "tone": "paper",
+        "icon": "gauge"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "bs": {
+      "from": "browser",
+      "to": "simpan",
+      "pts": [
+       "browser",
+       [
+        "simpan",
+        "browser"
+       ],
+       "simpan"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "bs"
+      ],
+      "kind": "req",
+      "rate": 1
+     }
+    ]
+   },
+   "short": {
+    "en": "Result",
+    "id": "Hasil"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Cut the line anywhere",
+   "id": "Putus di titik mana pun"
+  },
+  "pengantar": {
+   "en": "Slide the cut point and see how little goes out twice when the file is in parts. Start with \"Recorded run\", then try a bigger part size.",
+   "id": "Geser titik putus dan lihat betapa sedikit yang terkirim dua kali bila berkas dipotong. Mulai dari \"Uji yang direkam\", lalu coba bagian yang lebih besar."
+  },
+  "adegan": {
+   "entitas": {
+    "browser": {
+     "type": "device",
+     "x": 0,
+     "y": -12,
+     "label": {
+      "en": "Browser",
+      "id": "Browser"
+     }
+    },
+    "simpan": {
+     "type": "db",
+     "x": 10,
+     "y": -1,
+     "label": {
+      "en": "Storage",
+      "id": "Penyimpanan"
+     },
+     "tags": []
+    },
+    "daftar": {
+     "type": "block",
+     "x": 10,
+     "y": 12,
+     "color": "blue",
+     "glyph": "listChecks",
+     "label": {
+      "en": [
+       "Part",
+       "list"
+      ],
+      "id": [
+       "Daftar",
+       "bagian"
+      ]
+     },
+     "tags": []
+    }
+   },
+   "tautan": {
+    "bs": {
+     "from": "browser",
+     "to": "simpan",
+     "pts": [
+      "browser",
+      [
+       "simpan",
+       "browser"
+      ],
+      "simpan"
+     ],
+     "heads": "end",
+     "style": "dashed"
+    },
+    "sd": {
+     "from": "simpan",
+     "to": "daftar",
+     "pts": [
+      "simpan",
+      "daftar"
+     ],
+     "heads": "both"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "bs"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "sd"
+     ],
+     "kind": "ping",
+     "rate": 0.7,
+     "bounce": true
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "ukuran",
+    "label": {
+     "en": "File size",
+     "id": "Ukuran berkas"
+    },
+    "min": 16,
+    "max": 512,
+    "langkah": 16,
+    "awal": 64,
+    "satuan": "MB",
+    "bantu": {
+     "en": "Recorded: 64 MB for the cut test, 256 MB for speed. Beyond 256 MB the times are marked.",
+     "id": "Direkam: 64 MB untuk uji putus, 256 MB untuk kecepatan. Di atas 256 MB waktunya ditandai."
+    }
+   },
+   {
+    "id": "bagian",
+    "label": {
+     "en": "Part size",
+     "id": "Ukuran bagian"
+    },
+    "min": 8,
+    "max": 64,
+    "langkah": 8,
+    "awal": 8,
+    "satuan": "MB",
+    "bantu": {
+     "en": "Only 8 MB was recorded; other sizes follow the same arithmetic.",
+     "id": "Hanya 8 MB yang direkam; ukuran lain mengikuti hitungan yang sama."
+    }
+   },
+   {
+    "id": "putus",
+    "label": {
+     "en": "Where the line drops",
+     "id": "Di mana koneksi putus"
+    },
+    "min": 5,
+    "max": 95,
+    "langkah": 0.25,
+    "awal": 56.25,
+    "satuan": "%",
+    "bantu": {
+     "en": "Recorded run: 4 stored parts plus 4 MB of the next one, 56.25% of the file. Derived from the files, not stored in them.",
+     "id": "Uji yang direkam: 4 bagian tersimpan ditambah 4 MB dari bagian berikutnya, 56,25% dari berkas. Diturunkan dari berkas, tidak tertulis di dalamnya."
+    }
+   },
+   {
+    "id": "server",
+    "label": {
+     "en": "Storage server",
+     "id": "Server penyimpanan"
+    },
+    "min": 1,
+    "max": 3,
+    "langkah": 1,
+    "awal": 1,
+    "satuan": "",
+    "teks": {
+     "1": {
+      "en": "SeaweedFS",
+      "id": "SeaweedFS"
+     },
+     "2": {
+      "en": "Garage",
+      "id": "Garage"
+     },
+     "3": {
+      "en": "RustFS",
+      "id": "RustFS"
+     }
+    },
+    "bantu": {
+     "en": "All three gave the same resume numbers. They differ in speed only.",
+     "id": "Ketiganya memberi angka lanjut yang sama. Bedanya hanya di kecepatan."
+    }
+   }
+  ],
+  "tabel": {
+   "laju": [
+    [
+     1,
+     176.8
+    ],
+    [
+     2,
+     176.6
+    ],
+    [
+     3,
+     190.1
+    ]
+   ]
+  },
+  "hitung": [
+   [
+    "pos",
+    "ukuran * putus / 100"
+   ],
+   [
+    "nBag",
+    "ceil(ukuran / bagian - 0.000001)"
+   ],
+   [
+    "tersimpan",
+    "min(floor(pos / bagian + 0.000001), nBag - 1)"
+   ],
+   [
+    "sisaBag",
+    "nBag - tersimpan"
+   ],
+   [
+    "ulangMB",
+    "pos - tersimpan * bagian"
+   ],
+   [
+    "ulangSatu",
+    "pos"
+   ],
+   [
+    "kirimSisa",
+    "ukuran - tersimpan * bagian"
+   ],
+   [
+    "laju",
+    "tab('laju', server)"
+   ],
+   [
+    "dtLanjut",
+    "kirimSisa / laju"
+   ],
+   [
+    "dtSatu",
+    "ukuran / laju"
+   ],
+   [
+    "ukur",
+    "ukuran <= 256"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "browser": {
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "cut at {pos:1} MB",
+        "id": "putus di {pos:1} MB"
+       },
+       "tone": "red",
+       "icon": "unplug"
+      }
+     ]
+    },
+    "simpan": {
+     "props": {
+      "cpu": "tersimpan / nBag"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{tersimpan} of {nBag} parts kept",
+        "id": "{tersimpan} dari {nBag} bagian tersimpan"
+       },
+       "tone": "green",
+       "icon": "check"
+      }
+     ]
+    },
+    "daftar": {
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "send {sisaBag} parts again",
+        "id": "kirim {sisaBag} bagian lagi"
+       },
+       "tone": "paper",
+       "icon": "refresh"
+      },
+      {
+       "bila": "ulangMB > 0",
+       "text": {
+        "en": "{ulangMB:1} MB sent twice",
+        "id": "{ulangMB:1} MB terkirim dua kali"
+       },
+       "tone": "amber",
+       "icon": "alert"
+      }
+     ]
+    }
+   },
+   "tautan": {
+    "bs": {
+     "label": {
+      "en": "{kirimSisa} MB to send",
+      "id": "{kirimSisa} MB lagi dikirim"
+     }
+    }
+   },
+   "aliran": [
+    {
+     "rate": "clamp(kirimSisa / 40, 0.3, 3)"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "tersimpan",
+    "label": {
+     "en": "Parts stored at the cut",
+     "id": "Bagian tersimpan saat putus"
+    },
+    "rumus": "tersimpan",
+    "satuan": {
+     "en": "parts",
+     "id": "bagian"
+    },
+    "desimal": 0,
+    "bukti": "model"
+   },
+   {
+    "id": "sisa",
+    "label": {
+     "en": "Parts still to send",
+     "id": "Bagian yang masih harus dikirim"
+    },
+    "rumus": "sisaBag",
+    "satuan": {
+     "en": "parts",
+     "id": "bagian"
+    },
+    "desimal": 0,
+    "bukti": "model"
+   },
+   {
+    "id": "ulang",
+    "label": {
+     "en": "Sent twice, in parts",
+     "id": "Terkirim dua kali, dipotong"
+    },
+    "rumus": "ulangMB",
+    "satuan": "MB",
+    "desimal": 2,
+    "bukti": "model"
+   },
+   {
+    "id": "ulangSatu",
+    "label": {
+     "en": "Sent twice, in one piece",
+     "id": "Terkirim dua kali, satu potong"
+    },
+    "rumus": "ulangSatu",
+    "satuan": "MB",
+    "desimal": 2,
+    "bukti": "model"
+   },
+   {
+    "id": "dtLanjut",
+    "label": {
+     "en": "Time to finish after resuming",
+     "id": "Waktu selesai setelah lanjut"
+    },
+    "rumus": "dtLanjut",
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "desimal": 2,
+    "bukti": "model",
+    "nada": "!ukur",
+    "nadaTeks": {
+     "en": "Longer than the 256 MB the speed was measured on",
+     "id": "Lebih besar dari 256 MB tempat kecepatan diukur"
+    }
+   },
+   {
+    "id": "dtSatu",
+    "label": {
+     "en": "Time to finish, one piece again",
+     "id": "Waktu selesai, satu potong dari nol"
+    },
+    "rumus": "dtSatu",
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "desimal": 2,
+    "bukti": "model",
+    "nada": "!ukur",
+    "nadaTeks": {
+     "en": "Longer than the 256 MB the speed was measured on",
+     "id": "Lebih besar dari 256 MB tempat kecepatan diukur"
+    }
+   },
+   {
+    "id": "laju",
+    "label": {
+     "en": "Upload speed of this server",
+     "id": "Kecepatan unggah server ini"
+    },
+    "rumus": "laju",
+    "satuan": {
+     "en": "MB/s",
+     "id": "MB/dtk"
+    },
+    "desimal": 1,
+    "bukti": "rekaman"
+   }
+  ],
+  "grafik": {
+   "sumbuX": "putus",
+   "judul": {
+    "en": "Sent twice (MB) by where the line drops",
+    "id": "Terkirim dua kali (MB) menurut titik putus"
+   },
+   "garis": [
+    {
+     "id": "ulangMB",
+     "label": {
+      "en": "In parts",
+      "id": "Dipotong"
+     },
+     "rumus": "ulangMB"
+    },
+    {
+     "id": "ulangSatu",
+     "label": {
+      "en": "In one piece",
+      "id": "Satu potong"
+     },
+     "rumus": "ulangSatu"
+    },
+    {
+     "id": "bagian",
+     "label": {
+      "en": "Part size (the cap)",
+      "id": "Ukuran bagian (batasnya)"
+     },
+     "rumus": "bagian"
+    }
+   ]
+  },
+  "pratetap": [
+   {
+    "label": {
+     "en": "Recorded run",
+     "id": "Uji yang direkam"
+    },
+    "nilai": {
+     "ukuran": 64,
+     "bagian": 8,
+     "putus": 56.25,
+     "server": 1
+    }
+   },
+   {
+    "label": {
+     "en": "Cut just after a part",
+     "id": "Putus sesudah satu bagian selesai"
+    },
+    "nilai": {
+     "ukuran": 64,
+     "bagian": 8,
+     "putus": 50.25,
+     "server": 1
+    }
+   },
+   {
+    "label": {
+     "en": "Cut just before a part ends",
+     "id": "Putus sebelum satu bagian selesai"
+    },
+    "nilai": {
+     "ukuran": 64,
+     "bagian": 8,
+     "putus": 62,
+     "server": 1
+    }
+   },
+   {
+    "label": {
+     "en": "Big parts, late cut",
+     "id": "Bagian besar, putus di akhir"
+    },
+    "nilai": {
+     "ukuran": 64,
+     "bagian": 32,
+     "putus": 85,
+     "server": 1
+    }
+   },
+   {
+    "label": {
+     "en": "The speed-test file",
+     "id": "Berkas uji kecepatan"
+    },
+    "nilai": {
+     "ukuran": 256,
+     "bagian": 8,
+     "putus": 90,
+     "server": 3
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Numbers come from three result files of 20 Nov 2026 (hasil/berkas/seaweedfs.json, garage.json, rustfs.json), one run per server on one laptop. The cut test used a 64 MB file in 8 parts, the speed test a 256 MB file. \"MB\" here is 1,048,576 bytes, as in the files.",
+    "id": "Angka datang dari tiga berkas hasil 20 Nov 2026 (hasil/berkas/seaweedfs.json, garage.json, rustfs.json), satu putaran per server di satu laptop. Uji putus memakai berkas 64 MB dalam 8 bagian, uji kecepatan berkas 256 MB. \"MB\" di sini 1.048.576 byte, seperti di berkas."
+   },
+   {
+    "en": "The cut point is not stored in the files. It is derived: 4 stored parts of 8 MB plus the 4 MB that got through of the next part = 36 MB, 56.25% of the file. The model reproduces the recording at that point: 4 MB sent twice (recorded 4 MB), 6.25% extra (the files say 6.3%, rounded), 68 MB sent in total (recorded 68). That match is built in, not an independent check.",
+    "id": "Titik putus tidak tertulis di berkas. Ia diturunkan: 4 bagian tersimpan @ 8 MB ditambah 4 MB dari bagian berikutnya yang sempat lewat = 36 MB, 56,25% dari berkas. Model mereproduksi rekaman di titik itu: 4 MB terkirim dua kali (rekaman 4 MB), kelebihan 6,25% (berkas menulis 6,3%, dibulatkan), total terkirim 68 MB (rekaman 68). Kecocokan itu bawaan hitungan, bukan pemeriksaan terpisah."
+   },
+   {
+    "en": "The lab counts one line of bytes: whatever part was in flight at the cut is the one sent again, so in parts at most one part is lost. The recording used 4 parts at a time, and the files do not say how many were in flight when the line was cut. With several in flight, more than one part could be lost. That is the lab author's reasoning, not a measurement.",
+    "id": "Lab menghitung satu aliran byte: bagian yang sedang jalan saat putus itulah yang dikirim ulang, jadi dalam bagian paling banyak satu bagian hilang. Rekaman memakai 4 bagian sekaligus, dan berkas tidak menyebut berapa yang sedang jalan saat koneksi diputus. Kalau beberapa sedang jalan, yang hilang bisa lebih dari satu bagian. Ini penalaran penulis lab, bukan hasil ukur."
+   },
+   {
+    "en": "Time is bytes divided by the upload speed measured on the 256 MB file: 176.8, 176.6 and 190.1 MB/s for SeaweedFS, Garage and RustFS. On that file the model gives 1,448, 1,450 and 1,347 ms against 1,448, 1,450 and 1,347 ms recorded (the speeds are rounded, so within 1 ms). It is a laptop talking to itself, with no network speed or delay. The speed on other sizes was not measured, so times above 256 MB are marked.",
+    "id": "Waktu adalah byte dibagi kecepatan unggah yang diukur pada berkas 256 MB: 176,8, 176,6, dan 190,1 MB/dtk untuk SeaweedFS, Garage, dan RustFS. Di berkas itu model memberi 1.448, 1.450, dan 1.347 ms, rekaman 1.448, 1.450, dan 1.347 ms (kecepatan dibulatkan, jadi selisih di bawah 1 ms). Ini laptop yang bicara dengan dirinya sendiri, tanpa kecepatan atau jeda jaringan. Kecepatan di ukuran lain tidak diukur, jadi waktu di atas 256 MB ditandai."
+   },
+   {
+    "en": "Sent twice \"in one piece\" is arithmetic, not a run: the lab recorded only the multipart upload. It assumes a single request loses everything sent before the cut.",
+    "id": "Terkirim dua kali \"satu potong\" adalah hitungan, bukan uji: lab hanya merekam unggahan multipart. Anggapannya, satu permintaan kehilangan semua yang terkirim sebelum putus."
+   },
+   {
+    "en": "The resume numbers were identical on all three servers, so the server control changes speed only. The other differences (Garage and CORS, Garage and expired addresses) are not in the sliders.",
+    "id": "Angka lanjut-dari-sisa sama di ketiga server, jadi kontrol server hanya mengubah kecepatan. Beda lain (Garage soal CORS dan alamat kedaluwarsa) tidak ada di slider."
+   },
+   {
+    "en": "Part sizes other than 8 MB and file sizes other than 64 and 256 MB were not run. The lab extends them with the same arithmetic, without a new measurement.",
+    "id": "Ukuran bagian selain 8 MB dan ukuran berkas selain 64 dan 256 MB tidak dijalankan. Lab memperluasnya dengan hitungan yang sama, tanpa ukuran baru."
+   }
+  ]
+ }
+}

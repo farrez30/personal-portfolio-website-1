@@ -86,7 +86,93 @@
  ],
  "seri": {
   "nomor": 1,
-  "dari": 7
+  "dari": 7,
+  "berikutnya": {
+   "judul": {
+    "en": "Payments: a bill, a notification, a ledger",
+    "id": "Pembayaran: tagihan, notifikasi, buku besar"
+   },
+   "href": "sdl-02-pembayaran.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
  },
  "langkah": [
   {

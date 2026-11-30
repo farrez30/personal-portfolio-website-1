@@ -84,6 +84,16 @@ export const eksperimen = [
         },
         meta: { id: "Rekaman 20 Nov 2026", en: "Recorded 20 Nov 2026" },
       },
+      {
+        kunci: "penjelas-pembayaran",
+        berkas: "sdl-02-pembayaran",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu putar sendiri detik rekaman, cara ledger, dan beban. Angkanya hasil ukur; hanya beban yang model.",
+          en: "Seven steps, then scrub the recorded seconds, the ledger method and the load. The numbers are measured; only the load is a model.",
+        },
+        meta: { id: "Rekaman 20 Nov 2026, plus model", en: "Recorded 20 Nov 2026, plus a model" },
+      },
     ],
   },
   {
@@ -104,6 +114,16 @@ export const eksperimen = [
         ket: {
           id: "Pulih dalam 10 sampai 14 detik. Sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang.",
           en: "Back in 10 to 14 seconds. Once the Redis record is replayed, no order is lost.",
+        },
+        meta: { id: "Uji 20 Nov 2026, satu putaran per cara", en: "Tested 20 Nov 2026, one run per method" },
+      },
+      {
+        kunci: "penjelas-backup",
+        berkas: "sdl-03-backup",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu pilih cara backup, saat disk hilang, dan isi ulang dari Redis. Semua angka hasil ukur.",
+          en: "Seven steps, then pick the backup method, the moment the disk is lost and the Redis refill. Every number is measured.",
         },
         meta: { id: "Uji 20 Nov 2026, satu putaran per cara", en: "Tested 20 Nov 2026, one run per method" },
       },
@@ -129,6 +149,16 @@ export const eksperimen = [
           en: "Three S3 storage servers tested. Cut off midway, resumed from what was left, and only 4 MB sent twice.",
         },
         meta: { id: "Uji 20 Nov 2026", en: "Tested 20 Nov 2026" },
+      },
+      {
+        kunci: "penjelas-berkas",
+        berkas: "sdl-04-berkas",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu ubah ukuran berkas, ukuran bagian, titik putus, dan server. Yang terkirim ulang dihitung, kecepatannya hasil ukur.",
+          en: "Seven steps, then change file size, part size, cut-off point and server. Resent bytes are computed, speeds are measured.",
+        },
+        meta: { id: "Uji 20 Nov 2026, plus model", en: "Tested 20 Nov 2026, plus a model" },
       },
     ],
   },
@@ -189,6 +219,16 @@ export const eksperimen = [
         },
         meta: { id: "Rekaman 23 Nov 2026, plus simulator dan demo HyperLogLog", en: "Recorded 23 Nov 2026, plus a simulator and a HyperLogLog demo" },
       },
+      {
+        kunci: "penjelas-like",
+        berkas: "sdl-06-like",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu geser jumlah baris penghitung dan beban. Kapasitas dari kurva laptop, sisanya model.",
+          en: "Seven steps, then move the counter rows and the load. Capacity from the laptop curve, the rest a model.",
+        },
+        meta: { id: "Rekaman 23 Nov 2026, plus model", en: "Recorded 23 Nov 2026, plus a model" },
+      },
     ],
   },
   // Eksperimen 7 di zona yang sama: bot yang memakai identitas baru tiap kali lolos dari aturan
@@ -214,6 +254,16 @@ export const eksperimen = [
           en: "Without a defense, bots take 433 of 600 rice cookers. With it, 68, and 237 honest buyers get bothered: a puzzle or the shadow queue.",
         },
         meta: { id: "Rekaman 24 Nov 2026, plus geser ambang dan demo soal", en: "Recorded 24 Nov 2026, plus a threshold slider and a puzzle demo" },
+      },
+      {
+        kunci: "penjelas-bot",
+        berkas: "sdl-07-bot",
+        judul: { id: "Penjelas interaktif dan lab", en: "Interactive explainer and lab" },
+        ket: {
+          id: "Tujuh langkah, lalu geser ambang soal dan antrean bayangan. Titik yang direkam cocok, sisanya dihitung ulang.",
+          en: "Seven steps, then move the puzzle and shadow-queue thresholds. The recorded point matches, the rest is recomputed.",
+        },
+        meta: { id: "Rekaman 24 Nov 2026, plus model", en: "Recorded 24 Nov 2026, plus a model" },
       },
     ],
   },

@@ -85,7 +85,7 @@ test("penjelas interaktif: alamat statis dengan bahasa, tidak ikut rewrite zona,
   const { existsSync } = await import("node:fs");
   const { PENJELAS } = await import("../content/lab.js");
   const ber = eksperimen.flatMap((e) => e.halaman.filter((h) => h.berkas).map((h) => [e, h]));
-  assert.deepEqual(ber.map(([, h]) => h.berkas), ["sdl-01-flash-sale", "sdl-05-kursi"]);
+  assert.deepEqual(ber.map(([, h]) => h.berkas).sort(), ["sdl-01-flash-sale", "sdl-02-pembayaran", "sdl-03-backup", "sdl-04-berkas", "sdl-05-kursi", "sdl-06-like", "sdl-07-bot"]);
   const { rewrites } = aturanZona();
   for (const [e, h] of ber) {
     assert.equal(alamatHalaman(e, h, "en"), `${PENJELAS}/${h.berkas}.html`);

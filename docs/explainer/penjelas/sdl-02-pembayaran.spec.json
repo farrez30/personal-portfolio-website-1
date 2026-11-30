@@ -1,0 +1,4757 @@
+{
+ "situs": "System Design Lab",
+ "kicker": {
+  "en": "SDL-02 / Payments and ledger",
+  "id": "SDL-02 / Pembayaran dan buku besar"
+ },
+ "tingkat": {
+  "en": "Intermediate",
+  "id": "Menengah"
+ },
+ "menit": 7,
+ "bahasa": "dwi",
+ "jeda": 5200,
+ "judul": {
+  "en": "Payments: a bill, a notification, a ledger",
+  "id": "Pembayaran: tagihan, notifikasi, buku besar"
+ },
+ "ringkasan": {
+  "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+  "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+ },
+ "deskripsi": {
+  "en": "Isometric scene: buyers, a shop, a fake payment provider and a ledger, with sliders for the second of the recording, the ledger method, the run and the load.",
+  "id": "Adegan isometrik: pembeli, toko, penyedia pembayaran tiruan, dan buku besar, dengan slider untuk detik rekaman, cara buku besar, putaran ukur, dan beban."
+ },
+ "metrik": [
+  {
+   "id": "tagihan",
+   "label": {
+    "en": "Bills created",
+    "id": "Tagihan dibuat"
+   }
+  },
+  {
+   "id": "palsu",
+   "label": {
+    "en": "Forged turned away",
+    "id": "Palsu ditolak"
+   }
+  },
+  {
+   "id": "lunas",
+   "label": {
+    "en": "Paid",
+    "id": "Lunas"
+   }
+  },
+  {
+   "id": "ganda",
+   "label": {
+    "en": "Orders counted twice",
+    "id": "Pesanan tercatat dua kali"
+   }
+  }
+ ],
+ "legenda": [
+  [
+   "req",
+   {
+    "en": "request",
+    "id": "permintaan"
+   }
+  ],
+  [
+   "msg",
+   {
+    "en": "notification",
+    "id": "notifikasi"
+   }
+  ],
+  [
+   "write",
+   {
+    "en": "ledger write",
+    "id": "tulis ke buku"
+   }
+  ]
+ ],
+ "pelajari": [
+  {
+   "en": "Why a notification is checked, not trusted",
+   "id": "Kenapa notifikasi diperiksa, bukan dipercaya"
+  },
+  {
+   "en": "What idempotent means and why a payment needs it",
+   "id": "Apa arti idempoten dan kenapa pembayaran butuh itu"
+  },
+  {
+   "en": "How to read a benchmark that varies from run to run",
+   "id": "Cara membaca ukuran yang berbeda tiap putaran"
+  }
+ ],
+ "seri": {
+  "nomor": 2,
+  "dari": 7,
+  "sebelumnya": {
+   "judul": {
+    "en": "Flash sale: a tiny shop, a huge crowd",
+    "id": "Flash sale: toko kecil, kerumunan besar"
+   },
+   "href": "sdl-01-flash-sale.html"
+  },
+  "berikutnya": {
+   "judul": {
+    "en": "Backup and restore: the disk is gone mid-sale",
+    "id": "Backup dan restore: disk hilang di tengah penjualan"
+   },
+   "href": "sdl-03-backup.html"
+  },
+  "daftar": [
+   {
+    "judul": {
+     "en": "Flash sale: a tiny shop, a huge crowd",
+     "id": "Flash sale: toko kecil, kerumunan besar"
+    },
+    "ringkasan": {
+     "en": "6,000 items, 113,996 buyers, one laptop. How the stock never sells twice, and where the shop starts to bend.",
+     "id": "6.000 barang, 113.996 pembeli, satu laptop. Bagaimana stok tidak pernah terjual dua kali, dan di mana toko mulai melengkung."
+    },
+    "href": "sdl-01-flash-sale.html"
+   },
+   {
+    "judul": {
+     "en": "Payments: a bill, a notification, a ledger",
+     "id": "Pembayaran: tagihan, notifikasi, buku besar"
+    },
+    "ringkasan": {
+     "en": "7,113 bills, 5,998 paid, 1,288 forged notifications turned away, and nothing counted twice. A shop that believes only what it can check.",
+     "id": "7.113 tagihan, 5.998 lunas, 1.288 notifikasi palsu ditolak, dan tidak ada yang tercatat dua kali. Toko yang hanya percaya pada yang bisa ia periksa."
+    },
+    "href": "sdl-02-pembayaran.html"
+   },
+   {
+    "judul": {
+     "en": "Backup and restore: the disk is gone mid-sale",
+     "id": "Backup dan restore: disk hilang di tengah penjualan"
+    },
+    "ringkasan": {
+     "en": "Postgres loses its disk mid-sale. Back in 10 to 14 seconds, and once the Redis record is replayed, no order is missing.",
+     "id": "Postgres kehilangan disknya di tengah penjualan. Pulih dalam 10 sampai 14 detik, dan sesudah catatan Redis diputar ulang, tidak ada pesanan yang hilang."
+    },
+    "href": "sdl-03-backup.html"
+   },
+   {
+    "judul": {
+     "en": "Big file upload: pick up where it dropped",
+     "id": "Unggah berkas besar: lanjut dari yang putus"
+    },
+    "ringkasan": {
+     "en": "A big file, a dropped connection, three storage servers. How an upload picks up where it stopped, and what the retry costs.",
+     "id": "Satu berkas besar, satu koneksi putus, tiga server penyimpanan. Bagaimana unggahan lanjut dari tempat ia berhenti, dan berapa ongkos mengulangnya."
+    },
+    "href": "sdl-04-berkas.html"
+   },
+   {
+    "judul": {
+     "en": "Concert seats: one seat, one person",
+     "id": "Kursi konser: satu kursi, satu orang"
+    },
+    "ringkasan": {
+     "en": "1,200 numbered seats, thousands of buyers and bots that hold seats without paying. How each seat still goes to one person.",
+     "id": "1.200 kursi bernomor, ribuan pembeli, dan bot yang menahan kursi tanpa membayar. Bagaimana tiap kursi tetap jatuh ke satu orang."
+    },
+    "href": "sdl-05-kursi.html"
+   },
+   {
+    "judul": {
+     "en": "Likes must be exact, views can be close",
+     "id": "Like harus pas, view boleh kira-kira"
+    },
+    "ringkasan": {
+     "en": "One viral photo, 1,500 likes a second. How a like stays exact, why one counter row stalls, and why a viewer count may be an estimate.",
+     "id": "Satu foto viral, 1.500 like per detik. Bagaimana like tetap pas, kenapa satu baris penghitung macet, dan kenapa hitungan penonton boleh perkiraan."
+    },
+    "href": "sdl-06-like.html"
+   },
+   {
+    "judul": {
+     "en": "Stopping bots bothers some honest buyers too",
+     "id": "Menahan bot ikut mengganggu sebagian orang jujur"
+    },
+    "ringkasan": {
+     "en": "600 rice cookers, 2,866 people and 2,597 bots in the same 40 seconds. How many bots a score and a puzzle hold back, and what it costs honest buyers.",
+     "id": "600 rice cooker, 2.866 orang dan 2.597 bot dalam 40 detik yang sama. Berapa bot yang tertahan oleh skor dan soal, dan apa harganya bagi pembeli jujur."
+    },
+    "href": "sdl-07-bot.html"
+   }
+  ]
+ },
+ "langkah": [
+  {
+   "judul": {
+    "en": "Paying takes two parties",
+    "id": "Bayar itu urusan dua pihak"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "When a buyer's turn comes, the shop makes a bill and holds the item for 30 seconds. The money moves at a payment provider, not at the shop. In this run the shop made 7,113 bills for 6,000 items.",
+    "id": "Begitu giliran pembeli tiba, toko membuat tagihan dan menahan barangnya 30 detik. Uangnya berpindah di penyedia pembayaran, bukan di toko. Di uji ini toko membuat 7.113 tagihan untuk 6.000 barang."
+   },
+   "berubah": [
+    {
+     "en": "+ Bill",
+     "id": "+ Tagihan"
+    },
+    {
+     "en": "+ Payment provider",
+     "id": "+ Penyedia pembayaran"
+    },
+    {
+     "en": "+ Item held 30 s",
+     "id": "+ Barang ditahan 30 dtk"
+    }
+   ],
+   "metrik": {
+    "tagihan": {
+     "en": "7,113",
+     "id": "7.113"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 14,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API",
+      "tags": [
+       {
+        "text": {
+         "en": "7,113 bills",
+         "id": "7.113 tagihan"
+        },
+        "tone": "paper",
+        "icon": "creditCard"
+       }
+      ]
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      }
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 1.4
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "ping",
+      "rate": 0.8,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Bill",
+    "id": "Tagihan"
+   }
+  },
+  {
+   "judul": {
+    "en": "The answer can come twice, fake, or late",
+    "id": "Kabar lunas bisa datang dua kali, palsu, atau telat"
+   },
+   "teknik": {
+    "en": "PROBLEM",
+    "id": "MASALAH"
+   },
+   "isi": {
+    "en": "The provider tells the shop who paid with a notification. The lab's fake provider is built to misbehave. It sent 14,373 notifications; by its own log 1,262 were duplicates, 314 were forged, and 642 were held back and came late.",
+    "id": "Penyedia memberi tahu toko siapa yang sudah bayar lewat notifikasi. Penyedia tiruan di lab sengaja dibuat nakal. Ia mengirim 14.373 notifikasi; menurut catatannya sendiri 1.262 ganda, 314 palsu, dan 642 tertahan lalu datang telat."
+   },
+   "tahu": {
+    "en": "A notification is a webhook: the provider calls the shop's address, so anyone who knows the address can call it too.",
+    "id": "Notifikasi ini disebut webhook: penyedia memanggil alamat toko, jadi siapa pun yang tahu alamatnya bisa ikut memanggil."
+   },
+   "berubah": [
+    {
+     "en": "+ Notification",
+     "id": "+ Notifikasi"
+    },
+    {
+     "en": "~ Duplicate, forged, late",
+     "id": "~ Ganda, palsu, telat"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 10,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API",
+      "tags": [
+       {
+        "text": {
+         "en": "waiting for \"paid\"",
+         "id": "menunggu \"lunas\""
+        },
+        "tone": "amber",
+        "icon": "hourglass"
+       }
+      ]
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "1,262 duplicates",
+         "id": "1.262 ganda"
+        },
+        "tone": "amber",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "314 forged",
+         "id": "314 palsu"
+        },
+        "tone": "red",
+        "icon": "alert"
+       },
+       {
+        "text": {
+         "en": "642 late",
+         "id": "642 telat"
+        },
+        "tone": "amber",
+        "icon": "clock"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 1
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 1.6,
+      "bounce": true
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "poison",
+      "rate": 0.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Messy answers",
+    "id": "Kabar nakal"
+   }
+  },
+  {
+   "judul": {
+    "en": "Believe only a valid signature",
+    "id": "Percaya hanya pada tanda tangan yang sah"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "Every notification carries a signature made with a secret key only the shop and the provider know. The shop checks it first. It turned away 1,288 forged notifications, and the buyers' own log still agrees with the shop on 5,998 paid.",
+    "id": "Setiap notifikasi membawa tanda tangan yang dibuat dengan kunci rahasia, yang hanya diketahui toko dan penyedia. Toko memeriksanya lebih dulu. Toko menolak 1.288 notifikasi palsu, dan catatan pembeli tetap sama dengan toko: 5.998 lunas."
+   },
+   "kenapa": {
+    "pilih": {
+     "en": "Check the signature on every notification",
+     "id": "Periksa tanda tangan di setiap notifikasi"
+    },
+    "bukan": {
+     "en": "Trust any call that reaches the notification address",
+     "id": "Percaya pada panggilan apa pun yang sampai ke alamat notifikasi"
+    },
+    "sebab": {
+     "en": "The address is not secret, so a call to it proves nothing. A signature made with the shared key does.",
+     "id": "Alamatnya bukan rahasia, jadi panggilan ke sana tidak membuktikan apa-apa. Tanda tangan dari kunci bersama yang membuktikannya."
+    }
+   },
+   "berubah": [
+    {
+     "en": "+ Signature check",
+     "id": "+ Pemeriksaan tanda tangan"
+    },
+    {
+     "en": "+ 1,288 forged turned away",
+     "id": "+ 1.288 palsu ditolak"
+    }
+   ],
+   "metrik": {
+    "palsu": {
+     "en": "1,288",
+     "id": "1.288"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "palsu": {
+      "type": "block",
+      "x": -10,
+      "y": 1,
+      "color": "purple",
+      "glyph": "skull",
+      "label": {
+       "en": [
+        "Forger"
+       ],
+       "id": [
+        "Pemalsu"
+       ]
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "1,288 turned away",
+         "id": "1.288 ditolak"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ],
+      "heat": 0.6
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API",
+      "tags": [
+       {
+        "text": {
+         "en": "signature check",
+         "id": "cek tanda tangan"
+        },
+        "tone": "green",
+        "icon": "shield"
+       }
+      ]
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      }
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     },
+     "fk": {
+      "from": "palsu",
+      "to": "toko",
+      "pts": [
+       "palsu",
+       "toko"
+      ],
+      "heads": "end",
+      "style": "dashed"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 1,
+      "bounce": true
+     },
+     {
+      "route": [
+       "fk"
+      ],
+      "kind": "kill",
+      "rate": 1.4
+     }
+    ]
+   },
+   "short": {
+    "en": "Signature",
+    "id": "Tanda tangan"
+   }
+  },
+  {
+   "judul": {
+    "en": "A bill changes status once",
+    "id": "Satu tagihan berubah sekali saja"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "A repeated \"paid\" notice must not pay twice. A bill moves from waiting to paid or cancelled once, in one indivisible step, so a repeat finds nothing to change. The shop ignored 671 repeats and stored 7,113 orders, one per buyer.",
+    "id": "Kabar \"lunas\" yang diulang tidak boleh membayar dua kali. Tagihan berpindah dari menunggu ke lunas atau batal satu kali, dalam satu langkah yang tidak bisa dipotong, jadi ulangan tidak menemukan apa pun untuk diubah. Toko mengabaikan 671 ulangan dan menyimpan 7.113 pesanan, satu per pembeli."
+   },
+   "tahu": {
+    "en": "This is called idempotent: doing it twice leaves the same result as doing it once.",
+    "id": "Sifat ini disebut idempoten: dilakukan dua kali, hasilnya sama dengan sekali."
+   },
+   "berubah": [
+    {
+     "en": "+ One indivisible status change",
+     "id": "+ Satu perubahan status yang tak terpotong"
+    },
+    {
+     "en": "+ 671 repeats ignored",
+     "id": "+ 671 ulangan diabaikan"
+    }
+   ],
+   "metrik": {
+    "ganda": {
+     "en": "0",
+     "id": "0"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 8,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API",
+      "tags": [
+       {
+        "text": {
+         "en": "671 repeats ignored",
+         "id": "671 ulangan diabaikan"
+        },
+        "tone": "green",
+        "icon": "check"
+       },
+       {
+        "text": {
+         "en": "7,113 orders, 1 per buyer",
+         "id": "7.113 pesanan, 1 per pembeli"
+        },
+        "tone": "paper",
+        "icon": "check"
+       }
+      ]
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "sends again",
+         "id": "mengirim lagi"
+        },
+        "tone": "amber",
+        "icon": "refresh"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.8
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 1.4,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Once only",
+    "id": "Sekali saja"
+   }
+  },
+  {
+   "judul": {
+    "en": "Unpaid bills expire",
+    "id": "Tagihan yang tak dibayar kedaluwarsa"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "A bill still unpaid after 30 seconds is cancelled and the item goes back on the shelf. 1,115 bills were cancelled (366 declined, 749 timed out), so 7,113 bills = 5,998 paid + 1,115 cancelled, and none is left waiting. A payment that lands after a cancel is flagged for a refund; there were 0.",
+    "id": "Tagihan yang belum dibayar sesudah 30 detik dibatalkan dan barangnya kembali ke rak. 1.115 tagihan batal (366 ditolak, 749 kehabisan waktu), jadi 7.113 tagihan = 5.998 lunas + 1.115 batal, dan tidak ada yang menggantung. Pembayaran yang mendarat sesudah pembatalan ditandai untuk dikembalikan; jumlahnya 0."
+   },
+   "berubah": [
+    {
+     "en": "+ Expiry after 30 s",
+     "id": "+ Kedaluwarsa sesudah 30 dtk"
+    },
+    {
+     "en": "+ Item back on the shelf",
+     "id": "+ Barang kembali ke rak"
+    }
+   ],
+   "metrik": {
+    "lunas": {
+     "en": "5,998",
+     "id": "5.998"
+    }
+   },
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 6,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API",
+      "tags": [
+       {
+        "text": {
+         "en": "1,115 cancelled",
+         "id": "1.115 batal"
+        },
+        "tone": "amber",
+        "icon": "undo"
+       },
+       {
+        "text": {
+         "en": "5,998 paid",
+         "id": "5.998 lunas"
+        },
+        "tone": "green",
+        "icon": "check"
+       }
+      ]
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "749 timed out",
+         "id": "749 habis waktu"
+        },
+        "tone": "amber",
+        "icon": "hourglass"
+       },
+       {
+        "text": {
+         "en": "366 declined",
+         "id": "366 ditolak"
+        },
+        "tone": "red",
+        "icon": "ban"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 0.9,
+      "bounce": true
+     }
+    ]
+   },
+   "short": {
+    "en": "Expiry",
+    "id": "Kedaluwarsa"
+   }
+  },
+  {
+   "judul": {
+    "en": "Every payment is two lines",
+    "id": "Tiap pembayaran jadi dua baris"
+   },
+   "teknik": {
+    "en": "SOLUTION",
+    "id": "SOLUSI"
+   },
+   "isi": {
+    "en": "The ledger books a payment as one line: take the amount from one account, add it to another. Debits and credits always match, and Postgres refuses a line that does not balance. They balanced in all 9 measured runs.",
+    "id": "Buku besar mencatat pembayaran sebagai satu baris: kurangi jumlahnya dari satu akun, tambahkan ke akun lain. Debit dan kredit selalu sama, dan Postgres menolak baris yang tidak seimbang. Semuanya seimbang di 9 putaran ukur."
+   },
+   "tahu": {
+    "en": "A ledger line is never edited or deleted. A mistake is fixed with a new line.",
+    "id": "Baris buku besar tidak pernah diubah atau dihapus. Salah catat dibetulkan dengan baris baru."
+   },
+   "berubah": [
+    {
+     "en": "+ Ledger",
+     "id": "+ Buku besar"
+    },
+    {
+     "en": "+ Debit = credit",
+     "id": "+ Debit = kredit"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 6,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      }
+     },
+     "buku": {
+      "type": "db",
+      "x": 10,
+      "y": 12,
+      "label": {
+       "en": "Ledger",
+       "id": "Buku besar"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "debit = credit",
+         "id": "debit = kredit"
+        },
+        "tone": "green",
+        "icon": "scale"
+       }
+      ]
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "toko",
+        "buku"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 0.8,
+      "bounce": true
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 1
+     }
+    ]
+   },
+   "short": {
+    "en": "Two lines",
+    "id": "Dua baris"
+   }
+  },
+  {
+   "judul": {
+    "en": "Where the books bend",
+    "id": "Di mana buku besar melengkung"
+   },
+   "teknik": {
+    "en": "LIMIT",
+    "id": "BATAS"
+   },
+   "isi": {
+    "en": "We booked 20,000 transfers from 32 writers into one account, three ways, three times. Postgres one at a time: 563 to 581 a second. Postgres 100 at a time: 5,423 to 10,176. TigerBeetle: 40,107 to 41,788. The busiest second of the sale paid 214 orders.",
+    "id": "Kami mencatat 20.000 transfer dari 32 penulis ke satu akun, dengan tiga cara, tiga kali. Postgres satu per satu: 563 sampai 581 per detik. Postgres 100 sekaligus: 5.423 sampai 10.176. TigerBeetle: 40.107 sampai 41.788. Detik tersibuk di penjualan melunasi 214 pesanan."
+   },
+   "tahu": {
+    "en": "So for this shop one Postgres is plenty. TigerBeetle is much faster but young (version 0.17.9 here), which is why it was measured beside Postgres and not adopted.",
+    "id": "Jadi untuk toko ini satu Postgres sudah lebih dari cukup. TigerBeetle jauh lebih cepat tapi masih muda (versi 0.17.9 di sini), makanya ia diukur di samping Postgres dan tidak dipakai."
+   },
+   "berubah": [
+    {
+     "en": "~ Postgres: 563 to 581 a second",
+     "id": "~ Postgres: 563 sampai 581 per detik"
+    },
+    {
+     "en": "~ TigerBeetle: 40,107 to 41,788",
+     "id": "~ TigerBeetle: 40.107 sampai 41.788"
+    }
+   ],
+   "adegan": {
+    "entitas": {
+     "pembeli": {
+      "type": "crowd",
+      "x0": -3,
+      "x1": 3,
+      "y0": -15,
+      "y1": -9,
+      "count": 6,
+      "label": {
+       "en": "Buyers",
+       "id": "Pembeli"
+      }
+     },
+     "toko": {
+      "type": "block",
+      "x": 0,
+      "y": 1,
+      "color": "orange",
+      "glyph": "cart",
+      "label": {
+       "en": [
+        "Shop"
+       ],
+       "id": [
+        "Toko"
+       ]
+      },
+      "sub": "API"
+     },
+     "psp": {
+      "type": "block",
+      "x": 10,
+      "y": -1,
+      "color": "blue",
+      "glyph": "creditCard",
+      "label": {
+       "en": [
+        "Payment",
+        "provider"
+       ],
+       "id": [
+        "Penyedia",
+        "pembayaran"
+       ]
+      },
+      "sub": {
+       "en": "fake",
+       "id": "tiruan"
+      }
+     },
+     "buku": {
+      "type": "db",
+      "x": 10,
+      "y": 12,
+      "label": {
+       "en": "Ledger",
+       "id": "Buku besar"
+      },
+      "tags": [
+       {
+        "text": {
+         "en": "Postgres 563 to 581 /s",
+         "id": "Postgres 563 sampai 581 /dtk"
+        },
+        "tone": "paper",
+        "icon": "gauge"
+       },
+       {
+        "text": {
+         "en": "TigerBeetle 40,107 /s",
+         "id": "TigerBeetle 40.107 /dtk"
+        },
+        "tone": "paper",
+        "icon": "gauge"
+       }
+      ],
+      "cpu": 0.4
+     }
+    },
+    "tautan": {
+     "pt": {
+      "from": "pembeli",
+      "to": "toko",
+      "pts": [
+       "pembeli",
+       "toko"
+      ],
+      "heads": "end"
+     },
+     "tp": {
+      "from": "toko",
+      "to": "psp",
+      "pts": [
+       "toko",
+       [
+        "psp",
+        "toko"
+       ],
+       "psp"
+      ],
+      "heads": "both"
+     },
+     "tb": {
+      "from": "toko",
+      "to": "buku",
+      "pts": [
+       "toko",
+       [
+        "toko",
+        "buku"
+       ],
+       "buku"
+      ],
+      "heads": "end"
+     }
+    },
+    "aliran": [
+     {
+      "route": [
+       "pt"
+      ],
+      "kind": "req",
+      "rate": 0.6
+     },
+     {
+      "route": [
+       "tp"
+      ],
+      "kind": "msg",
+      "rate": 0.8,
+      "bounce": true
+     },
+     {
+      "route": [
+       "tb"
+      ],
+      "kind": "write",
+      "rate": 1.6
+     }
+    ]
+   },
+   "short": {
+    "en": "Limit",
+    "id": "Batas"
+   }
+  }
+ ],
+ "lab": {
+  "judul": {
+   "en": "Replay the sale, load the ledger",
+   "id": "Putar ulang penjualan, bebani buku besar"
+  },
+  "pengantar": {
+   "en": "Replay the sale second by second. Then double the load until the ledger gives out.",
+   "id": "Putar ulang penjualan detik demi detik. Lalu gandakan bebannya sampai buku besar kewalahan."
+  },
+  "adegan": {
+   "entitas": {
+    "pembeli": {
+     "type": "crowd",
+     "x0": -3,
+     "x1": 3,
+     "y0": -15,
+     "y1": -9,
+     "count": 14,
+     "label": {
+      "en": "Buyers",
+      "id": "Pembeli"
+     }
+    },
+    "toko": {
+     "type": "block",
+     "x": 0,
+     "y": 1,
+     "color": "orange",
+     "glyph": "cart",
+     "label": {
+      "en": [
+       "Shop"
+      ],
+      "id": [
+       "Toko"
+      ]
+     },
+     "sub": "API"
+    },
+    "psp": {
+     "type": "block",
+     "x": 10,
+     "y": -1,
+     "color": "blue",
+     "glyph": "creditCard",
+     "label": {
+      "en": [
+       "Payment",
+       "provider"
+      ],
+      "id": [
+       "Penyedia",
+       "pembayaran"
+      ]
+     },
+     "sub": {
+      "en": "fake",
+      "id": "tiruan"
+     }
+    },
+    "buku": {
+     "type": "db",
+     "x": 10,
+     "y": 12,
+     "label": {
+      "en": "Ledger",
+      "id": "Buku besar"
+     }
+    }
+   },
+   "tautan": {
+    "pt": {
+     "from": "pembeli",
+     "to": "toko",
+     "pts": [
+      "pembeli",
+      "toko"
+     ],
+     "heads": "end"
+    },
+    "tp": {
+     "from": "toko",
+     "to": "psp",
+     "pts": [
+      "toko",
+      [
+       "psp",
+       "toko"
+      ],
+      "psp"
+     ],
+     "heads": "both"
+    },
+    "tb": {
+     "from": "toko",
+     "to": "buku",
+     "pts": [
+      "toko",
+      [
+       "toko",
+       "buku"
+      ],
+      "buku"
+     ],
+     "heads": "end"
+    }
+   },
+   "aliran": [
+    {
+     "route": [
+      "pt"
+     ],
+     "kind": "req",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "tp"
+     ],
+     "kind": "msg",
+     "rate": 0.9,
+     "bounce": true
+    },
+    {
+     "route": [
+      "tb"
+     ],
+     "kind": "write",
+     "rate": 0.9
+    }
+   ]
+  },
+  "kontrol": [
+   {
+    "id": "detik",
+    "label": {
+     "en": "Second of the recorded sale",
+     "id": "Detik penjualan yang direkam"
+    },
+    "min": 1,
+    "max": 137,
+    "langkah": 1,
+    "awal": 43,
+    "satuan": {
+     "en": "s",
+     "id": "dtk"
+    },
+    "bantu": {
+     "en": "Sold out at second 43",
+     "id": "Habis di detik ke-43"
+    }
+   },
+   {
+    "id": "cara",
+    "label": {
+     "en": "How the ledger writes",
+     "id": "Cara buku besar menulis"
+    },
+    "min": 1,
+    "max": 3,
+    "langkah": 1,
+    "awal": 1,
+    "satuan": "",
+    "teks": {
+     "1": {
+      "en": "Postgres, 1 per transaction",
+      "id": "Postgres, 1 per transaksi"
+     },
+     "2": {
+      "en": "Postgres, 100 per statement",
+      "id": "Postgres, 100 per perintah"
+     },
+     "3": {
+      "en": "TigerBeetle, 100 per call",
+      "id": "TigerBeetle, 100 per panggilan"
+     }
+    }
+   },
+   {
+    "id": "putaran",
+    "label": {
+     "en": "Benchmark run",
+     "id": "Putaran ukur"
+    },
+    "min": 1,
+    "max": 3,
+    "langkah": 1,
+    "awal": 1,
+    "satuan": "",
+    "teks": {
+     "1": {
+      "en": "Run 1",
+      "id": "Putaran 1"
+     },
+     "2": {
+      "en": "Run 2",
+      "id": "Putaran 2"
+     },
+     "3": {
+      "en": "Run 3",
+      "id": "Putaran 3"
+     }
+    },
+    "bantu": {
+     "en": "Each way was measured three times",
+     "id": "Tiap cara diukur tiga kali"
+    }
+   },
+   {
+    "id": "kali",
+    "label": {
+     "en": "Payment load, doubled step by step",
+     "id": "Beban pembayaran, digandakan bertahap"
+    },
+    "min": 0,
+    "max": 8,
+    "langkah": 1,
+    "awal": 0,
+    "satuan": "",
+    "teks": {
+     "0": "1x",
+     "1": "2x",
+     "2": "4x",
+     "3": "8x",
+     "4": "16x",
+     "5": "32x",
+     "6": "64x",
+     "7": "128x",
+     "8": "256x"
+    },
+    "bantu": {
+     "en": "1x is 214 paid orders a second, the busiest second of the sale",
+     "id": "1x adalah 214 pesanan lunas per detik, detik tersibuk di penjualan"
+    }
+   }
+  ],
+  "tabel": {
+   "dibuat": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     161
+    ],
+    [
+     13,
+     375
+    ],
+    [
+     14,
+     564
+    ],
+    [
+     15,
+     804
+    ],
+    [
+     16,
+     981
+    ],
+    [
+     17,
+     1166
+    ],
+    [
+     18,
+     1375
+    ],
+    [
+     19,
+     1581
+    ],
+    [
+     20,
+     1786
+    ],
+    [
+     21,
+     2008
+    ],
+    [
+     22,
+     2234
+    ],
+    [
+     23,
+     2460
+    ],
+    [
+     24,
+     2588
+    ],
+    [
+     25,
+     2687
+    ],
+    [
+     26,
+     2883
+    ],
+    [
+     27,
+     3102
+    ],
+    [
+     28,
+     3320
+    ],
+    [
+     29,
+     3550
+    ],
+    [
+     30,
+     3781
+    ],
+    [
+     31,
+     4005
+    ],
+    [
+     32,
+     4228
+    ],
+    [
+     33,
+     4451
+    ],
+    [
+     34,
+     4549
+    ],
+    [
+     35,
+     4683
+    ],
+    [
+     36,
+     4885
+    ],
+    [
+     37,
+     5109
+    ],
+    [
+     38,
+     5323
+    ],
+    [
+     39,
+     5543
+    ],
+    [
+     40,
+     5754
+    ],
+    [
+     41,
+     5970
+    ],
+    [
+     42,
+     6185
+    ],
+    [
+     43,
+     6322
+    ],
+    [
+     44,
+     6344
+    ],
+    [
+     45,
+     6348
+    ],
+    [
+     46,
+     6420
+    ],
+    [
+     47,
+     6447
+    ],
+    [
+     48,
+     6447
+    ],
+    [
+     49,
+     6495
+    ],
+    [
+     50,
+     6519
+    ],
+    [
+     51,
+     6531
+    ],
+    [
+     52,
+     6538
+    ],
+    [
+     53,
+     6592
+    ],
+    [
+     54,
+     6605
+    ],
+    [
+     55,
+     6610
+    ],
+    [
+     56,
+     6615
+    ],
+    [
+     57,
+     6668
+    ],
+    [
+     58,
+     6693
+    ],
+    [
+     59,
+     6701
+    ],
+    [
+     60,
+     6736
+    ],
+    [
+     61,
+     6772
+    ],
+    [
+     62,
+     6793
+    ],
+    [
+     63,
+     6793
+    ],
+    [
+     64,
+     6833
+    ],
+    [
+     65,
+     6847
+    ],
+    [
+     66,
+     6863
+    ],
+    [
+     67,
+     6864
+    ],
+    [
+     68,
+     6908
+    ],
+    [
+     69,
+     6932
+    ],
+    [
+     70,
+     6944
+    ],
+    [
+     71,
+     6958
+    ],
+    [
+     72,
+     7006
+    ],
+    [
+     73,
+     7020
+    ],
+    [
+     74,
+     7020
+    ],
+    [
+     75,
+     7031
+    ],
+    [
+     76,
+     7036
+    ],
+    [
+     77,
+     7039
+    ],
+    [
+     78,
+     7039
+    ],
+    [
+     79,
+     7045
+    ],
+    [
+     80,
+     7049
+    ],
+    [
+     81,
+     7050
+    ],
+    [
+     82,
+     7050
+    ],
+    [
+     83,
+     7050
+    ],
+    [
+     84,
+     7060
+    ],
+    [
+     85,
+     7060
+    ],
+    [
+     86,
+     7060
+    ],
+    [
+     87,
+     7061
+    ],
+    [
+     88,
+     7069
+    ],
+    [
+     89,
+     7074
+    ],
+    [
+     90,
+     7075
+    ],
+    [
+     91,
+     7076
+    ],
+    [
+     92,
+     7081
+    ],
+    [
+     93,
+     7082
+    ],
+    [
+     94,
+     7082
+    ],
+    [
+     95,
+     7085
+    ],
+    [
+     96,
+     7086
+    ],
+    [
+     97,
+     7086
+    ],
+    [
+     98,
+     7086
+    ],
+    [
+     99,
+     7096
+    ],
+    [
+     100,
+     7098
+    ],
+    [
+     101,
+     7099
+    ],
+    [
+     102,
+     7100
+    ],
+    [
+     103,
+     7105
+    ],
+    [
+     104,
+     7106
+    ],
+    [
+     105,
+     7106
+    ],
+    [
+     106,
+     7106
+    ],
+    [
+     107,
+     7106
+    ],
+    [
+     108,
+     7106
+    ],
+    [
+     109,
+     7106
+    ],
+    [
+     110,
+     7106
+    ],
+    [
+     111,
+     7108
+    ],
+    [
+     112,
+     7108
+    ],
+    [
+     113,
+     7108
+    ],
+    [
+     114,
+     7108
+    ],
+    [
+     115,
+     7110
+    ],
+    [
+     116,
+     7110
+    ],
+    [
+     117,
+     7110
+    ],
+    [
+     118,
+     7110
+    ],
+    [
+     119,
+     7113
+    ],
+    [
+     120,
+     7113
+    ],
+    [
+     121,
+     7113
+    ],
+    [
+     122,
+     7113
+    ],
+    [
+     123,
+     7113
+    ],
+    [
+     124,
+     7113
+    ],
+    [
+     125,
+     7113
+    ],
+    [
+     126,
+     7113
+    ],
+    [
+     127,
+     7113
+    ],
+    [
+     128,
+     7113
+    ],
+    [
+     129,
+     7113
+    ],
+    [
+     130,
+     7113
+    ],
+    [
+     131,
+     7113
+    ],
+    [
+     132,
+     7113
+    ],
+    [
+     133,
+     7113
+    ],
+    [
+     134,
+     7113
+    ],
+    [
+     135,
+     7113
+    ],
+    [
+     136,
+     7113
+    ],
+    [
+     137,
+     7113
+    ]
+   ],
+   "lunas": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     14,
+     25
+    ],
+    [
+     15,
+     98
+    ],
+    [
+     16,
+     208
+    ],
+    [
+     17,
+     362
+    ],
+    [
+     18,
+     526
+    ],
+    [
+     19,
+     685
+    ],
+    [
+     20,
+     862
+    ],
+    [
+     21,
+     1039
+    ],
+    [
+     22,
+     1214
+    ],
+    [
+     23,
+     1362
+    ],
+    [
+     24,
+     1529
+    ],
+    [
+     25,
+     1722
+    ],
+    [
+     26,
+     1898
+    ],
+    [
+     27,
+     2056
+    ],
+    [
+     28,
+     2209
+    ],
+    [
+     29,
+     2344
+    ],
+    [
+     30,
+     2502
+    ],
+    [
+     31,
+     2657
+    ],
+    [
+     32,
+     2838
+    ],
+    [
+     33,
+     3028
+    ],
+    [
+     34,
+     3242
+    ],
+    [
+     35,
+     3430
+    ],
+    [
+     36,
+     3600
+    ],
+    [
+     37,
+     3750
+    ],
+    [
+     38,
+     3864
+    ],
+    [
+     39,
+     4029
+    ],
+    [
+     40,
+     4167
+    ],
+    [
+     41,
+     4360
+    ],
+    [
+     42,
+     4532
+    ],
+    [
+     43,
+     4725
+    ],
+    [
+     44,
+     4899
+    ],
+    [
+     45,
+     5072
+    ],
+    [
+     46,
+     5198
+    ],
+    [
+     47,
+     5293
+    ],
+    [
+     48,
+     5353
+    ],
+    [
+     49,
+     5377
+    ],
+    [
+     50,
+     5405
+    ],
+    [
+     51,
+     5432
+    ],
+    [
+     52,
+     5451
+    ],
+    [
+     53,
+     5473
+    ],
+    [
+     54,
+     5499
+    ],
+    [
+     55,
+     5512
+    ],
+    [
+     56,
+     5533
+    ],
+    [
+     57,
+     5550
+    ],
+    [
+     58,
+     5565
+    ],
+    [
+     59,
+     5582
+    ],
+    [
+     60,
+     5605
+    ],
+    [
+     61,
+     5627
+    ],
+    [
+     62,
+     5641
+    ],
+    [
+     63,
+     5667
+    ],
+    [
+     64,
+     5685
+    ],
+    [
+     65,
+     5706
+    ],
+    [
+     66,
+     5725
+    ],
+    [
+     67,
+     5740
+    ],
+    [
+     68,
+     5767
+    ],
+    [
+     69,
+     5781
+    ],
+    [
+     70,
+     5797
+    ],
+    [
+     71,
+     5808
+    ],
+    [
+     72,
+     5832
+    ],
+    [
+     73,
+     5847
+    ],
+    [
+     74,
+     5872
+    ],
+    [
+     75,
+     5888
+    ],
+    [
+     76,
+     5900
+    ],
+    [
+     77,
+     5912
+    ],
+    [
+     78,
+     5925
+    ],
+    [
+     79,
+     5931
+    ],
+    [
+     80,
+     5935
+    ],
+    [
+     81,
+     5937
+    ],
+    [
+     82,
+     5938
+    ],
+    [
+     83,
+     5939
+    ],
+    [
+     84,
+     5943
+    ],
+    [
+     85,
+     5946
+    ],
+    [
+     86,
+     5947
+    ],
+    [
+     87,
+     5952
+    ],
+    [
+     88,
+     5952
+    ],
+    [
+     89,
+     5953
+    ],
+    [
+     90,
+     5954
+    ],
+    [
+     91,
+     5955
+    ],
+    [
+     92,
+     5960
+    ],
+    [
+     93,
+     5963
+    ],
+    [
+     94,
+     5965
+    ],
+    [
+     95,
+     5966
+    ],
+    [
+     96,
+     5968
+    ],
+    [
+     97,
+     5970
+    ],
+    [
+     98,
+     5970
+    ],
+    [
+     99,
+     5972
+    ],
+    [
+     100,
+     5974
+    ],
+    [
+     101,
+     5975
+    ],
+    [
+     102,
+     5979
+    ],
+    [
+     103,
+     5983
+    ],
+    [
+     104,
+     5985
+    ],
+    [
+     105,
+     5987
+    ],
+    [
+     106,
+     5989
+    ],
+    [
+     107,
+     5989
+    ],
+    [
+     108,
+     5991
+    ],
+    [
+     109,
+     5992
+    ],
+    [
+     110,
+     5992
+    ],
+    [
+     111,
+     5992
+    ],
+    [
+     112,
+     5992
+    ],
+    [
+     113,
+     5993
+    ],
+    [
+     114,
+     5993
+    ],
+    [
+     115,
+     5993
+    ],
+    [
+     116,
+     5994
+    ],
+    [
+     117,
+     5994
+    ],
+    [
+     118,
+     5994
+    ],
+    [
+     119,
+     5995
+    ],
+    [
+     120,
+     5996
+    ],
+    [
+     121,
+     5996
+    ],
+    [
+     122,
+     5998
+    ],
+    [
+     123,
+     5998
+    ],
+    [
+     124,
+     5998
+    ],
+    [
+     125,
+     5998
+    ],
+    [
+     126,
+     5998
+    ],
+    [
+     127,
+     5998
+    ],
+    [
+     128,
+     5998
+    ],
+    [
+     129,
+     5998
+    ],
+    [
+     130,
+     5998
+    ],
+    [
+     131,
+     5998
+    ],
+    [
+     132,
+     5998
+    ],
+    [
+     133,
+     5998
+    ],
+    [
+     134,
+     5998
+    ],
+    [
+     135,
+     5998
+    ],
+    [
+     136,
+     5998
+    ],
+    [
+     137,
+     5998
+    ]
+   ],
+   "batal": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     14,
+     0
+    ],
+    [
+     15,
+     2
+    ],
+    [
+     16,
+     7
+    ],
+    [
+     17,
+     23
+    ],
+    [
+     18,
+     38
+    ],
+    [
+     19,
+     47
+    ],
+    [
+     20,
+     55
+    ],
+    [
+     21,
+     64
+    ],
+    [
+     22,
+     76
+    ],
+    [
+     23,
+     89
+    ],
+    [
+     24,
+     97
+    ],
+    [
+     25,
+     104
+    ],
+    [
+     26,
+     117
+    ],
+    [
+     27,
+     123
+    ],
+    [
+     28,
+     132
+    ],
+    [
+     29,
+     138
+    ],
+    [
+     30,
+     146
+    ],
+    [
+     31,
+     155
+    ],
+    [
+     32,
+     167
+    ],
+    [
+     33,
+     175
+    ],
+    [
+     34,
+     182
+    ],
+    [
+     35,
+     196
+    ],
+    [
+     36,
+     205
+    ],
+    [
+     37,
+     214
+    ],
+    [
+     38,
+     223
+    ],
+    [
+     39,
+     229
+    ],
+    [
+     40,
+     243
+    ],
+    [
+     41,
+     255
+    ],
+    [
+     42,
+     292
+    ],
+    [
+     43,
+     322
+    ],
+    [
+     44,
+     364
+    ],
+    [
+     45,
+     395
+    ],
+    [
+     46,
+     420
+    ],
+    [
+     47,
+     449
+    ],
+    [
+     48,
+     481
+    ],
+    [
+     49,
+     496
+    ],
+    [
+     50,
+     519
+    ],
+    [
+     51,
+     541
+    ],
+    [
+     52,
+     573
+    ],
+    [
+     53,
+     594
+    ],
+    [
+     54,
+     605
+    ],
+    [
+     55,
+     620
+    ],
+    [
+     56,
+     641
+    ],
+    [
+     57,
+     668
+    ],
+    [
+     58,
+     693
+    ],
+    [
+     59,
+     723
+    ],
+    [
+     60,
+     745
+    ],
+    [
+     61,
+     772
+    ],
+    [
+     62,
+     796
+    ],
+    [
+     63,
+     817
+    ],
+    [
+     64,
+     833
+    ],
+    [
+     65,
+     847
+    ],
+    [
+     66,
+     874
+    ],
+    [
+     67,
+     892
+    ],
+    [
+     68,
+     908
+    ],
+    [
+     69,
+     933
+    ],
+    [
+     70,
+     960
+    ],
+    [
+     71,
+     986
+    ],
+    [
+     72,
+     1006
+    ],
+    [
+     73,
+     1020
+    ],
+    [
+     74,
+     1024
+    ],
+    [
+     75,
+     1031
+    ],
+    [
+     76,
+     1036
+    ],
+    [
+     77,
+     1040
+    ],
+    [
+     78,
+     1042
+    ],
+    [
+     79,
+     1045
+    ],
+    [
+     80,
+     1049
+    ],
+    [
+     81,
+     1050
+    ],
+    [
+     82,
+     1054
+    ],
+    [
+     83,
+     1059
+    ],
+    [
+     84,
+     1060
+    ],
+    [
+     85,
+     1060
+    ],
+    [
+     86,
+     1062
+    ],
+    [
+     87,
+     1067
+    ],
+    [
+     88,
+     1069
+    ],
+    [
+     89,
+     1074
+    ],
+    [
+     90,
+     1077
+    ],
+    [
+     91,
+     1079
+    ],
+    [
+     92,
+     1081
+    ],
+    [
+     93,
+     1082
+    ],
+    [
+     94,
+     1084
+    ],
+    [
+     95,
+     1085
+    ],
+    [
+     96,
+     1086
+    ],
+    [
+     97,
+     1087
+    ],
+    [
+     98,
+     1094
+    ],
+    [
+     99,
+     1096
+    ],
+    [
+     100,
+     1098
+    ],
+    [
+     101,
+     1101
+    ],
+    [
+     102,
+     1105
+    ],
+    [
+     103,
+     1105
+    ],
+    [
+     104,
+     1106
+    ],
+    [
+     105,
+     1106
+    ],
+    [
+     106,
+     1106
+    ],
+    [
+     107,
+     1106
+    ],
+    [
+     108,
+     1106
+    ],
+    [
+     109,
+     1106
+    ],
+    [
+     110,
+     1108
+    ],
+    [
+     111,
+     1108
+    ],
+    [
+     112,
+     1108
+    ],
+    [
+     113,
+     1108
+    ],
+    [
+     114,
+     1109
+    ],
+    [
+     115,
+     1110
+    ],
+    [
+     116,
+     1110
+    ],
+    [
+     117,
+     1111
+    ],
+    [
+     118,
+     1112
+    ],
+    [
+     119,
+     1113
+    ],
+    [
+     120,
+     1113
+    ],
+    [
+     121,
+     1113
+    ],
+    [
+     122,
+     1114
+    ],
+    [
+     123,
+     1114
+    ],
+    [
+     124,
+     1114
+    ],
+    [
+     125,
+     1114
+    ],
+    [
+     126,
+     1114
+    ],
+    [
+     127,
+     1114
+    ],
+    [
+     128,
+     1114
+    ],
+    [
+     129,
+     1114
+    ],
+    [
+     130,
+     1114
+    ],
+    [
+     131,
+     1114
+    ],
+    [
+     132,
+     1115
+    ],
+    [
+     133,
+     1115
+    ],
+    [
+     134,
+     1115
+    ],
+    [
+     135,
+     1115
+    ],
+    [
+     136,
+     1115
+    ],
+    [
+     137,
+     1115
+    ]
+   ],
+   "ganda": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     0
+    ],
+    [
+     11,
+     0
+    ],
+    [
+     12,
+     0
+    ],
+    [
+     13,
+     0
+    ],
+    [
+     14,
+     2
+    ],
+    [
+     15,
+     8
+    ],
+    [
+     16,
+     16
+    ],
+    [
+     17,
+     33
+    ],
+    [
+     18,
+     45
+    ],
+    [
+     19,
+     65
+    ],
+    [
+     20,
+     86
+    ],
+    [
+     21,
+     106
+    ],
+    [
+     22,
+     119
+    ],
+    [
+     23,
+     130
+    ],
+    [
+     24,
+     149
+    ],
+    [
+     25,
+     165
+    ],
+    [
+     26,
+     183
+    ],
+    [
+     27,
+     199
+    ],
+    [
+     28,
+     220
+    ],
+    [
+     29,
+     234
+    ],
+    [
+     30,
+     248
+    ],
+    [
+     31,
+     266
+    ],
+    [
+     32,
+     285
+    ],
+    [
+     33,
+     314
+    ],
+    [
+     34,
+     328
+    ],
+    [
+     35,
+     347
+    ],
+    [
+     36,
+     368
+    ],
+    [
+     37,
+     378
+    ],
+    [
+     38,
+     388
+    ],
+    [
+     39,
+     403
+    ],
+    [
+     40,
+     424
+    ],
+    [
+     41,
+     440
+    ],
+    [
+     42,
+     460
+    ],
+    [
+     43,
+     473
+    ],
+    [
+     44,
+     492
+    ],
+    [
+     45,
+     512
+    ],
+    [
+     46,
+     535
+    ],
+    [
+     47,
+     552
+    ],
+    [
+     48,
+     558
+    ],
+    [
+     49,
+     560
+    ],
+    [
+     50,
+     566
+    ],
+    [
+     51,
+     573
+    ],
+    [
+     52,
+     578
+    ],
+    [
+     53,
+     583
+    ],
+    [
+     54,
+     586
+    ],
+    [
+     55,
+     589
+    ],
+    [
+     56,
+     593
+    ],
+    [
+     57,
+     594
+    ],
+    [
+     58,
+     597
+    ],
+    [
+     59,
+     601
+    ],
+    [
+     60,
+     603
+    ],
+    [
+     61,
+     605
+    ],
+    [
+     62,
+     608
+    ],
+    [
+     63,
+     609
+    ],
+    [
+     64,
+     612
+    ],
+    [
+     65,
+     614
+    ],
+    [
+     66,
+     620
+    ],
+    [
+     67,
+     624
+    ],
+    [
+     68,
+     627
+    ],
+    [
+     69,
+     634
+    ],
+    [
+     70,
+     638
+    ],
+    [
+     71,
+     639
+    ],
+    [
+     72,
+     644
+    ],
+    [
+     73,
+     646
+    ],
+    [
+     74,
+     648
+    ],
+    [
+     75,
+     652
+    ],
+    [
+     76,
+     653
+    ],
+    [
+     77,
+     653
+    ],
+    [
+     78,
+     654
+    ],
+    [
+     79,
+     655
+    ],
+    [
+     80,
+     657
+    ],
+    [
+     81,
+     658
+    ],
+    [
+     82,
+     658
+    ],
+    [
+     83,
+     659
+    ],
+    [
+     84,
+     659
+    ],
+    [
+     85,
+     661
+    ],
+    [
+     86,
+     663
+    ],
+    [
+     87,
+     663
+    ],
+    [
+     88,
+     663
+    ],
+    [
+     89,
+     663
+    ],
+    [
+     90,
+     664
+    ],
+    [
+     91,
+     664
+    ],
+    [
+     92,
+     665
+    ],
+    [
+     93,
+     666
+    ],
+    [
+     94,
+     666
+    ],
+    [
+     95,
+     667
+    ],
+    [
+     96,
+     667
+    ],
+    [
+     97,
+     667
+    ],
+    [
+     98,
+     668
+    ],
+    [
+     99,
+     668
+    ],
+    [
+     100,
+     668
+    ],
+    [
+     101,
+     669
+    ],
+    [
+     102,
+     669
+    ],
+    [
+     103,
+     669
+    ],
+    [
+     104,
+     669
+    ],
+    [
+     105,
+     669
+    ],
+    [
+     106,
+     669
+    ],
+    [
+     107,
+     669
+    ],
+    [
+     108,
+     669
+    ],
+    [
+     109,
+     669
+    ],
+    [
+     110,
+     669
+    ],
+    [
+     111,
+     669
+    ],
+    [
+     112,
+     669
+    ],
+    [
+     113,
+     669
+    ],
+    [
+     114,
+     669
+    ],
+    [
+     115,
+     669
+    ],
+    [
+     116,
+     669
+    ],
+    [
+     117,
+     669
+    ],
+    [
+     118,
+     669
+    ],
+    [
+     119,
+     670
+    ],
+    [
+     120,
+     670
+    ],
+    [
+     121,
+     670
+    ],
+    [
+     122,
+     671
+    ],
+    [
+     123,
+     671
+    ],
+    [
+     124,
+     671
+    ],
+    [
+     125,
+     671
+    ],
+    [
+     126,
+     671
+    ],
+    [
+     127,
+     671
+    ],
+    [
+     128,
+     671
+    ],
+    [
+     129,
+     671
+    ],
+    [
+     130,
+     671
+    ],
+    [
+     131,
+     671
+    ],
+    [
+     132,
+     671
+    ],
+    [
+     133,
+     671
+    ],
+    [
+     134,
+     671
+    ],
+    [
+     135,
+     671
+    ],
+    [
+     136,
+     671
+    ],
+    [
+     137,
+     671
+    ]
+   ],
+   "palsu": [
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     6,
+     0
+    ],
+    [
+     7,
+     0
+    ],
+    [
+     8,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     11,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     14,
+     2
+    ],
+    [
+     15,
+     6
+    ],
+    [
+     16,
+     11
+    ],
+    [
+     17,
+     22
+    ],
+    [
+     18,
+     40
+    ],
+    [
+     19,
+     53
+    ],
+    [
+     20,
+     75
+    ],
+    [
+     21,
+     91
+    ],
+    [
+     22,
+     106
+    ],
+    [
+     23,
+     128
+    ],
+    [
+     24,
+     142
+    ],
+    [
+     25,
+     159
+    ],
+    [
+     26,
+     176
+    ],
+    [
+     27,
+     198
+    ],
+    [
+     28,
+     222
+    ],
+    [
+     29,
+     244
+    ],
+    [
+     30,
+     275
+    ],
+    [
+     31,
+     289
+    ],
+    [
+     32,
+     309
+    ],
+    [
+     33,
+     338
+    ],
+    [
+     34,
+     375
+    ],
+    [
+     35,
+     411
+    ],
+    [
+     36,
+     450
+    ],
+    [
+     37,
+     481
+    ],
+    [
+     38,
+     505
+    ],
+    [
+     39,
+     544
+    ],
+    [
+     40,
+     571
+    ],
+    [
+     41,
+     606
+    ],
+    [
+     42,
+     630
+    ],
+    [
+     43,
+     660
+    ],
+    [
+     44,
+     686
+    ],
+    [
+     45,
+     712
+    ],
+    [
+     46,
+     751
+    ],
+    [
+     47,
+     773
+    ],
+    [
+     48,
+     792
+    ],
+    [
+     49,
+     808
+    ],
+    [
+     50,
+     815
+    ],
+    [
+     51,
+     829
+    ],
+    [
+     52,
+     842
+    ],
+    [
+     53,
+     858
+    ],
+    [
+     54,
+     869
+    ],
+    [
+     55,
+     879
+    ],
+    [
+     56,
+     892
+    ],
+    [
+     57,
+     904
+    ],
+    [
+     58,
+     915
+    ],
+    [
+     59,
+     927
+    ],
+    [
+     60,
+     947
+    ],
+    [
+     61,
+     956
+    ],
+    [
+     62,
+     966
+    ],
+    [
+     63,
+     982
+    ],
+    [
+     64,
+     992
+    ],
+    [
+     65,
+     1004
+    ],
+    [
+     66,
+     1012
+    ],
+    [
+     67,
+     1021
+    ],
+    [
+     68,
+     1031
+    ],
+    [
+     69,
+     1046
+    ],
+    [
+     70,
+     1059
+    ],
+    [
+     71,
+     1062
+    ],
+    [
+     72,
+     1071
+    ],
+    [
+     73,
+     1081
+    ],
+    [
+     74,
+     1091
+    ],
+    [
+     75,
+     1101
+    ],
+    [
+     76,
+     1126
+    ],
+    [
+     77,
+     1138
+    ],
+    [
+     78,
+     1150
+    ],
+    [
+     79,
+     1164
+    ],
+    [
+     80,
+     1168
+    ],
+    [
+     81,
+     1181
+    ],
+    [
+     82,
+     1190
+    ],
+    [
+     83,
+     1205
+    ],
+    [
+     84,
+     1215
+    ],
+    [
+     85,
+     1224
+    ],
+    [
+     86,
+     1237
+    ],
+    [
+     87,
+     1244
+    ],
+    [
+     88,
+     1250
+    ],
+    [
+     89,
+     1254
+    ],
+    [
+     90,
+     1258
+    ],
+    [
+     91,
+     1258
+    ],
+    [
+     92,
+     1259
+    ],
+    [
+     93,
+     1260
+    ],
+    [
+     94,
+     1263
+    ],
+    [
+     95,
+     1264
+    ],
+    [
+     96,
+     1264
+    ],
+    [
+     97,
+     1266
+    ],
+    [
+     98,
+     1266
+    ],
+    [
+     99,
+     1268
+    ],
+    [
+     100,
+     1270
+    ],
+    [
+     101,
+     1270
+    ],
+    [
+     102,
+     1271
+    ],
+    [
+     103,
+     1275
+    ],
+    [
+     104,
+     1275
+    ],
+    [
+     105,
+     1275
+    ],
+    [
+     106,
+     1275
+    ],
+    [
+     107,
+     1277
+    ],
+    [
+     108,
+     1278
+    ],
+    [
+     109,
+     1281
+    ],
+    [
+     110,
+     1281
+    ],
+    [
+     111,
+     1281
+    ],
+    [
+     112,
+     1281
+    ],
+    [
+     113,
+     1281
+    ],
+    [
+     114,
+     1283
+    ],
+    [
+     115,
+     1283
+    ],
+    [
+     116,
+     1285
+    ],
+    [
+     117,
+     1285
+    ],
+    [
+     118,
+     1286
+    ],
+    [
+     119,
+     1286
+    ],
+    [
+     120,
+     1287
+    ],
+    [
+     121,
+     1287
+    ],
+    [
+     122,
+     1287
+    ],
+    [
+     123,
+     1287
+    ],
+    [
+     124,
+     1287
+    ],
+    [
+     125,
+     1287
+    ],
+    [
+     126,
+     1287
+    ],
+    [
+     127,
+     1287
+    ],
+    [
+     128,
+     1287
+    ],
+    [
+     129,
+     1287
+    ],
+    [
+     130,
+     1287
+    ],
+    [
+     131,
+     1287
+    ],
+    [
+     132,
+     1287
+    ],
+    [
+     133,
+     1287
+    ],
+    [
+     134,
+     1287
+    ],
+    [
+     135,
+     1287
+    ],
+    [
+     136,
+     1287
+    ],
+    [
+     137,
+     1288
+    ]
+   ]
+  },
+  "grid": {
+   "sumbu": [
+    [
+     1,
+     2,
+     3
+    ],
+    [
+     1,
+     2,
+     3
+    ]
+   ],
+   "nilai": {
+    "tps": [
+     575,
+     563,
+     581,
+     5423,
+     6480,
+     10176,
+     41263,
+     41788,
+     40107
+    ],
+    "p99": [
+     219.3,
+     234.7,
+     219.1,
+     2761.3,
+     2089,
+     1130.1,
+     91.6,
+     81.3,
+     91.4
+    ]
+   }
+  },
+  "hitung": [
+   [
+    "dibuat",
+    "tab('dibuat', detik)"
+   ],
+   [
+    "lunas",
+    "tab('lunas', detik)"
+   ],
+   [
+    "batal",
+    "tab('batal', detik)"
+   ],
+   [
+    "menunggu",
+    "dibuat - lunas - batal"
+   ],
+   [
+    "ganda",
+    "tab('ganda', detik)"
+   ],
+   [
+    "palsu",
+    "tab('palsu', detik)"
+   ],
+   [
+    "tps",
+    "grid('tps', cara, putaran)"
+   ],
+   [
+    "p99",
+    "grid('p99', cara, putaran)"
+   ],
+   [
+    "laju",
+    "214 * pow(2, kali)"
+   ],
+   [
+    "beban",
+    "100 * laju / tps"
+   ],
+   [
+    "penuh",
+    "clamp(beban / 100, 0, 1)"
+   ]
+  ],
+  "efek": {
+   "entitas": {
+    "toko": {
+     "props": {},
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{lunas} paid",
+        "id": "{lunas} lunas"
+       },
+       "tone": "green",
+       "icon": "check"
+      },
+      {
+       "bila": "menunggu > 0",
+       "text": {
+        "en": "{menunggu} waiting",
+        "id": "{menunggu} menunggu"
+       },
+       "tone": "amber",
+       "icon": "clock"
+      }
+     ]
+    },
+    "psp": {
+     "props": {},
+     "tags": [
+      {
+       "bila": "ganda > 0",
+       "text": {
+        "en": "{ganda} repeats ignored",
+        "id": "{ganda} ulangan diabaikan"
+       },
+       "tone": "amber",
+       "icon": "refresh"
+      },
+      {
+       "bila": "palsu > 0",
+       "text": {
+        "en": "{palsu} forged turned away",
+        "id": "{palsu} palsu ditolak"
+       },
+       "tone": "red",
+       "icon": "ban"
+      }
+     ]
+    },
+    "buku": {
+     "props": {
+      "cpu": "penuh",
+      "heat": "beban > 100"
+     },
+     "tags": [
+      {
+       "bila": "1",
+       "text": {
+        "en": "{tps} transfers/s",
+        "id": "{tps} transfer/dtk"
+       },
+       "tone": "paper",
+       "icon": "gauge"
+      },
+      {
+       "bila": "beban > 100",
+       "text": {
+        "en": "too slow",
+        "id": "kewalahan"
+       },
+       "tone": "red",
+       "icon": "alert"
+      }
+     ]
+    }
+   },
+   "tautan": {
+    "tb": {
+     "style": [
+      {
+       "bila": "beban > 100",
+       "nilai": "cut"
+      }
+     ],
+     "label": {
+      "en": "{laju} paid/s",
+      "id": "{laju} lunas/dtk"
+     }
+    }
+   },
+   "aliran": [
+    {
+     "rate": "se(menunggu > 0, 1.2, 0.5)"
+    },
+    {
+     "rate": "se(ganda > 0, 1.2, 0.5)"
+    },
+    {
+     "rate": "clamp(0.4 + kali / 2, 0.4, 4)"
+    }
+   ]
+  },
+  "bacaan": [
+   {
+    "id": "lunas",
+    "label": {
+     "en": "Paid so far",
+     "id": "Lunas sejauh ini"
+    },
+    "rumus": "lunas",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "menunggu",
+    "label": {
+     "en": "Bills still waiting",
+     "id": "Tagihan masih menunggu"
+    },
+    "rumus": "menunggu",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "ganda",
+    "label": {
+     "en": "Repeat notices ignored",
+     "id": "Notifikasi ulangan diabaikan"
+    },
+    "rumus": "ganda",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "palsu",
+    "label": {
+     "en": "Forged notices turned away",
+     "id": "Notifikasi palsu ditolak"
+    },
+    "rumus": "palsu",
+    "satuan": "",
+    "bukti": "rekaman"
+   },
+   {
+    "id": "tps",
+    "label": {
+     "en": "Ledger speed",
+     "id": "Kecepatan buku besar"
+    },
+    "rumus": "tps",
+    "satuan": {
+     "en": "transfers/s",
+     "id": "transfer/dtk"
+    },
+    "bukti": "rekaman"
+   },
+   {
+    "id": "p99",
+    "label": {
+     "en": "99% of calls within",
+     "id": "99% panggilan selesai dalam"
+    },
+    "rumus": "p99",
+    "satuan": "ms",
+    "desimal": 1,
+    "bukti": "rekaman"
+   },
+   {
+    "id": "laju",
+    "label": {
+     "en": "Paid orders per second",
+     "id": "Pesanan lunas per detik"
+    },
+    "rumus": "laju",
+    "satuan": "",
+    "bukti": "model"
+   },
+   {
+    "id": "beban",
+    "label": {
+     "en": "Load against ledger speed",
+     "id": "Beban dibanding kecepatan buku besar"
+    },
+    "rumus": "beban",
+    "satuan": "%",
+    "desimal": 0,
+    "bukti": "model",
+    "nada": "beban > 100",
+    "nadaTeks": {
+     "en": "More than the ledger handled in the benchmark",
+     "id": "Lebih dari yang sanggup ditangani buku besar di uji ukur"
+    }
+   }
+  ],
+  "grafik": {
+   "sumbuX": "kali",
+   "judul": {
+    "en": "Load on the ledger, %",
+    "id": "Beban buku besar, %"
+   },
+   "garis": [
+    {
+     "id": "pgSatu",
+     "label": {
+      "en": "Postgres, 1 per transaction",
+      "id": "Postgres, 1 per transaksi"
+     },
+     "rumus": "clamp(100 * laju / grid('tps', 1, putaran), 0, 250)"
+    },
+    {
+     "id": "pgBatch",
+     "label": {
+      "en": "Postgres, 100 per statement",
+      "id": "Postgres, 100 per perintah"
+     },
+     "rumus": "clamp(100 * laju / grid('tps', 2, putaran), 0, 250)"
+    },
+    {
+     "id": "tb",
+     "label": {
+      "en": "TigerBeetle",
+      "id": "TigerBeetle"
+     },
+     "rumus": "clamp(100 * laju / grid('tps', 3, putaran), 0, 250)"
+    }
+   ],
+   "batas": [
+    {
+     "y": 100,
+     "label": {
+      "en": "what the benchmark handled",
+      "id": "yang sanggup ditangani di uji ukur"
+     }
+    }
+   ]
+  },
+  "pratetap": [
+   {
+    "label": {
+     "en": "Whole sale",
+     "id": "Seluruh penjualan"
+    },
+    "nilai": {
+     "detik": 137,
+     "cara": 1,
+     "putaran": 1,
+     "kali": 0
+    }
+   },
+   {
+    "label": {
+     "en": "The moment it sold out",
+     "id": "Saat stok habis"
+    },
+    "nilai": {
+     "detik": 43,
+     "cara": 1,
+     "putaran": 1,
+     "kali": 0
+    }
+   },
+   {
+    "label": {
+     "en": "8x load, one at a time",
+     "id": "Beban 8x, satu per satu"
+    },
+    "nilai": {
+     "detik": 137,
+     "cara": 1,
+     "putaran": 1,
+     "kali": 3
+    }
+   },
+   {
+    "label": {
+     "en": "128x load, TigerBeetle",
+     "id": "Beban 128x, TigerBeetle"
+    },
+    "nilai": {
+     "detik": 137,
+     "cara": 3,
+     "putaran": 1,
+     "kali": 7
+    }
+   },
+   {
+    "label": {
+     "en": "256x load, TigerBeetle",
+     "id": "Beban 256x, TigerBeetle"
+    },
+    "nilai": {
+     "detik": 137,
+     "cara": 3,
+     "putaran": 1,
+     "kali": 8
+    }
+   }
+  ],
+  "asumsi": [
+   {
+    "en": "Paid, waiting, repeats and forged counts are running sums of the per-second rows in hasil/gateway/rekaman.json. At second 137 they equal the run summary (7,113 bills, 5,998 paid, 671 repeats ignored, 1,288 forged turned away). None of it is modelled.",
+    "id": "Angka lunas, menunggu, ulangan, dan palsu adalah jumlah berjalan dari baris per detik di hasil/gateway/rekaman.json. Di detik ke-137 angkanya sama dengan ringkasan uji (7.113 tagihan, 5.998 lunas, 671 ulangan diabaikan, 1.288 palsu ditolak). Tidak ada yang dimodelkan."
+   },
+   {
+    "en": "Ledger speed and answer time are the 9 runs in hasil/ledger/banding-1..3.json: 20,000 transfers from 32 writers into one account, measured on their own, not during the sale. The lab picks one real run and never blends them. The spread is real: Postgres in batches ran 5,423 a second in one run and 10,176 in another.",
+    "id": "Kecepatan dan waktu jawab buku besar adalah 9 putaran di hasil/ledger/banding-1..3.json: 20.000 transfer dari 32 penulis ke satu akun, diukur sendiri, bukan saat penjualan. Lab memilih satu putaran nyata dan tidak mencampurnya. Selisihnya nyata: Postgres per 100 sekaligus 5.423 per detik di satu putaran dan 10.176 di putaran lain."
+   },
+   {
+    "en": "Load is modelled: 214 paid orders a second, the busiest second of the recorded sale, doubled once per step. The lab assumes the ledger keeps the speed it showed at full load when the load is lower. Answer time at partial load was not measured: the 99% figure belongs to the full-load benchmark. The chart is cut off at 250%.",
+    "id": "Beban dimodelkan: 214 pesanan lunas per detik, detik tersibuk di penjualan yang direkam, digandakan tiap langkah. Lab menganggap buku besar tetap secepat saat diuji penuh ketika bebannya lebih rendah. Waktu jawab di beban sebagian tidak diukur: angka 99% milik uji beban penuh. Grafik dipotong di 250%."
+   },
+   {
+    "en": "The shop turned away 1,288 forged notifications, but the provider's own log counts only 314 forged ones sent. The recordings do not explain the gap. Our guess, not verified: a rejected notification is sent again on the provider's retry schedule and counted again.",
+    "id": "Toko menolak 1.288 notifikasi palsu, padahal catatan penyedia sendiri hanya menghitung 314 yang palsu terkirim. Rekaman tidak menjelaskan selisihnya. Dugaan kami, belum diperiksa: notifikasi yang ditolak dikirim lagi mengikuti jadwal ulang penyedia dan terhitung lagi."
+   },
+   {
+    "en": "The provider is a fake that misbehaves on purpose: 10% duplicates, 5% forged, 10% held back and late. A real provider's rates are not known here. \"Held back and late\" is our reading of the provider counter notif_pending_telat.",
+    "id": "Penyedianya tiruan yang sengaja dibuat nakal: 10% ganda, 5% palsu, 10% tertahan dan telat. Angka penyedia sungguhan tidak diketahui di sini. \"Tertahan dan telat\" adalah tafsir kami atas penghitung notif_pending_telat milik penyedia."
+   },
+   {
+    "en": "No order counted twice and no payment conflict is what the design guarantees (one indivisible status change per bill). The recording backs it; the sliders do not compute it. The signature check, the one-step status change and the ledger refusing unbalanced lines are design facts from ADR 0004 and 0005, not things the recordings measure on their own.",
+    "id": "Tidak ada pesanan ganda dan tidak ada konflik pembayaran adalah jaminan rancangannya (satu perubahan status yang tak terpotong per tagihan). Rekaman mendukungnya; slider tidak menghitungnya. Pemeriksaan tanda tangan, perubahan status satu langkah, dan buku besar yang menolak baris tak seimbang adalah fakta rancangan dari ADR 0004 dan 0005, bukan hal yang diukur rekaman sendiri."
+   }
+  ]
+ }
+}
