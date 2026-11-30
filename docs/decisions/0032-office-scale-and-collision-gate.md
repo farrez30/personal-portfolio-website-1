@@ -1,4 +1,4 @@
-# 0031. Office scale table and an automatic collision gate
+# 0032. Office scale table and an automatic collision gate
 
 Date: 2026-12-01. Status: Accepted. Decided by: Farrez ("Ya, A lalu B", after the audit of the 3D world).
 
