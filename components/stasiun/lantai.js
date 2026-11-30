@@ -318,7 +318,8 @@ export function susunLantai() {
     for (const sx of [-1, 1]) b.kotak(0.3, 3.6, LANTAI.dalam, W.putih, sx * LANTAI.lebar / 2, 1.8, 0, b.akar, undefined, { bevel: 0, bayang: false });
     b.kotak(LANTAI.lebar, 0.9, 0.3, W.putih, 0, 0.45, 4, b.akar, undefined, { bevel: 0, bayang: false });
     b.kotak(LANTAI.lebar, 0.4, 0.3, W.putih, 0, 3.25, 4, b.akar, undefined, { bevel: 0, bayang: false });
-    for (let x = -20; x <= 20; x += 4) if (Math.abs(x - 8) > 2.5) b.kotak(0.25, 2.3, 0.3, W.gelap, x, 1.55, 4, b.akar, undefined, { bevel: 0, bayang: false });
+    // kusen 0,32 bukan 0,3: sama tebal dengan fasad membuat mukanya sebidang dan bertarung di y 0,4 sampai 0,9
+    for (let x = -20; x <= 20; x += 4) if (Math.abs(x - 8) > 2.5) b.kotak(0.25, 2.3, 0.32, W.gelap, x, 1.55, 4, b.akar, undefined, { bevel: 0, bayang: false });
     // Kaca di kiri dan kanan celah: celahnya terbuka, kamera F4 keluar lewat sana tanpa menembus kaca.
     for (const [kiri, kanan] of [[-LANTAI.lebar / 2, CELAH_JENDELA[0]], [CELAH_JENDELA[1], LANTAI.lebar / 2]]) {
       b.tempel({ bentuk: "bidang", ukuran: [kanan - kiri, 2.3], bahan: "kaca", bayang: false, warna: W.putih }, susun([(kiri + kanan) / 2, 1.55, 4.16]));
