@@ -72,6 +72,10 @@ function siapkan(o) {
 }
 
 // `daftar` dan `kontak`: isi loker modul lab, urut seperti daftar HTML (ModulLab.jsx).
+// Zoom (bagian skala) dan kabur radial (bagian jarak ke pusat) serah terima antarskala.
+export const ZOOM_SILANG = 0.4;
+export const KABUR_SILANG = 0.08;
+
 export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {} } = {}) {
   const hp = matchMedia("(pointer: coarse)").matches || innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
@@ -376,8 +380,34 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   adeganLayar.add(quad);
   const kameraLayar = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+  // Komposit serah terima (masukan Farrez 1 Des 2026: kota ke peta ke globe terlalu instan, tanpa zoom atau kabur).
+  // Bingkai tahap lama dan baru digambar utuh, lengkap dengan garis tinta, ke target sendiri, lalu dicampur dengan
+  // zoom dan kabur radial: tahap lama membesar sambil memudar, tahap baru mulai membesar lalu mengendap, kabur
+  // memuncak di tengah. w yang sama berjalan mundur saat gulir balik, jadi efeknya dua arah.
+  const komposit = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      uniforms: { tA: { value: null }, tB: { value: null }, w: { value: 0 }, kabur: { value: 0 }, zA: { value: 1 }, zB: { value: 1 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: `
+        uniform sampler2D tA, tB; uniform float w, kabur, zA, zB; varying vec2 vUv;
+        vec3 ambil(sampler2D t, float z){ vec3 s = vec3(0.); vec2 d = vUv - .5;
+          for (int i = 0; i < 14; i++) { float k = float(i) / 13.; s += texture2D(t, .5 + d / (z * (1. - kabur * k))).rgb; }
+          return s / 14.; }
+        void main(){
+          gl_FragColor = vec4(mix(ambil(tA, zA), ambil(tB, zB), smoothstep(0.2, 0.8, w)), 1.);
+          #include <colorspace_fragment>
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  const adeganKomposit = new THREE.Scene();
+  adeganKomposit.add(komposit);
+
   // Lapisan silang: bingkai tahap tujuan selama serah terima (dibuat saat pertama dipakai).
   let rtLapis = null;
+  let rtMasuk = null;
   const info = { calls: 0, segitiga: 0, maksCalls: 0, bingkai: 0, pertama: {}, panas };
   // Satu tahap: pass normal + depth, pass warna ke target MSAA, lalu quad tepi ke `keluar`.
   // Selisih warna langit (linear) terhadap latar tahap, dihitung sekali per tahap.
@@ -439,10 +469,20 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const t0 = performance.now();
     if (p.silang && tahap[p.silang.tahap]) {
       if (!rtLapis) rtLapis = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
+      if (!rtMasuk) rtMasuk = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
       pasang(p.silang);
       gambarTahap(p.silang.tahap, rtLapis, 0);
       pasang(p);
-      gambarTahap(p.tahap, null, p.silang.w, akhirDari(p.tahap, p.silang.tahap, p.silang.w));
+      gambarTahap(p.tahap, rtMasuk, 0, akhirDari(p.tahap, p.silang.tahap, p.silang.w));
+      const w = p.silang.w;
+      const halus = w * w * (3 - 2 * w);
+      const k = komposit.material.uniforms;
+      [k.tA.value, k.tB.value, k.w.value] = [rtLapis.texture, rtMasuk.texture, w];
+      k.kabur.value = KABUR_SILANG * Math.sin(Math.PI * w);
+      k.zA.value = 1 + ZOOM_SILANG * halus;
+      k.zB.value = 1 + ZOOM_SILANG * (1 - halus);
+      renderer.setRenderTarget(null);
+      renderer.render(adeganKomposit, kameraLayar);
     } else gambarTahap(p.tahap, null, 0, akhirDari(p.tahap));
     if (baru.length) {
       if (uji) {
@@ -605,6 +645,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     rtWarna.setSize(pw, ph);
     rtNormal.setSize(pw, ph);
     rtLapis?.setSize(pw, ph);
+    rtMasuk?.setSize(pw, ph);
     quad.material.uniforms.res.value.set(pw, ph);
     camera.aspect = w / h;
     const tegakBaru = w / h < 0.8;
@@ -697,8 +738,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     pasang(pose);
     if (tampak.includes("gedung")) aturKota(t, ramai);
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
-    // Rute satu cabang tumbuh sejalan gulir babak langkah-kecil; sesudahnya utuh.
-    tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.1) / 0.5 : 0);
+    // Satu cabang tumbuh dulu, lalu jaringan melebar ke kota lain sejalan gulir babak langkah-kecil (k 0 di geser 0,08,
+    // k 1 di geser 0,7); sesudahnya utuh.
+    tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.08) / 0.62 : 0);
     // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran otomatis juga berhenti
     // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku), dan saat dijeda bumi menahan arah tarikan pengguna.
     tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt });
@@ -907,6 +949,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           });
         });
       rtLapis?.dispose();
+      rtMasuk?.dispose();
+      komposit.geometry.dispose();
+      komposit.material.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         [].concat(o.material ?? []).forEach((m) => {

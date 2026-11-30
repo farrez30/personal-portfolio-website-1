@@ -40,8 +40,8 @@ const KELUAR = {
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["jendela", 2.8, "celah jendela tanpa tiang"],
-  ramai: ["serah-peta", 0.9, "gedung klien jadi titik merah"],
-  "langkah-kecil": ["serah-globe", 0.3, "Jakarta jadi titik di globe"],
+  ramai: ["serah-peta", 1.8, "gedung klien jadi titik merah, kamera menjauh dengan zoom dan kabur"],
+  "langkah-kecil": ["serah-globe", 1.6, "Jakarta jadi titik di globe, zoom keluar dan kabur"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
 };
 

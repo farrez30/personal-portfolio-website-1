@@ -362,7 +362,7 @@ test("serah-peta: bagian kota tidak memotong benda apa pun, dengan jarak aman se
   }
 });
 
-test("serah-peta: silang kota ke peta 0,3 detik, bobotnya hanya naik", () => {
+test("serah-peta: silang kota ke peta sekitar 0,6 detik, bobotnya hanya naik", () => {
   for (const j of satu("serah-peta")) {
     const dur = ANCHOR_V5[j.i].durasi;
     let lalu = 0;
@@ -376,7 +376,7 @@ test("serah-peta: silang kota ke peta 0,3 detik, bobotnya hanya naik", () => {
       if (q.silang) assert.equal(q.silang.tahap, "peta");
     }
     const lama = (silang.at(-1) - silang[0]) * dur;
-    assert.ok(lama > 0.27 && lama < 0.33, `${j.nama}: silang ${lama} s`);
+    assert.ok(lama > 0.5 && lama < 0.7, `${j.nama}: silang ${lama} s`);
   }
 });
 
@@ -439,9 +439,9 @@ test("peta: bingkai selalu penuh peta, di babak langkah-kecil (dengan dorongan) 
   }
 });
 
-test("serah-globe: silang penuh 0,3 detik, Jakarta di depan kamera di peta dan di globe", () => {
+test("serah-globe: silang penuh 1,6 detik, Jakarta di depan kamera di peta dan di globe", () => {
   for (const j of satu("serah-globe")) {
-    assert.equal(ANCHOR_V5[j.i].durasi, 0.3);
+    assert.equal(ANCHOR_V5[j.i].durasi, 1.6);
     for (const e of RAPAT_SERAH.filter((e) => e > 0 && e < 1)) {
       const q = pada(j, e);
       assert.ok(q.silang && q.tahap === "peta" && q.silang.tahap === "globe", `${j.nama} di ${e}`);
