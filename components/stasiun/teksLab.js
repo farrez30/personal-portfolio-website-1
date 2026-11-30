@@ -7,4 +7,6 @@ export const TEKS_LAB = {
   lengkap: { id: "Lihat proyek", en: "View project" },
   dibuka: { id: "dibuka", en: "opened" },
   berikutnya: { id: "Berikutnya", en: "Next" },
+  ciutkan: { id: "Ciutkan daftar proyek", en: "Collapse the project list" },
+  bukaDaftar: { id: "Tampilkan daftar proyek", en: "Show the project list" },
 };
