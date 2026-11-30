@@ -14,6 +14,8 @@ import {
   kurvaRute,
   KOTA_PETA,
   RUTE_PETA,
+  SUSUNAN_RUTE,
+  susunRute,
   TITIK_PETA,
   R_BUMI,
   keBola,
@@ -57,6 +59,45 @@ test("rute satu cabang: dari Jakarta ke Surabaya, melengkung di atas bidang peta
   assert.deepEqual(a, keLokal(...KOTA_PETA.jakarta, TITIK_PETA.y));
   assert.deepEqual(b, keLokal(...KOTA_PETA.surabaya, TITIK_PETA.y));
   assert.ok(c[1] > TITIK_PETA.y + 10);
+});
+
+test("peta: dua puluh satu kota besar Indonesia dari Sabang sampai Papua, tanpa dobel", () => {
+  const nama = Object.keys(KOTA_PETA);
+  assert.ok(nama.length >= 21, "hanya " + nama.length);
+  for (const n of ["jakarta", "surabaya", "medan", "palembang", "bandung", "semarang", "yogyakarta", "denpasar", "pontianak", "banjarmasin", "makassar", "manado", "ambon", "jayapura", "kupang", "mataram"]) assert.ok(KOTA_PETA[n], n);
+  for (let i = 0; i < nama.length; i++) for (let j = i + 1; j < nama.length; j++) {
+    const [a, b] = [KOTA_PETA[nama[i]], KOTA_PETA[nama[j]]];
+    assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.4, nama[i] + " dan " + nama[j] + " berhimpit");
+  }
+  const lons = nama.map((n) => KOTA_PETA[n][0]);
+  assert.ok(Math.min(...lons) < 99 && Math.max(...lons) > 140, "dari Sumatra utara sampai Papua");
+});
+
+test("rute melebar: cabang pertama Jakarta ke Surabaya, lalu menyebar keluar sampai semua kota tersambung", () => {
+  const s = SUSUNAN_RUTE;
+  const nama = Object.keys(KOTA_PETA);
+  assert.equal(s.length, nama.length - 1, "satu rute per kota selain Jakarta");
+  assert.deepEqual([s[0].dari, s[0].ke], ["jakarta", "surabaya"]);
+  assert.deepEqual([s[0].mulai, s[0].akhir], [0, 0.3], "satu cabang dulu, hasilnya kelihatan");
+  const tersambung = new Set(["jakarta"]);
+  let mulaiLalu = 0;
+  for (const r of s) {
+    assert.ok(tersambung.has(r.dari), r.ke + ": induk " + r.dari + " belum tersambung");
+    assert.ok(!tersambung.has(r.ke), r.ke + " ganda");
+    // induk = kota terdekat di antara yang sudah tersambung
+    const d = (x, y) => Math.hypot(KOTA_PETA[x][0] - KOTA_PETA[y][0], KOTA_PETA[x][1] - KOTA_PETA[y][1]);
+    for (const t of tersambung) assert.ok(d(r.dari, r.ke) <= d(t, r.ke) + 1e-9 || r === s[0], r.ke + ": " + t + " lebih dekat dari " + r.dari);
+    tersambung.add(r.ke);
+    assert.ok(r.mulai >= mulaiLalu && r.akhir > r.mulai && r.akhir <= 1 + 1e-9, r.ke + ": jendela waktu");
+    mulaiLalu = r.mulai;
+  }
+  assert.equal(tersambung.size, nama.length);
+  assert.ok(s.at(-1).akhir > 0.95, "rute terakhir selesai di ujung babak");
+  assert.ok(s[1].mulai >= 0.3 - 1e-9, "melebar baru sesudah cabang pertama selesai");
+  // makin jauh dari Jawa makin akhir: Jayapura sesudah Bandung, Medan sesudah Semarang
+  const urut = (n) => s.findIndex((r) => r.ke === n);
+  assert.ok(urut("bandung") < urut("makassar") && urut("makassar") < urut("jayapura") && urut("semarang") < urut("medan"));
+  assert.deepEqual(susunRute(), s, "deterministik");
 });
 
 test("satelit: satu per klien di orbit kelompoknya, tanpa satelit pengisi", () => {

@@ -1,0 +1,70 @@
+// Adegan peta dan globe dibangun betulan di Node (three.js tanpa WebGL): menangkap impor yang hilang dan memeriksa
+// perilaku nyata, bukan hanya teks sumber. Tekstur tidak dimuat (fetch tidak pernah selesai).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.fetch = () => new Promise(() => {});
+const { buatPeta, buatGlobe } = await import("../components/stasiun/peta3d.js");
+const { SUSUNAN_RUTE } = await import("../components/stasiun/peta.js");
+const { JUMLAH_HUB, SIMPUL } = await import("../components/stasiun/jaringan.js");
+const { VARIAN } = await import("../components/stasiun/satelit.js");
+
+test("peta: jaringan tumbuh bertahap, kota menyala merah begitu rutenya sampai", () => {
+  const { scene, atur } = buatPeta({ ramp: null, hp: false });
+  const rute = scene.children.filter((o) => o.name === "rute" || o.name.startsWith("rute-"));
+  const kota = scene.getObjectByName("kota");
+  assert.equal(rute.length, SUSUNAN_RUTE.length);
+  assert.equal(kota.count, SUSUNAN_RUTE.length);
+  const merah = () => { const w = kota.instanceColor.array; let n = 0; for (let i = 0; i < kota.count; i++) if (w[i * 3] > 0.6 && w[i * 3 + 1] < 0.5) n++; return n; };
+  const tampak = () => rute.filter((r) => r.visible).length;
+
+  atur(0);
+  assert.equal(tampak(), 0, "awal: belum ada rute");
+  assert.equal(merah(), 0);
+  atur(0.15);
+  assert.equal(tampak(), 1, "satu cabang dulu");
+  assert.equal(merah(), 0, "belum sampai, kota masih abu-abu");
+  atur(0.3);
+  assert.equal(tampak(), 1);
+  assert.equal(merah(), 1, "cabang pertama sampai: Surabaya merah");
+  atur(0.55);
+  assert.ok(tampak() > 3 && tampak() < SUSUNAN_RUTE.length, "melebar: tampak " + tampak());
+  atur(1);
+  assert.equal(tampak(), SUSUNAN_RUTE.length);
+  assert.equal(merah(), SUSUNAN_RUTE.length, "semua kota tersambung");
+  atur(0.3);
+  assert.equal(merah(), 1, "gulir balik menarik jaringan kembali");
+  // rute yang tumbuh: rentang gambar mengikuti k
+  atur(0.2);
+  const r0 = rute[0].geometry.drawRange.count;
+  atur(0.25);
+  assert.ok(rute[0].geometry.drawRange.count > r0);
+});
+
+test("globe: satu grup dunia berisi bumi, jaringan, cincin, dan satelit; stasiun di luar; jaringan hanya saat diminta", () => {
+  const { scene, atur, seret, info } = buatGlobe({ ramp: null, hp: false });
+  const dunia = scene.getObjectByName("dunia");
+  assert.ok(dunia);
+  for (const v of VARIAN) assert.equal(scene.getObjectByName("satelit-" + v).parent, dunia);
+  assert.equal(scene.getObjectByName("stasiun").parent, scene);
+  assert.equal(scene.getObjectByName("bumi").parent, dunia);
+  assert.equal(info().kota, SIMPUL.length);
+  assert.ok(SIMPUL.length > JUMLAH_HUB + 400);
+  const garis = scene.getObjectByName("jaringan-garis");
+  atur(0, { jaringan: false, putar: false, tetap: false, dtNyata: 0 });
+  assert.equal(garis.visible, false);
+  atur(0, { jaringan: true, putar: true, tetap: true, dtNyata: 0 });
+  assert.equal(garis.visible, true);
+  // tarikan: kuaternion dunia berubah, satelit ikut karena anak grup
+  const q0 = dunia.quaternion.clone();
+  assert.equal(seret.aktif(), false);
+  seret.mulai();
+  seret.geser(0.5, 0.2, 0.016);
+  atur(0.016, { jaringan: true, putar: true, tetap: true, dtNyata: 0.016 });
+  assert.equal(seret.aktif(), true);
+  assert.ok(dunia.quaternion.angleTo(q0) > 0.3, "dunia berputar mengikuti tarikan");
+  seret.lepas(1);
+  // kamera pergi: kembali ke arah dasar dengan waktu nyata walau jam globe beku
+  for (let i = 0; i < 120; i++) atur(0.016, { jaringan: false, putar: false, tetap: false, dtNyata: 1 / 60 });
+  assert.ok(dunia.quaternion.angleTo(q0) < 1e-3, "kembali ke dasar");
+});

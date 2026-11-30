@@ -26,7 +26,9 @@ export const BIDANG_PETA = {
   dalam: (s1 - s0) * SKALA_PETA,
   pusat: keLokal((b0 + b1) / 2, (s0 + s1) / 2),
 };
-// Kota besar di peta (desain/cerita-v5/peta.mjs). Jakarta titik merah, rute satu cabang ke Surabaya.
+// Kota besar di peta: ibu kota provinsi dan kota terbesar dari Sabang sampai Papua. Jakarta titik merah, rute pertama
+// satu cabang ke Surabaya, lalu jaringannya melebar ke semua kota lain sejalan gulir (susunRute). Koordinat dari
+// Natural Earth populated places 10m (domain publik), dibulatkan 0,1 derajat.
 export const KOTA_PETA = {
   jakarta: [106.8, -6.2],
   surabaya: [112.7, -7.3],
@@ -36,6 +38,19 @@ export const KOTA_PETA = {
   denpasar: [115.2, -8.6],
   jayapura: [140.7, -2.5],
   pontianak: [109.3, 0],
+  palembang: [104.8, -3.0],
+  pekanbaru: [101.4, 0.6],
+  padang: [100.4, -1.0],
+  bandarlampung: [105.3, -5.4],
+  bandung: [107.6, -6.9],
+  semarang: [110.4, -7.0],
+  yogyakarta: [110.4, -7.8],
+  mataram: [116.1, -8.6],
+  kupang: [123.6, -10.2],
+  banjarmasin: [114.6, -3.3],
+  samarinda: [117.2, -0.5],
+  manado: [124.8, 1.5],
+  ambon: [128.2, -3.7],
 };
 export const RUTE_PETA = ["jakarta", "surabaya"];
 // Penanda di atas bidang: titik Jakarta (jari-jari 3) dan cincinnya (5 sampai 6), cabang (2,4),
@@ -48,9 +63,33 @@ export function kurvaRute(dari = RUTE_PETA[0], ke = RUTE_PETA[1]) {
   const a = keLokal(...KOTA_PETA[dari], TITIK_PETA.y);
   const b = keLokal(...KOTA_PETA[ke], TITIK_PETA.y);
   const j = Math.hypot(...a.map((v, i) => v - b[i]));
-  const c = [(a[0] + b[0]) / 2, 10 + j * 0.12, (a[2] + b[2]) / 2];
+  // rute pendek (Jakarta ke Bandung) tidak boleh jadi paku: tinggi dasarnya ikut panjang sampai 10
+  const c = [(a[0] + b[0]) / 2, Math.min(10, j * 0.35) + j * 0.12, (a[2] + b[2]) / 2];
   return { a, c, b };
 }
+
+// Urutan jaringan melebar di babak langkah-kecil. Rute pertama (Jakarta ke Surabaya, "satu cabang dulu") tumbuh di k 0
+// sampai 0,3; sesudah itu kota lain tersambung berurutan dari yang terdekat ke Jawa ke yang terjauh, tiap kota ke kota
+// terdekat yang sudah tersambung, jadi Sumatra, Kalimantan, Sulawesi, Nusa Tenggara, dan Papua terisi seperti
+// jaringan yang menyebar, bukan semua keluar dari Jakarta. Rute ke-j mulai di k 0,3 + 0,5 j / (n - 1) dan tumbuh
+// selama 0,2, jadi yang terakhir selesai tepat di k = 1.
+const gradasi = (x, y) => Math.hypot(KOTA_PETA[x][0] - KOTA_PETA[y][0], KOTA_PETA[x][1] - KOTA_PETA[y][1]);
+export function susunRute() {
+  const [awal, tujuan] = RUTE_PETA;
+  const sisa = Object.keys(KOTA_PETA)
+    .filter((n) => n !== awal && n !== tujuan)
+    .sort((x, y) => Math.min(gradasi(x, awal), gradasi(x, tujuan)) - Math.min(gradasi(y, awal), gradasi(y, tujuan)));
+  const rute = [{ dari: awal, ke: tujuan, mulai: 0, akhir: 0.3 }];
+  const tersambung = [awal, tujuan];
+  sisa.forEach((ke, j) => {
+    const dari = tersambung.reduce((t, n) => (gradasi(n, ke) < gradasi(t, ke) ? n : t));
+    const mulai = 0.3 + (0.5 * j) / Math.max(1, sisa.length - 1);
+    rute.push({ dari, ke, mulai, akhir: mulai + 0.2 });
+    tersambung.push(ke);
+  });
+  return rute;
+}
+export const SUSUNAN_RUTE = susunRute();
 
 // Pose babak langkah-kecil (previs, fov sama dengan babak lain): Nusantara utuh, utara di atas.
 export const POSE_PETA = {

@@ -9,6 +9,7 @@ import {
   BIDANG_PETA,
   KOTA_PETA,
   RUTE_PETA,
+  SUSUNAN_RUTE,
   TITIK_PETA,
   keLokal,
   kurvaRute,
@@ -117,31 +118,45 @@ export function buatPeta({ ramp, hp, siap }) {
   const cincin = new THREE.Mesh(new THREE.RingGeometry(...TITIK_PETA.cincin, 48), new THREE.MeshBasicMaterial({ color: MERAH, side: THREE.DoubleSide }));
   cincin.rotation.x = -Math.PI / 2;
   cincin.position.copy(jakarta.position);
-  const cabang = new THREE.Mesh(bola(TITIK_PETA.cabang, 16, 12), toon(MERAH));
-  cabang.position.set(...titik(RUTE_PETA[1]));
-  cabang.name = "cabang";
-  const { a, c, b } = kurvaRute();
+  // Kota: satu InstancedMesh, abu-abu sampai rutenya sampai, lalu merah. Rute: satu tabung per rute, tumbuh dari
+  // induknya sejalan gulir (SUSUNAN_RUTE: cabang pertama ke Surabaya, lalu menyebar keluar).
+  const abu = new THREE.Color(ABU);
+  const merah = new THREE.Color(MERAH);
+  const kota = new THREE.InstancedMesh(bola(TITIK_PETA.cabang, 12, 8), toon(0xffffff), SUSUNAN_RUTE.length);
+  const mTitik = new THREE.Matrix4();
+  SUSUNAN_RUTE.forEach((r, i) => {
+    kota.setMatrixAt(i, mTitik.makeTranslation(...titik(r.ke)));
+    kota.setColorAt(i, abu);
+  });
+  kota.name = "kota";
   const SEG = 40;
-  const rute = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(a), v3(c), v3(b)), SEG, 0.5, 6), new THREE.MeshBasicMaterial({ color: MERAH }));
-  rute.name = "rute";
-  // Kota lain: satu geometri gabungan abu-abu.
-  const lain = Object.keys(KOTA_PETA)
-    .filter((n) => !RUTE_PETA.includes(n))
-    .map((n) => bola(TITIK_PETA.kota, 12, 8).translate(...titik(n)));
-  const kota = new THREE.Mesh(mergeGeometries(lain), toon(ABU));
-  lain.forEach((g) => g.dispose());
-  scene.add(jakarta, cincin, cabang, rute, kota);
+  const bahanRute = new THREE.MeshBasicMaterial({ color: MERAH });
+  const rute = SUSUNAN_RUTE.map((r, i) => {
+    const { a, c, b } = kurvaRute(r.dari, r.ke);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(a), v3(c), v3(b)), SEG, i === 0 ? 0.5 : 0.4, 6), bahanRute);
+    m.name = i === 0 ? "rute" : "rute-" + r.ke;
+    m.visible = false;
+    return m;
+  });
+  scene.add(jakarta, cincin, kota, ...rute);
+  const sampai = new Array(SUSUNAN_RUTE.length).fill(false);
 
   return {
     scene,
     janji,
-    // Rute satu cabang tumbuh dari Jakarta ke Surabaya sejalan gulir babak (k 0..1); cabang
-    // menyala begitu rute sampai.
+    // Jaringan tumbuh sejalan gulir babak (k 0..1): satu cabang dulu, lalu melebar. Kota menyala merah begitu
+    // rutenya sampai.
     atur(k) {
-      const n = Math.round(Math.min(1, Math.max(0, k)) * SEG);
-      rute.geometry.setDrawRange(0, n * 6 * 6);
-      rute.visible = n > 0;
-      cabang.visible = n === SEG;
+      SUSUNAN_RUTE.forEach((r, i) => {
+        const n = Math.round(Math.min(1, Math.max(0, (k - r.mulai) / (r.akhir - r.mulai))) * SEG);
+        rute[i].geometry.setDrawRange(0, n * 6 * 6);
+        rute[i].visible = n > 0;
+        if ((n === SEG) !== sampai[i]) {
+          sampai[i] = n === SEG;
+          kota.setColorAt(i, sampai[i] ? merah : abu);
+          kota.instanceColor.needsUpdate = true;
+        }
+      });
     },
   };
 }
@@ -286,7 +301,11 @@ export function buatGlobe({ ramp, hp, siap }) {
   // paket cahaya tipis yang cepat, dan kota yang berdenyut saat paket tiba (ADR 0030 dan 0031). Garis setinggi-tingginya
   // 12 satuan di atas permukaan, di bawah orbit satelit terendah, jadi tidak pernah bersilangan dengan garis orbit.
   const kutub = new THREE.Group();
-  kutub.add(jakarta, cabang, busur);
+  // Kota-kota yang sudah tersambung di peta tetap merah di globe.
+  const gKota = SUSUNAN_RUTE.slice(1).map((r) => bola(TITIK_BOLA.cabang, 8, 6).translate(...keBola(...KOTA_PETA[r.ke])));
+  const kotaMerah = new THREE.Mesh(mergeGeometries(gKota), merah);
+  gKota.forEach((x) => x.dispose());
+  kutub.add(jakarta, cabang, busur, kotaMerah);
   const R_JAR = R_BUMI + 0.35;
   const urutHub = new Map(Object.keys(KOTA_DUNIA).map((k, i) => [k, i]));
   const ll = (n) => [SIMPUL[n].lon, SIMPUL[n].lat];
