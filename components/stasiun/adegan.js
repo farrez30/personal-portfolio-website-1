@@ -22,7 +22,7 @@ import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
-import { buatPeta, buatGlobe } from "./peta3d.js";
+import { buatPeta, buatGlobe, LATAR_PETA, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
 const LATAR = 0xf3ece0;
@@ -124,9 +124,8 @@ function siapkan(o) {
 }
 
 // `daftar` dan `kontak`: isi loker modul lab, urut seperti daftar HTML (ModulLab.jsx).
-// Zoom (bagian skala) dan kabur radial (bagian jarak ke pusat) serah terima antarskala.
-export const ZOOM_SILANG = 0.4;
-export const KABUR_SILANG = 0.08;
+// Penanda merah serah terima kota ke peta: jari-jari dalam piksel CSS, warna titik Jakarta peta.
+export const PENANDA_PX = 5;
 
 export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {} } = {}) {
   const hp = matchMedia("(pointer: coarse)").matches || innerWidth < 768;
@@ -431,10 +430,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         langitBawah: { value: new THREE.Vector3() },
         vignette: { value: 0 },
         butir: { value: 0 },
+        // kabut layar serah terima (warna, kuat), jari-jari lingkaran bening (bagian tinggi bingkai),
+        // dan penanda merah (x, y di uv, jari-jari piksel, kuat), keduanya berpusat di titik fokus
+        kabut: { value: new THREE.Vector4(0, 0, 0, 0) },
+        kabutJari: { value: 0 },
+        penanda: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
+        merah: { value: new THREE.Color(MERAH_PETA) },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir, kabutJari; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 kabut, penanda; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
         void main(){
@@ -450,6 +455,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
           vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
+          if (kabut.w > 0.) { float r = length((vUv - penanda.xy) * vec2(res.x / res.y, 1.)); c = mix(c, kabut.rgb, kabut.w * smoothstep(kabutJari, kabutJari * 2.2 + .02, r)); }
+          if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
           if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
@@ -463,34 +470,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   adeganLayar.add(quad);
   const kameraLayar = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-  // Komposit serah terima (masukan Farrez 1 Des 2026: kota ke peta ke globe terlalu instan, tanpa zoom atau kabur).
-  // Bingkai tahap lama dan baru digambar utuh, lengkap dengan garis tinta, ke target sendiri, lalu dicampur dengan
-  // zoom dan kabur radial: tahap lama membesar sambil memudar, tahap baru mulai membesar lalu mengendap, kabur
-  // memuncak di tengah. w yang sama berjalan mundur saat gulir balik, jadi efeknya dua arah.
-  const komposit = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({
-      uniforms: { tA: { value: null }, tB: { value: null }, w: { value: 0 }, kabur: { value: 0 }, zA: { value: 1 }, zB: { value: 1 } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
-      fragmentShader: `
-        uniform sampler2D tA, tB; uniform float w, kabur, zA, zB; varying vec2 vUv;
-        vec3 ambil(sampler2D t, float z){ vec3 s = vec3(0.); vec2 d = vUv - .5;
-          for (int i = 0; i < 14; i++) { float k = float(i) / 13.; s += texture2D(t, .5 + d / (z * (1. - kabur * k))).rgb; }
-          return s / 14.; }
-        void main(){
-          gl_FragColor = vec4(mix(ambil(tA, zA), ambil(tB, zB), smoothstep(0.2, 0.8, w)), 1.);
-          #include <colorspace_fragment>
-        }`,
-      depthTest: false,
-      depthWrite: false,
-    }),
-  );
-  const adeganKomposit = new THREE.Scene();
-  adeganKomposit.add(komposit);
-
   // Lapisan silang: bingkai tahap tujuan selama serah terima (dibuat saat pertama dipakai).
   let rtLapis = null;
-  let rtMasuk = null;
   const info = { calls: 0, segitiga: 0, maksCalls: 0, bingkai: 0, pertama: {}, panas };
   // Satu tahap: pass normal + depth, pass warna ke target MSAA, lalu quad tepi ke `keluar`.
   // Selisih warna langit (linear) terhadap latar tahap, dihitung sekali per tahap.
@@ -516,6 +497,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     u.langitBawah.value.copy(langit.bawah);
     u.vignette.value = akhir?.vignette ?? 0;
     u.butir.value = akhir?.butir ?? 0;
+    u.kabut.value.w = akhir?.kabut ?? 0;
+    u.penanda.value.w = akhir?.penanda ?? 0;
     // titik cahaya (glow, debu) berukuran meter: skala piksel per meter mengikuti kamera dan target
     const px = pikselPerSatuan(rtWarna.height, camera.fov);
     for (const t of sc.userData.titikCahaya ?? []) t.material.uniforms.uPx.value = px;
@@ -545,6 +528,20 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     vignette: kualitas.vignette ? LAYAR[nama].vignette + (LAYAR[silang].vignette - LAYAR[nama].vignette) * w : 0,
     butir: kualitas.butir ? BUTIR : 0,
   });
+  // Kabut dan penanda serah terima kota ke peta (naskah.js efekSerahPeta), dipusatkan di titik fokus
+  // pose utama yang diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di
+  // kedua tahap.
+  const fokusLayar = new THREE.Vector3();
+  const warnaKabut = new THREE.Color(LATAR_PETA);
+  const efekSerah = (p, akhir) => {
+    if (!p.kabut && !p.penanda) return akhir;
+    const u = quad.material.uniforms;
+    fokusLayar.set(...p.fokus).project(camera);
+    u.penanda.value.set((fokusLayar.x + 1) / 2, (fokusLayar.y + 1) / 2, PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height)), 0);
+    u.kabut.value.set(warnaKabut.r, warnaKabut.g, warnaKabut.b, 0);
+    u.kabutJari.value = p.kabutJari ?? 0;
+    return { ...akhir, kabut: p.kabut ?? 0, penanda: p.penanda ?? 0 };
+  };
   const gambar = (p) => {
     renderer.info.autoReset = false;
     renderer.info.reset();
@@ -552,21 +549,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const t0 = performance.now();
     if (p.silang && tahap[p.silang.tahap]) {
       if (!rtLapis) rtLapis = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
-      if (!rtMasuk) rtMasuk = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
       pasang(p.silang);
       gambarTahap(p.silang.tahap, rtLapis, 0);
       pasang(p);
-      gambarTahap(p.tahap, rtMasuk, 0, akhirDari(p.tahap, p.silang.tahap, p.silang.w));
-      const w = p.silang.w;
-      const halus = w * w * (3 - 2 * w);
-      const k = komposit.material.uniforms;
-      [k.tA.value, k.tB.value, k.w.value] = [rtLapis.texture, rtMasuk.texture, w];
-      k.kabur.value = KABUR_SILANG * Math.sin(Math.PI * w);
-      k.zA.value = 1 + ZOOM_SILANG * halus;
-      k.zB.value = 1 + ZOOM_SILANG * (1 - halus);
-      renderer.setRenderTarget(null);
-      renderer.render(adeganKomposit, kameraLayar);
-    } else gambarTahap(p.tahap, null, 0, akhirDari(p.tahap));
+      gambarTahap(p.tahap, null, p.silang.w, efekSerah(p, akhirDari(p.tahap, p.silang.tahap, p.silang.w)));
+    } else {
+      gambarTahap(p.tahap, null, 0, efekSerah(p, akhirDari(p.tahap)));
+    }
     if (baru.length) {
       if (uji) {
         const gl = renderer.getContext();
@@ -728,7 +717,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     rtWarna.setSize(pw, ph);
     rtNormal.setSize(pw, ph);
     rtLapis?.setSize(pw, ph);
-    rtMasuk?.setSize(pw, ph);
     quad.material.uniforms.res.value.set(pw, ph);
     camera.aspect = w / h;
     const tegakBaru = w / h < 0.8;
@@ -1033,9 +1021,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           });
         });
       rtLapis?.dispose();
-      rtMasuk?.dispose();
-      komposit.geometry.dispose();
-      komposit.material.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         [].concat(o.material ?? []).forEach((m) => {

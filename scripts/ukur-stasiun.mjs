@@ -28,11 +28,11 @@ const sela = arg.includes("--sela");
 const lab = arg.includes("--lab");
 // --kurangi: prefers-reduced-motion: reduce, untuk memeriksa semua perpindahan jadi potongan
 const kurangi = arg.includes("--kurangi");
-// --hanya 7,8: perpindahan dan babak yang dipotret dibatasi ke anchor ini (indeks anchor asal)
-const hanya = arg.includes("--hanya") ? nilai("--hanya", "").split(",").map(Number) : null;
-// --mundur: perpindahan juga direkam dari anchor i+1 kembali ke i (gulir mundur)
+// --hanya ramai,langkah-kecil: hanya perpindahan yang keluar dari anchor ini (tanpa potret diam per babak);
+// --langkah 50: jarak bingkai lembar kontak dalam ms; --mundur: tiap perpindahan juga dipotret mundur.
+const hanya = nilai("--hanya", "") ? nilai("--hanya", "").split(",") : null;
+const LANGKAH = Number(nilai("--langkah", 100));
 const mundur = arg.includes("--mundur");
-const dipilih = (i) => !hanya || hanya.includes(i);
 const hp = W < 768;
 mkdirSync(keluar, { recursive: true });
 
@@ -131,8 +131,7 @@ const keAnchor = (i) => js(`(() => { scrollTo(0, Math.max(0, ${titik[i].y} - inn
 const hasil = { layar: `${W}x${H}@${dpr}`, cpu, babak: [], pindah: [], galat };
 // 1. Diam di tiap babak
 let maks = 0;
-for (let i = 0; i < titik.length; i++) {
-  if (!dipilih(i) && !dipilih(i - 1)) continue;
+for (let i = 0; i < titik.length && !hanya; i++) {
   const aktif = await keAnchor(i);
   await tidur(2600);
   const kosong = await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`);
@@ -152,18 +151,26 @@ for (let i = 0; i < titik.length; i++) {
 
 // 2. Perpindahan, jam dibekukan: bingkai per 0,1 detik
 if (kontak) {
-  const arahan = [];
-  for (let i = 0; i + 1 < titik.length; i++) if (dipilih(i)) {
-    arahan.push([i, i + 1]);
-    if (mundur) arahan.push([i + 1, i]);
+  // Jam uji harus monoton: tiap perpindahan memakai T0 baru di atas yang lama.
+  let T0 = 1e7;
+  const arahUji = [];
+  for (let i = 0; i + 1 < titik.length; i++) {
+    if (hanya && !hanya.includes(titik[i].nama)) continue;
+    arahUji.push([i, i + 1]);
+    if (mundur) arahUji.push([i + 1, i]);
   }
-  for (const [i, j] of arahan) {
+  for (const [i, j] of arahUji) {
     await keAnchor(i);
     await tidur(1500);
+    // gulir dari jauh dirantai lewat semua anchor di antaranya (PR #156): tunggu sampai kamera diam
+    for (let n = 0; n < 80 && (await js(`window.__stasiunUji.waktu(null).blend`)); n++) await tidur(250);
+    await tidur(400);
     if (await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`)) continue;
-    const T0 = 1e7;
+    T0 += 1e6;
     await js(`window.__stasiunUji.waktu(${T0}); true`);
     const ke = await keAnchor(j);
+    // pemicu gulir butuh beberapa bingkai nyata sebelum perpindahan tercatat
+    await tidur(900);
     if (await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`)) {
       await js(`window.__stasiunUji.waktu(null); true`);
       continue;
@@ -171,19 +178,19 @@ if (kontak) {
     const map = join(keluar, `pindah-${String(i).padStart(2, "0")}-${titik[i].nama}-${ke}`);
     mkdirSync(map, { recursive: true });
     const bingkai = [];
-    for (let k = 0; k <= 70; k++) {
-      const s = await js(`(() => { const u = window.__stasiunUji; const x = u.waktu(${T0 + k * 100}); return { ...x, periksa: u.periksa() }; })()`);
+    for (let k = 0; k <= (70 * 100) / LANGKAH; k++) {
+      const s = await js(`(() => { const u = window.__stasiunUji; const x = u.waktu(${T0} + ${k * LANGKAH}); return { ...x, periksa: u.periksa() }; })()`);
       maks = Math.max(maks, s.calls);
-      const nama = `t${String(k).padStart(2, "0")}.jpg`;
+      const nama = `t${String(k).padStart(3, "0")}.jpg`;
       await foto(join(map, nama));
-      bingkai.push({ t: +(k / 10).toFixed(1), calls: s.calls, blend: s.blend, tahap: s.tahap, silang: s.silang, periksa: s.periksa, berkas: nama });
+      bingkai.push({ t: +((k * LANGKAH) / 1000).toFixed(2), calls: s.calls, blend: s.blend, tahap: s.tahap, silang: s.silang, periksa: s.periksa, berkas: nama });
       if (!s.blend && k > 2) break;
     }
     await js(`window.__stasiunUji.waktu(null); true`);
     hasil.pindah.push({ dari: titik[i].nama, ke, bingkai });
     // Lembar kontak: semua bingkai berlabel waktu, jarak raycast, dan draw call.
     const sel = bingkai
-      .map((b) => `<figure><img src="${b.berkas}"><figcaption>${b.t.toFixed(1)} s, ${b.periksa ? `${b.periksa.benda} ${b.periksa.jarak} m` : "kosong"}, ${b.calls} dc${b.silang ? `, silang ${b.silang}` : ""}</figcaption></figure>`)
+      .map((b) => `<figure><img src="${b.berkas}"><figcaption>${b.t.toFixed(2)} s, ${b.periksa ? `${b.periksa.benda} ${b.periksa.jarak} m` : "kosong"}, ${b.calls} dc${b.silang ? `, silang ${b.silang}` : ""}</figcaption></figure>`)
       .join("");
     const kolom = hp ? 6 : 4;
     writeFileSync(
@@ -193,7 +200,7 @@ if (kontak) {
   }
 }
 // 3. Disela di tengah lalu digulir balik
-if (sela) {
+if (sela && !hanya) {
   hasil.sela = [];
   for (let i = 0; i + 1 < titik.length; i++) {
     await keAnchor(i);

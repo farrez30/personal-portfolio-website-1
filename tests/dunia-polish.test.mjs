@@ -225,7 +225,7 @@ test("hiasiTahap: lab dapat kabut sewarna latar, peta dapat glow di luar pass te
   assert.equal(labMati.scene.fog, null);
 });
 
-test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render baru kecuali komposit serah terima", () => {
+test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render baru", () => {
   const kode = baca("components/stasiun/adegan.js").replace(/\/\/.*$/gm, "");
   assert.match(kode, /from "\.\/dunia\.js"/);
   assert.match(kode, /Object\.entries\(RAMP\)\.map\(\(\[nama, tingkat\]\) => \[nama, buatGradientMap\(kualitas\.gradasi \? tingkat : RAMP_LAMA\)\]\)/);
@@ -240,7 +240,7 @@ test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render
   assert.doesNotMatch(frag, /c \+= mix\(langitBawah/);
   // tidak ada composer, bloom, atau render target baru untuk lapisan ini
   assert.doesNotMatch(kode, /EffectComposer|BloomEffect|UnrealBloomPass|UnrealBloom/);
-  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 4, "rtWarna, rtNormal, rtLapis, dan rtMasuk (komposit serah terima, ADR 0036)");
+  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 3, "rtWarna, rtNormal, dan rtLapis (komposit kabur ADR 0036 dibuang di ADR 0037)");
   // visibilitas benda tanpa tepi dipulihkan ke keadaan semula, bukan dipaksa true
   assert.match(kode, /tanpa\.forEach\(\(o, i\) => \(o\.visible = lalu\[i\]\)\)/);
 });

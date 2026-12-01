@@ -10,7 +10,6 @@ import * as THREE from "three";
 import { susunLantai, susun, batas, LANTAI, TABLET, notaTerbang, FASAD, PINTU, TERAS, bukaPintu, daunPintu, SENSOR_PINTU } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE } from "../components/stasiun/naskah.js";
 import { kulitGedung, batasKota, JALAN_DEPAN, ATAP_KLIEN } from "../components/stasiun/kota.js";
-import { SILANG_PETA } from "../components/stasiun/naskah.js";
 import { BIDANG_PETA, JAKARTA_PETA, TITIK_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, lajuOrbit, ORBIT_STASIUN, JENDELA_STASIUN } from "../components/stasiun/peta.js";
 import { AKHIR_GLOBE, SILANG_LAB } from "../components/stasiun/naskah.js";
 import { susunLab, bendaLab } from "../components/stasiun/lab.js";
@@ -87,7 +86,8 @@ test("tiap jalur di dalam gedung tetap di atas lantai dan di dalam denah, hanya 
 test("kamera tidak pernah menengadah ke atas dinding (tanpa plafon, di atasnya latar kosong)", () => {
   // zoom-satelit mengejar stasiun di orbit miring, jadi kadang menengadah ke arah stasiun; di luar
   // angkasa dan di dalam modul (berplafon) tidak ada latar kosong. Aturannya dites di bagian F6.
-  for (const j of JALUR.filter((x) => x.jenis !== "zoom-satelit")) for (const e of SAMPEL) for (const q of lapisan(pada(j, e))) assert.ok(pitch(q) < 0.1, `${j.nama} di ${e}`);
+  // Lapis globe juga tidak: di sana "atas" adalah arah keluar dari bumi, bukan sumbu y (aturannya di tes globe).
+  for (const j of JALUR.filter((x) => x.jenis !== "zoom-satelit")) for (const e of SAMPEL) for (const q of lapisan(pada(j, e))) if (q.tahap !== "globe") assert.ok(pitch(q) < 0.1, `${j.nama} di ${e}`);
 });
 
 test("gulir mundur memutar jalur yang sama dengan waktu dibalik", () => {
@@ -436,55 +436,8 @@ test("serah-peta: bagian kota tidak memotong benda apa pun, dengan jarak aman se
   }
 });
 
-test("serah-peta: silang kota ke peta sekitar 0,6 detik, bobotnya hanya naik", () => {
-  for (const j of satu("serah-peta")) {
-    const dur = ANCHOR_V5[j.i].durasi;
-    let lalu = 0;
-    const silang = [];
-    for (const e of RAPAT_SERAH) {
-      const q = pada(j, e);
-      const w = q.tahap === "peta" ? 1 : (q.silang?.w ?? 0);
-      assert.ok(w >= lalu - 1e-12, `${j.nama} di ${e}: silang mundur`);
-      if (w > 0 && w < 1) silang.push(e);
-      lalu = w;
-      if (q.silang) assert.equal(q.silang.tahap, "peta");
-    }
-    const lama = (silang.at(-1) - silang[0]) * dur;
-    assert.ok(lama > 0.5 && lama < 0.7, `${j.nama}: silang ${lama} s`);
-  }
-});
-
-test("serah-peta: atap merah gedung klien tetap di bingkai dan mengecil jadi titik di tengah", () => {
-  for (const j of satu("serah-peta")) {
-    let lalu = Infinity;
-    for (const e of RAPAT_SERAH.filter((e) => e < SILANG_PETA[1])) {
-      const q = pada(j, e);
-      const cam = kamera(q, j.bingkai);
-      assert.ok(diBingkai(layar(cam, ATAP_KLIEN.pusat), 0.05), `${j.nama} di ${e}: atap keluar bingkai`);
-      const b = besarLayar(cam, ATAP_KLIEN.pusat, ATAP_KLIEN.lebar);
-      assert.ok(b <= lalu + 1e-9, `${j.nama} di ${e}: atap membesar lagi`);
-      lalu = b;
-    }
-    // di awal silang atapnya sudah kecil dan di titik bidik (tengah bagian di samping teks)
-    const q = pada(j, SILANG_PETA[0]);
-    const cam = kamera(q, j.bingkai);
-    const [v, c] = [layar(cam, ATAP_KLIEN.pusat), layar(cam, q.lihat)];
-    assert.ok(Math.hypot(v.x - c.x, v.y - c.y) < 0.05, `${j.nama}: atap di ${v.x}, ${v.y}`);
-    assert.ok(besarLayar(cam, ATAP_KLIEN.pusat, ATAP_KLIEN.lebar) < 0.06, `${j.nama}: atap masih besar`);
-  }
-});
-
-test("serah-peta: selama silang atap merah dan titik Jakarta berimpit, ukurannya setara", () => {
-  for (const j of satu("serah-peta")) for (let e = SILANG_PETA[0] + 0.02; e < SILANG_PETA[1]; e += 0.03) {
-    const q = pada(j, e);
-    assert.ok(q.silang, `${j.nama} di ${e}: tanpa silang`);
-    const [ck, cp] = [kamera(q, j.bingkai), kamera(q.silang, j.bingkai)];
-    const [a, b] = [layar(ck, ATAP_KLIEN.pusat), layar(cp, JAKARTA_PETA)];
-    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 0.1, `${j.nama} di ${e.toFixed(2)}: atap ${a.x.toFixed(3)},${a.y.toFixed(3)} Jakarta ${b.x.toFixed(3)},${b.y.toFixed(3)}`);
-    const rasio = besarLayar(ck, ATAP_KLIEN.pusat, ATAP_KLIEN.lebar) / besarLayar(cp, JAKARTA_PETA, 2 * TITIK_PETA.cincin[1]);
-    assert.ok(rasio > 0.6 && rasio < 1.6, `${j.nama} di ${e.toFixed(2)}: atap ${rasio} kali cincin`);
-  }
-});
+// Kontrak zoom serah terima kota ke peta dan peta ke globe (laju log, fokus di tengah, tukar
+// seukuran, silang pendek) ada di tests/stasiun-skala.test.mjs (ADR 0037).
 
 // Sudut bingkai yang tampak harus jatuh di bidang peta: tidak ada tepi kertas kosong.
 function bingkaiDiPeta(q, bingkai) {
@@ -513,24 +466,6 @@ test("peta: bingkai selalu penuh peta, di babak langkah-kecil (dengan dorongan) 
   }
 });
 
-test("serah-globe: silang penuh 1,6 detik, Jakarta di depan kamera di peta dan di globe", () => {
-  for (const j of satu("serah-globe")) {
-    assert.equal(ANCHOR_V5[j.i].durasi, 1.6);
-    for (const e of RAPAT_SERAH.filter((e) => e > 0 && e < 1)) {
-      const q = pada(j, e);
-      assert.ok(q.silang && q.tahap === "peta" && q.silang.tahap === "globe", `${j.nama} di ${e}`);
-      assert.ok(diBingkai(layar(kamera(q, j.bingkai), JAKARTA_PETA), 0.02), `${j.nama} di ${e}: Jakarta peta keluar bingkai`);
-      assert.ok(diBingkai(layar(kamera(q.silang, j.bingkai), JAKARTA_BOLA), 0.02), `${j.nama} di ${e}: Jakarta globe keluar bingkai`);
-    }
-    // di tengah silang titik Jakarta peta dan Jakarta globe berimpit
-    for (const e of [0.4, 0.5, 0.6]) {
-      const q = pada(j, e);
-      const [p, g] = [layar(kamera(q, j.bingkai), JAKARTA_PETA), layar(kamera(q.silang, j.bingkai), JAKARTA_BOLA)];
-      assert.ok(Math.hypot(p.x - g.x, p.y - g.y) < 0.15, `${j.nama} di ${e}: Jakarta peta ${p.x.toFixed(2)},${p.y.toFixed(2)} globe ${g.x.toFixed(2)},${g.y.toFixed(2)}`);
-    }
-  }
-});
-
 test("globe: kamera di luar bumi, Jakarta menghadap kamera, bumi utuh di bingkai babak penutup", () => {
   const iP = ANCHOR_V5.findIndex((a) => a.id === "penutup");
   const pose = BINGKAI.map(([n, b]) => [n, poseDalam(poseAnchor(iP, b.tegak), 0), b]);
@@ -541,7 +476,12 @@ test("globe: kamera di luar bumi, Jakarta menghadap kamera, bumi utuh di bingkai
     const jkt = new THREE.Vector3(...JAKARTA_BOLA);
     assert.ok(jkt.clone().normalize().dot(c.clone().sub(jkt).normalize()) > 0.3, `${nama}: Jakarta di sisi belakang`);
     const cam = kamera(q, bingkai);
-    assert.ok(diBingkai(layar(cam, [0, 0, 0]), 0.2), `${nama}: pusat bumi di tepi bingkai`);
+    // babak penutup: pusat bumi di dalam bingkai. Selama serah terima kamera globe mulai sebagai kamera peta
+    // yang dipindah ke bola (ADR 0037), jadi cukup titik bidiknya jatuh di bumi.
+    if (nama.startsWith("serah")) {
+      const sinar = new THREE.Ray(c, new THREE.Vector3(...q.lihat).sub(c).normalize());
+      assert.ok(sinar.intersectsSphere(new THREE.Sphere(new THREE.Vector3(), R_BUMI)), `${nama}: titik bidik di luar bumi`);
+    } else assert.ok(diBingkai(layar(cam, [0, 0, 0]), 0.2), `${nama}: pusat bumi di tepi bingkai`);
     // di babak penutup bumi utuh di bingkai; selama serah terima kamera boleh mulai dekat Jakarta
     if (!nama.startsWith("serah")) assert.ok(Math.asin(R_BUMI / c.length()) * 2 < (cam.fov * Math.PI) / 180, `${nama}: bumi lebih besar dari bingkai`);
   }
