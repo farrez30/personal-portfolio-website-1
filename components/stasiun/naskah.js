@@ -240,7 +240,7 @@ function catmullRom(titik, u) {
 // kamera turun, terbang masuk lewat pintu, dan mendarat di meja kebiasaan.
 // Sesudah pintu kamera langsung naik di atas trotoar (z 5,6 sampai 11) sebelum menyeberang jalan: taman
 // berpohon di seberang (tata kota ADR 0033) memenuhi layar bila kamera terbang rendah di atasnya.
-export const TITIK_PINTU = [[7.2, 2.1, 0.2], [6.95, 1.98, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 1.72, 7.2], [7.0, 2.6, 8.6], [7.1, 9, 10.6], [7.5, 40, 13.2], [9, 92, 17], [45, 210, 95], [185, 300, 300]];
+export const TITIK_PINTU = [[7.2, 2.1, 0.2], [6.95, 1.98, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 1.72, 7.2], [7.0, 2.9, 8.4], [7.1, 13, 10.2], [7.5, 40, 13.2], [9, 92, 17], [45, 210, 95], [185, 300, 300]];
 
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
 // lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
@@ -360,7 +360,7 @@ const JALUR = {
     // saat masih rendah pandangan tetap ke depan (jalan dan menara), baru menunduk setelah tinggi
     // begitu di luar pintu kamera menunduk ke jalan (mobil, trotoar), bukan lurus ke deretan pohon taman di
     // seberang; setelah tinggi menunduk lagi ke kota, lalu ke pose babak
-    const pitch = A.pitch + (-0.14 - A.pitch) * seg(s, 0, 0.3) + -0.16 * seg(s, 0.28, 0.42) + -0.12 * seg(s, 0.5, 0.7) + (B.pitch + 0.42) * seg(s, 0.7, 1);
+    const pitch = A.pitch + (-0.14 - A.pitch) * seg(s, 0, 0.3) + -0.1 * seg(s, 0.28, 0.42) + -0.18 * seg(s, 0.5, 0.7) + (B.pitch + 0.42) * seg(s, 0.7, 1);
     const log = (x, y, u) => Math.exp(Math.log(x) + (Math.log(y) - Math.log(x)) * u);
     const jarak = log(log(log(A.jarak, 8, seg(s, 0, 0.3)), 60, seg(s, 0.35, 0.65)), B.jarak, seg(s, 0.65, 1));
     const arah = arahDari(yaw, pitch);
