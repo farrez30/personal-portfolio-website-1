@@ -28,6 +28,11 @@ const sela = arg.includes("--sela");
 const lab = arg.includes("--lab");
 // --kurangi: prefers-reduced-motion: reduce, untuk memeriksa semua perpindahan jadi potongan
 const kurangi = arg.includes("--kurangi");
+// --hanya 7,8: perpindahan dan babak yang dipotret dibatasi ke anchor ini (indeks anchor asal)
+const hanya = arg.includes("--hanya") ? nilai("--hanya", "").split(",").map(Number) : null;
+// --mundur: perpindahan juga direkam dari anchor i+1 kembali ke i (gulir mundur)
+const mundur = arg.includes("--mundur");
+const dipilih = (i) => !hanya || hanya.includes(i);
 const hp = W < 768;
 mkdirSync(keluar, { recursive: true });
 
@@ -127,6 +132,7 @@ const hasil = { layar: `${W}x${H}@${dpr}`, cpu, babak: [], pindah: [], galat };
 // 1. Diam di tiap babak
 let maks = 0;
 for (let i = 0; i < titik.length; i++) {
+  if (!dipilih(i) && !dipilih(i - 1)) continue;
   const aktif = await keAnchor(i);
   await tidur(2600);
   const kosong = await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`);
@@ -146,13 +152,18 @@ for (let i = 0; i < titik.length; i++) {
 
 // 2. Perpindahan, jam dibekukan: bingkai per 0,1 detik
 if (kontak) {
-  for (let i = 0; i + 1 < titik.length; i++) {
+  const arahan = [];
+  for (let i = 0; i + 1 < titik.length; i++) if (dipilih(i)) {
+    arahan.push([i, i + 1]);
+    if (mundur) arahan.push([i + 1, i]);
+  }
+  for (const [i, j] of arahan) {
     await keAnchor(i);
     await tidur(1500);
     if (await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`)) continue;
     const T0 = 1e7;
     await js(`window.__stasiunUji.waktu(${T0}); true`);
-    const ke = await keAnchor(i + 1);
+    const ke = await keAnchor(j);
     if (await js(`document.querySelector(".stasiun").hasAttribute("data-kosong")`)) {
       await js(`window.__stasiunUji.waktu(null); true`);
       continue;

@@ -1,4 +1,4 @@
-// Naskah kamera cerita v5 arah G (ADR 0019, 0023, 0024): lantai kantor, keluar jendela ke kota, peta,
+// Naskah kamera cerita v5 arah G (ADR 0019, 0023, 0024, 0037): lantai kantor, keluar lewat pintu ke kota, peta,
 // globe malam, lalu masuk ke modul lab satelit. Satu anchor satu seksi halaman, seperti naskah toko
 // kaset (components/dunia/naskah.js); bedanya tiap anchor menyebut jenis perpindahan keluarnya.
 // Pose kamera lantai kantor datang dari components/stasiun/lantai.js (F2). Dipisah dari three.js
@@ -22,7 +22,7 @@ export const JENIS = {
   orbit: { makro: false }, // kamera memutari benda
   pilar: { makro: false }, // lewat di balik pilar struktur
   crane: { makro: false }, // naik, plafon dibuka seperti rumah boneka
-  jendela: { makro: true }, // keluar lewat celah jendela lalu naik ke atas kota
+  pintu: { makro: true }, // terbang seperti drone lewat pintu kaca, lalu naik ke atas kota
   "serah-peta": { makro: true },
   "serah-globe": { makro: true },
   "zoom-satelit": { makro: true },
@@ -39,7 +39,7 @@ const KELUAR = {
   biaya: ["orbit", 1.6, "timbangan diputari"],
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
-  kebiasaan: ["jendela", 2.8, "celah jendela tanpa tiang"],
+  kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
   ramai: ["serah-peta", 1.8, "gedung klien jadi titik merah, kamera menjauh dengan zoom dan kabur"],
   "langkah-kecil": ["serah-globe", 1.6, "Jakarta jadi titik di globe, zoom keluar dan kabur"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
@@ -233,10 +233,12 @@ function catmullRom(titik, u) {
   });
 }
 
-// Titik antara jalur keluar jendela (previs jalanKeluar dengan TX=campur), di koordinat lantai:
-// ke celah jendela tanpa tiang di x = 8, datar setinggi 2,4 m sampai di luar fasad (z = 4,16),
-// naik tegak di atas jalan depan (garis tengah z = 15), lalu menjauh ke bidikan kota.
-export const TITIK_JENDELA = [[8.6, 2.4, 0.6], [8, 2.4, 2.6], [8, 2.4, 5.5], [8, 2.6, 11], [8, 8, 15], [8.4, 34, 15.5], [10, 90, 17], [45, 210, 95], [185, 300, 300]];
+// Titik antara jalur pintu (ADR 0037), di koordinat lantai: dari meja kebiasaan menyerong ke kiri
+// orang yang berdiri di sana, lurus ke pintu kaca di x = 7 setinggi mata drone (1,7 m, 0,8 m di bawah
+// ambang atas pintu), datar melewati teras dan pagarnya (1,1 m), baru naik tegak di atas jalan depan
+// (garis tengah z = 15) dan menjauh ke bidikan kota. Gulir mundur memutar titik yang sama: dari kota
+// kamera turun, terbang masuk lewat pintu, dan mendarat di meja kebiasaan.
+export const TITIK_PINTU = [[7.55, 1.78, 0.2], [7.0, 1.72, 2.4], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 2.4, 8.8], [7, 8, 15], [7.4, 34, 15.5], [9, 90, 17], [45, 210, 95], [185, 300, 300]];
 
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
 // lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
@@ -338,16 +340,16 @@ const JALUR = {
       lihat: lerp(lerp(lerp(a.lihat, lantai(a.lihat), seg(e, 0, 0.3)), lantai(b.lihat), seg(e, 0.35, 0.65)), b.lihat, seg(e, 0.68, 1)),
     };
   },
-  // Keluar lewat celah jendela, naik di atas jalan, menjauh ke atas kota (serah terima gedung ke
-  // kota). Posisi di spline TITIK_JENDELA; arah pandang diinterpolasi sebagai yaw, pitch, dan jarak
+  // Keluar lewat pintu kaca seperti drone, naik di atas jalan, menjauh ke atas kota (serah terima
+  // gedung ke kota). Posisi di spline TITIK_PINTU; arah pandang diinterpolasi sebagai yaw, pitch, dan jarak
   // (seperti poseBlend), bukan titik lihat yang digeser: titik lihat previs bergeser dari depan
   // kamera ke pusat kota di belakangnya dan sempat lewat di bawah kamera. Selama keluar kamera
-  // memandang lurus ke luar jendela, saat naik menunduk ke menara seberang, lalu berputar ke
+  // memandang lurus ke luar pintu, saat naik menunduk ke menara seberang, lalu berputar ke
   // gedung klien di tengah kota. Jarak pandang membesar bertahap supaya bidang dekat (near) kecil
   // selama kamera masih dekat kusen dan dinding.
-  jendela(a, b, e) {
+  pintu(a, b, e) {
     const s = halus(e);
-    const posisi = catmullRom([a.posisi, ...TITIK_JENDELA, b.posisi], s);
+    const posisi = catmullRom([a.posisi, ...TITIK_PINTU, b.posisi], s);
     const A = arahPandang(a);
     const B = arahPandang(b);
     const keluar = 0;

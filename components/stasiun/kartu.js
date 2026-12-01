@@ -28,7 +28,7 @@ const KELUARGA = {
   orbit: "putar", // kamera memutari timbangan: kartu berputar pada tepi kirinya
   pilar: "putar", // lewat di balik pilar
   crane: "naik", // plafon dibuka, kamera naik
-  jendela: "naik", // keluar lewat jendela, naik ke atas kota
+  pintu: "naik", // keluar lewat pintu, naik ke atas kota
   "serah-peta": "tirai", // gedung jadi titik di peta
   "serah-globe": "tirai",
   "zoom-satelit": "tirai",
