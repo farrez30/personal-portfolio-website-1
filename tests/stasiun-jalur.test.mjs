@@ -247,7 +247,7 @@ test("crane: naik ke atas denah, menunduk hampir tegak lurus, gambar tidak terba
   }
 });
 
-// ---- F4: keluar lewat pintu ke atas kota (ADR 0037) ------------------------------------------------
+// ---- F4: keluar lewat pintu ke atas kota (ADR 0038) ------------------------------------------------
 // Sampel rapat untuk jalur panjang: 2,8 detik, 1201 titik (sekitar 2 ms per titik).
 const RAPAT = Array.from({ length: 1201 }, (_, s) => s / 1200);
 const SEMUA_PADAT = [...PADAT.map(batas), ...LUAR_JENDELA];
@@ -354,13 +354,15 @@ test("pintu: selama mendekati pintu kamera memandang keluar lewat bukaannya, buk
   }
 });
 
-test("pintu: kamera tidak lewat lebih dekat dari 0,4 m ke kepala atau badan orang di dekat meja kebiasaan", () => {
-  const orang = PADAT.filter((o) => o.kel?.startsWith("orang")).map(batas);
+// Paket asing yang ditolak perisai ruang server melayang keluar kaca ke arah meja kebiasaan (babak data);
+// kamera yang lewat terlalu dekat membuatnya jadi bola abu besar di bawah bingkai (lembar kontak 1 Des 2026).
+test("pintu: kamera tidak lewat lebih dekat dari 0,5 m ke orang atau paket asing di dekat meja kebiasaan", () => {
+  const orang = PADAT.filter((o) => o.kel?.startsWith("orang") || o.kel?.startsWith("perisai")).map(batas);
   for (const j of satu("pintu")) for (const e of RAPAT) {
     const p = pada(j, e).posisi;
     if (p[1] > 5) continue;
     const jarak = Math.min(...orang.map((b) => Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k])))));
-    assert.ok(jarak >= 0.4, `${j.nama} e=${e}: ${jarak.toFixed(2)} m dari orang`);
+    assert.ok(jarak >= 0.5, `${j.nama} e=${e}: ${jarak.toFixed(2)} m dari orang atau paket`);
   }
 });
 

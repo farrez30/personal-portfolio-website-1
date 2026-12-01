@@ -233,12 +233,12 @@ function catmullRom(titik, u) {
   });
 }
 
-// Titik antara jalur pintu (ADR 0037), di koordinat lantai: dari meja kebiasaan menyerong ke kiri
+// Titik antara jalur pintu (ADR 0038), di koordinat lantai: dari meja kebiasaan menyerong ke kiri
 // orang yang berdiri di sana, lurus ke pintu kaca di x = 7 setinggi mata drone (1,7 m, 0,8 m di bawah
 // ambang atas pintu), datar melewati teras dan pagarnya (1,1 m), baru naik tegak di atas jalan depan
 // (garis tengah z = 15) dan menjauh ke bidikan kota. Gulir mundur memutar titik yang sama: dari kota
 // kamera turun, terbang masuk lewat pintu, dan mendarat di meja kebiasaan.
-export const TITIK_PINTU = [[7.55, 1.78, 0.2], [7.0, 1.72, 2.4], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 2.4, 8.8], [7, 8, 15], [7.4, 34, 15.5], [9, 90, 17], [45, 210, 95], [185, 300, 300]];
+export const TITIK_PINTU = [[7.5, 2.15, 0.3], [7.15, 2.05, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 2.4, 8.8], [7, 8, 15], [7.4, 34, 15.5], [9, 90, 17], [45, 210, 95], [185, 300, 300]];
 
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
 // lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)

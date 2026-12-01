@@ -108,7 +108,7 @@ test("garis tinta memudar menurut jarak: tidak mundur, tidak melewati batas bawa
 test("bayangan kontak dari data lantai: tiap meja dan pilar, tidak ada dari dinding dan kaca", () => {
   const jejak = jejakKontak(benda);
   const nama = (n) => jejak.filter((j) => j.nama === n);
-  // kantor padat (ADR 0037): sekitar seratus benda berdiri, tetap satu draw call
+  // kantor padat (ADR 0038): sekitar seratus benda berdiri, tetap satu draw call
   assert.ok(jejak.length >= 12 && jejak.length <= 160, `${jejak.length} jejak`);
   assert.ok(nama("meja").length >= 6, `meja: ${nama("meja").length}`);
   assert.equal(nama("gedung").length + nama("teras").length, 0, "dinding, fasad, dan pelat teras bukan benda berdiri");

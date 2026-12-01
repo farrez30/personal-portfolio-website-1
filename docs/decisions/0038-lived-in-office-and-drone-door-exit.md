@@ -1,4 +1,4 @@
-# 0037. A lived-in office floor and a drone flight through a glass door
+# 0038. A lived-in office floor and a drone flight through a glass door
 
 Date: 2026-12-01. Status: Accepted. Decided by: Farrez (brief relayed by the parent session: "ruangan terasa
 seperti aula kosong atau gudang", wants carpet and detail, and wants the camera to fly in and out through the

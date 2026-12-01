@@ -7,7 +7,7 @@
 //
 // Satuan meter. Lantai 40 x 8 m berpusat di (0, 0, 0), lantai di y = 0. Baris belakang z = -3,2,
 // baris depan z = 1,7 diputar 180 derajat (menghadap dinding belakang dari sisi jendela).
-// Fasad kaca di z = 4, dinding belakang di z = -4. Zona (ADR 0037): area kerja di barat dengan meja
+// Fasad kaca di z = 4, dinding belakang di z = -4. Zona (ADR 0038): area kerja di barat dengan meja
 // pengisi di sela meja babak, lounge dan ruang server di tengah, pintu kaca geser ke teras di x = 7,
 // resepsionis dan meja kebiasaan di dekat pintu, ruang rapat kaca dan pantry di ujung timur.
 
@@ -465,7 +465,7 @@ POSE.gerbang = {
 export const CELAH_JENDELA = [4.125, 11.875];
 export const FASAD = { z: 4, kaca: 4.16, ambang: 0.9, lintel: 3.05 };
 
-// Pintu kaca geser dua daun di fasad (ADR 0037): bukaan bersih 2,0 x 2,5 m berpusat di x = 7, daun
+// Pintu kaca geser dua daun di fasad (ADR 0038): bukaan bersih 2,0 x 2,5 m berpusat di x = 7, daun
 // bergeser di rel dalam (z = 3,77) ke balik kaca jendela di kiri dan kanannya. Ukurannya di rentang
 // pintu geser otomatis dua daun pabrikan (bukaan 1,5 sampai 3 m, tinggi 2,25 sampai 3 m). Jalan
 // masuk dan keluar kamera antara babak kebiasaan dan kota.
@@ -550,7 +550,7 @@ export function susunLantai() {
   };
 
   // Ruangan: karpet ubin, dinding belakang, dinding samping, fasad jendela dengan pintu kaca geser di
-  // x = 7 yang membuka ke teras kecil (jalan masuk dan keluar kamera, ADR 0037). Tanpa plafon: crane
+  // x = 7 yang membuka ke teras kecil (jalan masuk dan keluar kamera, ADR 0038). Tanpa plafon: crane
   // F3 membukanya seperti rumah boneka.
   b.kelompok("gedung", () => {
     b.kotak(LANTAI.lebar - 0.6, LANTAI.tinggi, 0.05, W.dinding, 0, LANTAI.tinggi / 2, -3.8, b.akar, undefined, { bevel: 0 });
@@ -727,7 +727,7 @@ export function susunLantai() {
     p.nota(kanan, 0, 0.007, 0);
     p.orang(t, 1.25, 0.55, false, W.biru);
   }
-  // ---- Isi kantor di luar meja babak (ADR 0037) ------------------------------------------------
+  // ---- Isi kantor di luar meja babak (ADR 0038) ------------------------------------------------
   // Area kerja barat: meja pengisi di sela meja babak, dua-dua dengan sekat kain di antaranya, tanaman
   // di ujung tiap gugus. Kepadatan seluruh lantai sekitar 14 m2 per orang (Arcedior: 12 sampai 19).
   const PENGISI = [

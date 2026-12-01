@@ -1,4 +1,4 @@
-// Kantor yang hidup (ADR 0037): isi, kepadatan, anggaran gambar, dan pandangan ke meja babak. Gerbang
+// Kantor yang hidup (ADR 0038): isi, kepadatan, anggaran gambar, dan pandangan ke meja babak. Gerbang
 // tembus dan melayang tetap di stasiun-ukuran.test.mjs; jalur pintu di stasiun-jalur.test.mjs. Tiap
 // pemeriksa di sini diuji dengan lantai yang sengaja dirusak supaya terbukti bisa merah.
 import { test } from "node:test";

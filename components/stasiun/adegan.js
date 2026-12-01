@@ -227,7 +227,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Nota merah: satu kertas, diam di timbangan meja 1 sampai babak harga-diam, lalu di timbangan
   // meja 2; selama perpindahan "ikut" terbang di antaranya. Bayangan lantai dihitung sekali, jadi
   // kertas setipis 3 mm ini tidak ikut melempar bayangan.
-  // Pintu kaca geser (ADR 0037): dua mesh (bingkai toon, kaca) yang titik daunnya digeser tiap
+  // Pintu kaca geser (ADR 0038): dua mesh (bingkai toon, kaca) yang titik daunnya digeser tiap
   // bingkai menurut jarak kamera ke pintu (bukaPintu), seperti sensor pintu otomatis.
   const pintu = ["toon", "kaca"].map((nama) => {
     const daftar = daunPintu(0).filter((o) => o.bahan === nama);
