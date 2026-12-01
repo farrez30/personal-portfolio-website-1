@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLantai, susun, notaTerbang, LANTAI } from "./lantai.js";
+import { susunLantai, susun, notaTerbang, daunPintu, bukaPintu, PINTU, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
@@ -28,7 +28,7 @@ import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, renta
 const LATAR = 0xf3ece0;
 const TINTA = 0x2a2836;
 
-function geometri(o) {
+export function geometri(o) {
   const [a, b, c] = o.ukuran;
   switch (o.bentuk) {
     case "kotak":
@@ -36,19 +36,67 @@ function geometri(o) {
     case "silinder":
       return new THREE.CylinderGeometry(a, a, b, a > 0.05 ? 24 : 12);
     case "bola":
-      return a > 0.05 ? new THREE.SphereGeometry(a, 20, 14) : new THREE.SphereGeometry(a, 10, 8);
+      // kepala orang (0,11 m) cukup 14 x 10: dua puluh lebih kepala di lantai kantor
+      return a > 0.12 ? new THREE.SphereGeometry(a, 20, 14) : a > 0.05 ? new THREE.SphereGeometry(a, 14, 10) : new THREE.SphereGeometry(a, 10, 8);
     case "ikosa":
       return new THREE.IcosahedronGeometry(a, 1);
     case "kapsul":
-      return new THREE.CapsuleGeometry(a, b, 6, 16);
+      // lengan dan kaki orang memakai segmen rendah: dua puluh lebih orang di lantai kantor
+      return o.rendah ? new THREE.CapsuleGeometry(a, b, 3, 8) : new THREE.CapsuleGeometry(a, b, 4, 12);
     case "torus":
-      return new THREE.TorusGeometry(a, b, 10, 32);
+      // torus kecil (pegangan gelas, kunci) tidak butuh 32 segmen
+      return a < 0.05 ? new THREE.TorusGeometry(a, b, 6, 14) : new THREE.TorusGeometry(a, b, 10, 32);
     case "bidang":
       return new THREE.PlaneGeometry(a, b);
     case "tabung":
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(o.titik.map((p) => new THREE.Vector3(...p))), 40, a, 6);
     default:
       throw new Error(`bentuk ${o.bentuk}`);
+  }
+}
+
+// Tekstur berulang per meter (bukan wilayah atlas): ubin karpet dan papan lantai kayu.
+const ULANG = new Set(["karpet", "papan"]);
+
+// Ubin karpet 50 cm dipasang quarter-turn (tiap ubin diputar 90 derajat, Interface dan Forbo):
+// garis serat halus yang arahnya berganti per ubin, nat tipis di tepi ubin. Abu-abu terang, karena
+// warna zonanya datang dari warna titik (satu bahan untuk semua zona). Periode 1 m = 2 x 2 ubin.
+export function gambarKarpet(c) {
+  const n = c.width;
+  const g = c.getContext("2d");
+  const u = n / 2;
+  g.fillStyle = "#f4f4f4";
+  g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 2; i++)
+    for (let k = 0; k < 2; k++) {
+      const [x0, y0] = [i * u, k * u];
+      const tegak = (i + k) % 2 === 0;
+      g.fillStyle = (i + k) % 2 ? "#ececec" : "#f7f7f7";
+      g.fillRect(x0, y0, u, u);
+      g.fillStyle = "#e2e2e2";
+      for (let t = 3; t < u; t += 6) {
+        if (tegak) g.fillRect(x0 + t, y0 + 2, 2, u - 4);
+        else g.fillRect(x0 + 2, y0 + t, u - 4, 2);
+      }
+      g.fillStyle = "#d4d4d4";
+      g.fillRect(x0, y0, u, 1.5);
+      g.fillRect(x0, y0, 1.5, u);
+    }
+}
+// Papan lantai kayu 1 m: enam bilah selebar 16,7 cm, sambungan ujung berselang, dua garis serat per bilah.
+export function gambarPapan(c) {
+  const n = c.width;
+  const g = c.getContext("2d");
+  const h = n / 6;
+  for (let i = 0; i < 6; i++) {
+    const y = i * h;
+    g.fillStyle = ["#f6f6f6", "#efefef", "#f9f9f9", "#ebebeb", "#f3f3f3", "#f0f0f0"][i];
+    g.fillRect(0, y, n, h);
+    g.fillStyle = "#e0e0e0";
+    for (const f of [0.3, 0.68]) g.fillRect(0, y + h * f, n, 1);
+    g.fillStyle = "#cfcfcf";
+    g.fillRect(0, y, n, 1.5);
+    g.fillRect(((i * 0.37) % 1) * n, y, 1.5, h);
   }
 }
 
@@ -63,7 +111,11 @@ function siapkan(o) {
   const warna = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) warna.set([w.r, w.g, w.b], i * 3);
   g.setAttribute("color", new THREE.BufferAttribute(warna, 3));
-  if (o.isi && o.isi !== "lantai") {
+  if (ULANG.has(o.isi)) {
+    // karpet dan lantai kayu: satu periode tekstur = 1 m, UV diskalakan menurut ukuran bidangnya
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * o.ukuran[0], uv.getY(i) * o.ukuran[1]);
+  } else if (o.isi) {
     const r = uvWilayah(o.isi);
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, r.u0 + uv.getX(i) * r.du, r.v0 + uv.getY(i) * r.dv);
@@ -111,27 +163,20 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     t.anisotropy = 4;
     return t;
   };
-  const titik = (() => {
+  const ulang = (gambar) => {
     const c = document.createElement("canvas");
-    c.width = c.height = 64;
-    const g = c.getContext("2d");
-    g.fillStyle = "#efe6d4";
-    g.fillRect(0, 0, 64, 64);
-    g.fillStyle = "#d6c9b2";
-    g.beginPath();
-    g.arc(32, 32, 3, 0, 7);
-    g.fill();
+    c.width = c.height = hp ? 128 : 256;
+    gambar(c);
     const t = tekstur(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    // satu titik tiap 20 cm (lembar look-dev)
-    t.repeat.set((LANTAI.lebar - 0.6) / 0.2, (LANTAI.dalam - 0.6) / 0.2);
     return t;
-  })();
+  };
   const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
   const bahan = {
     toon: toon({ vertexColors: true }),
     kertas: toon({ map: tekstur(atlas.kertas) }),
-    lantai: toon({ map: titik }),
+    karpet: toon({ map: ulang(gambarKarpet), vertexColors: true }),
+    papan: toon({ map: ulang(gambarPapan), vertexColors: true }),
     layar: new THREE.MeshBasicMaterial({ map: tekstur(atlas.layar), color: new THREE.Color(0.9, 0.9, 0.9) }),
     lampu: new THREE.MeshBasicMaterial({ vertexColors: true }),
     label: new THREE.MeshBasicMaterial({ map: tekstur(atlas.label), transparent: true, depthWrite: false }),
@@ -161,8 +206,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     daftar.forEach((x) => x.dispose());
     const m = new THREE.Mesh(g, bahan[nama]);
     m.name = nama;
-    m.castShadow = bayang === "1" && nama !== "lantai";
-    m.receiveShadow = nama === "toon" || nama === "kertas" || nama === "lantai";
+    m.castShadow = bayang === "1";
+    m.receiveShadow = nama === "toon" || nama === "kertas" || nama === "karpet" || nama === "papan";
     if (nama === "label" || nama === "kaca") {
       m.renderOrder = 2;
       tanpaTepi.push(m);
@@ -181,6 +226,44 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Nota merah: satu kertas, diam di timbangan meja 1 sampai babak harga-diam, lalu di timbangan
   // meja 2; selama perpindahan "ikut" terbang di antaranya. Bayangan lantai dihitung sekali, jadi
   // kertas setipis 3 mm ini tidak ikut melempar bayangan.
+  // Pintu kaca geser (ADR 0038): dua mesh (bingkai toon, kaca) yang titik daunnya digeser tiap
+  // bingkai menurut jarak kamera ke pintu (bukaPintu), seperti sensor pintu otomatis.
+  const pintu = ["toon", "kaca"].map((nama) => {
+    const daftar = daunPintu(0).filter((o) => o.bahan === nama);
+    const bagian = daftar.map(siapkan);
+    const geo = mergeGeometries(bagian);
+    // arah geser tiap titik: -1 daun kiri, +1 daun kanan (urutan titik sama dengan urutan gabungan)
+    const sisi = new Float32Array(geo.attributes.position.count);
+    let k = 0;
+    bagian.forEach((g, i) => {
+      sisi.fill(daftar[i].daun, k, k + g.attributes.position.count);
+      k += g.attributes.position.count;
+      g.dispose();
+    });
+    const m = new THREE.Mesh(geo, bahan[nama]);
+    m.name = `pintu-${nama}`;
+    m.userData = { asal: geo.attributes.position.array.slice(), sisi };
+    if (nama === "kaca") {
+      m.renderOrder = 2;
+      tanpaTepi.push(m);
+    }
+    scene.add(m);
+    return m;
+  });
+  let bukaLalu = -1;
+  const letakPintu = () => {
+    const u = +bukaPintu(camera.position.toArray()).toFixed(3);
+    if (u === bukaLalu) return;
+    bukaLalu = u;
+    for (const m of pintu) {
+      const pos = m.geometry.attributes.position;
+      const { asal, sisi } = m.userData;
+      for (let i = 0; i < pos.count; i++) pos.array[i * 3] = asal[i * 3] + sisi[i] * PINTU.geser * u;
+      pos.needsUpdate = true;
+      m.geometry.computeBoundingSphere();
+    }
+  };
+
   const NOTA = notaTerbang();
   const nota = new THREE.Mesh(siapkan({ bentuk: "kotak", ukuran: NOTA.ukuran, bevel: 0, warna: NOTA.warna, m: susun() }), bahan.toon);
   nota.name = "nota";
@@ -724,6 +807,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     pasang(pose);
+    letakPintu();
     if (tampak.includes("gedung")) aturKota(t, ramai);
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Satu cabang tumbuh dulu, lalu jaringan melebar ke kota lain sejalan gulir babak langkah-kecil (k 0 di geser 0,08,

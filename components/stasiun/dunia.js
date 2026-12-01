@@ -90,7 +90,8 @@ export function jejakKontak(benda) {
   const grup = new Map();
   benda.forEach((o, i) => {
     if (!JENIS_PADAT.has(o.bentuk) || o.bahan === "kaca" || o.bahan === "lampu") return;
-    if (o.kel?.startsWith("gedung")) return;
+    // dinding, fasad, dan pelat teras bukan benda yang berdiri di lantai
+    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca")) return;
     const kunci = o.kel ?? `sendiri#${i}`;
     const b = batas(o);
     const g = grup.get(kunci);

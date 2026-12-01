@@ -27,7 +27,7 @@ import {
   hiasiTahap,
   selisihLangit,
 } from "../components/stasiun/dunia.js";
-import { susunLantai, batas, CELAH_JENDELA, LANTAI } from "../components/stasiun/lantai.js";
+import { susunLantai, batas, CELAH_JENDELA, LANTAI, TERAS } from "../components/stasiun/lantai.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const benda = susunLantai();
@@ -108,11 +108,13 @@ test("garis tinta memudar menurut jarak: tidak mundur, tidak melewati batas bawa
 test("bayangan kontak dari data lantai: tiap meja dan pilar, tidak ada dari dinding dan kaca", () => {
   const jejak = jejakKontak(benda);
   const nama = (n) => jejak.filter((j) => j.nama === n);
-  assert.ok(jejak.length >= 12 && jejak.length <= 80, `${jejak.length} jejak`);
+  // kantor padat (ADR 0038): sekitar seratus benda berdiri, tetap satu draw call
+  assert.ok(jejak.length >= 12 && jejak.length <= 160, `${jejak.length} jejak`);
   assert.ok(nama("meja").length >= 6, `meja: ${nama("meja").length}`);
-  assert.equal(nama("gedung").length, 0, "dinding dan fasad bukan benda berdiri");
+  assert.equal(nama("gedung").length + nama("teras").length, 0, "dinding, fasad, dan pelat teras bukan benda berdiri");
   for (const j of jejak) {
-    assert.ok(Math.abs(j.x) < LANTAI.lebar / 2 && Math.abs(j.z) < LANTAI.dalam / 2, `${j.nama} di luar lantai`);
+    const diTeras = j.x > TERAS.x0 && j.x < TERAS.x1 && j.z > TERAS.z0 && j.z < TERAS.z1;
+    assert.ok((Math.abs(j.x) < LANTAI.lebar / 2 && Math.abs(j.z) < LANTAI.dalam / 2) || diTeras, `${j.nama} di luar lantai dan teras`);
     assert.ok(j.w >= 0.1 && j.d >= 0.1);
   }
   // bayangan tidak boleh menyentuh benda lain di luar jejaknya secara berlebihan: lebarnya wajar

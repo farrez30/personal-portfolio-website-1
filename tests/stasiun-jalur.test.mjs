@@ -2,12 +2,12 @@
 // babaknya, tidak menembus benda, tidak menatap ke atas dinding, gulir mundur memutar jalur yang
 // sama, dan tiap jenis benar-benar melakukan geraknya (nota terbang dan diikuti, whip diam dulu lalu
 // lewat sedikit, layar memenuhi bingkai di potongan, orbit memutari meja, pilar menyapu bingkai
-// sebentar, crane naik di atas denah tanpa gambar terbalik). Jalur keluar jendela F4 punya tesnya
+// sebentar, crane naik di atas denah tanpa gambar terbalik). Jalur keluar lewat pintu F4 punya tesnya
 // sendiri di bagian akhir.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { susunLantai, susun, batas, LANTAI, TABLET, notaTerbang, CELAH_JENDELA, FASAD } from "../components/stasiun/lantai.js";
+import { susunLantai, susun, batas, LANTAI, TABLET, notaTerbang, FASAD, PINTU, TERAS, bukaPintu, daunPintu, SENSOR_PINTU } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE } from "../components/stasiun/naskah.js";
 import { kulitGedung, batasKota, JALAN_DEPAN, ATAP_KLIEN } from "../components/stasiun/kota.js";
 import { BIDANG_PETA, JAKARTA_PETA, TITIK_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, lajuOrbit, ORBIT_STASIUN, JENDELA_STASIUN } from "../components/stasiun/peta.js";
@@ -18,7 +18,7 @@ import { proyek } from "../content/proyek.js";
 const BENDA = susunLantai();
 const PADAT = BENDA.filter((o) => o.bahan === "toon" || o.bahan === "layar");
 // Kulit gedung klien dan kota di sekitarnya. Pelat atas, lantai 3, dan atap hanya tampak sesudah
-// kamera keluar jendela (crane membuka lantai kantor dari atas), jadi hanya padat bagi jalur itu.
+// kamera keluar lewat pintu (crane membuka lantai kantor dari atas), jadi hanya padat bagi jalur itu.
 const KULIT = kulitGedung();
 const LUAR = [...KULIT.bawah.map(batas), ...batasKota()];
 const LUAR_JENDELA = [...LUAR, ...KULIT.atas.map(batas)];
@@ -47,8 +47,8 @@ const arah = (p) => p.lihat.map((v, k) => v - p.posisi[k]);
 // Pose utama dan lapisan silangnya (serah terima antartahap).
 const lapisan = (q) => (q.silang ? [q, q.silang] : [q]);
 
-test("sebelas perpindahan: blend dari hero, enam jenis di lantai kantor, keluar jendela, serah terima ke peta, globe, dan modul lab", () => {
-  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["blend", "ikut", "whip", "layar", "orbit", "pilar", "crane", "jendela", "serah-peta", "serah-globe", "zoom-satelit"]);
+test("sebelas perpindahan: blend dari hero, enam jenis di lantai kantor, keluar lewat pintu, serah terima ke peta, globe, dan modul lab", () => {
+  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["blend", "ikut", "whip", "layar", "orbit", "pilar", "crane", "pintu", "serah-peta", "serah-globe", "zoom-satelit"]);
   assert.equal(JALUR.length, 22);
   for (const j of JALUR) assert.ok(JENIS[j.jenis], j.nama);
 });
@@ -247,50 +247,103 @@ test("crane: naik ke atas denah, menunduk hampir tegak lurus, gambar tidak terba
   }
 });
 
-// ---- F4: keluar jendela ke atas kota ------------------------------------------------------------
+// ---- F4: keluar lewat pintu ke atas kota (ADR 0038) ------------------------------------------------
 // Sampel rapat untuk jalur panjang: 2,8 detik, 1201 titik (sekitar 2 ms per titik).
 const RAPAT = Array.from({ length: 1201 }, (_, s) => s / 1200);
 const SEMUA_PADAT = [...PADAT.map(batas), ...LUAR_JENDELA];
 // Kotak yang berdekatan dengan ruas p..q saja (ribuan kotak kota, ribuan ruas).
-const dekat = (p, q, r) => SEMUA_PADAT.filter((b) => [0, 1, 2].every((k) => Math.min(p[k], q[k]) - r < b.max[k] && Math.max(p[k], q[k]) + r > b.min[k]));
+const dekatDari = (daftar) => (p, q, r) => daftar.filter((b) => [0, 1, 2].every((k) => Math.min(p[k], q[k]) - r < b.max[k] && Math.max(p[k], q[k]) + r > b.min[k]));
+const dekat = dekatDari(SEMUA_PADAT);
 const besar = (b, r) => ({ min: b.min.map((v) => v - r), max: b.max.map((v) => v + r) });
 // Bidang dekat (near) kamera pada pose ini, sama dengan adegan.js pasang().
 const near = (q) => Math.min(4, Math.max(0.03, Math.hypot(...arah(q)) * 0.015));
-
-test("jendela: raycast sepanjang jalur tidak memotong benda apa pun, dengan jarak aman setebal bidang dekat", () => {
-  for (const j of satu("jendela")) for (let s = 0; s + 1 < RAPAT.length; s++) {
+// Daun pintu (bingkai dan kaca) pada bukaan yang dipicu posisi kamera: kaca dihitung padat di sini,
+// karena kamera yang menembus kaca pintu sama buruknya dengan menembus kusen.
+const daun = (buka) => daunPintu(buka).map(batas);
+// Kamera melewati jalur ini dengan pintu yang dibuka `bukaan(p)`: ruas pertama yang memotong benda.
+function tabrakPintu(j, bukaan) {
+  for (let s = 0; s + 1 < RAPAT.length; s++) {
     const p = pada(j, RAPAT[s]);
     const q = pada(j, RAPAT[s + 1]);
-    // ruas antarsampel diperbesar setebal bidang dekat: tidak ada benda yang terpotong bidang dekat
     const r = Math.max(near(p), 0.05);
-    const kena = dekat(p.posisi, q.posisi, r).find((b) => kenaRuas(p.posisi, q.posisi, besar(b, r)));
-    assert.equal(kena, undefined, `${j.nama} ruas ${RAPAT[s]}: kena kotak di ${kena?.min}`);
+    const kena = [...dekat(p.posisi, q.posisi, r), ...daun(bukaan(p.posisi))].find((b) => kenaRuas(p.posisi, q.posisi, besar(b, r)));
+    if (kena) return `${j.nama} ruas ${RAPAT[s]}: kena kotak di ${kena.min.map((v) => v.toFixed(2))}`;
+  }
+  return null;
+}
+
+test("pintu: raycast sepanjang jalur tidak memotong benda, kusen, atau daun pintu, dengan jarak aman setebal bidang dekat", () => {
+  for (const j of satu("pintu")) assert.equal(tabrakPintu(j, bukaPintu), null);
+});
+
+test("pemeriksa pintu merah bila daun pintu tidak membuka (kamera menembus kaca pintu)", () => {
+  for (const j of satu("pintu")) assert.ok(tabrakPintu(j, () => 0), `${j.nama}: pintu tertutup tidak ketahuan`);
+});
+
+test("pintu: tertutup selama babak kebiasaan dan di atas kota, terbuka penuh saat kamera di ambang", () => {
+  for (const j of satu("pintu")) {
+    assert.equal(bukaPintu(j.a.posisi), 0, `${j.nama}: pintu terbuka di pose kebiasaan`);
+    assert.equal(bukaPintu(j.b.posisi), 0, `${j.nama}: pintu terbuka di pose kota`);
+    let lewat = 0;
+    for (const e of RAPAT) {
+      const p = pada(j, e).posisi;
+      if (Math.abs(p[2] - FASAD.z) < 1.2) {
+        lewat++;
+        assert.equal(bukaPintu(p), 1, `${j.nama} e=${e}: pintu belum terbuka penuh, kamera ${Math.abs(p[2] - FASAD.z).toFixed(2)} m dari ambang`);
+      }
+    }
+    assert.ok(lewat > 20, `${j.nama}: jalur tidak lewat ambang pintu`);
+  }
+  // sensor bertahap: tidak meloncat dari tertutup ke terbuka
+  const ambang = [PINTU.x, PINTU.tinggi / 2, FASAD.z];
+  for (let d = 0; d < 5; d += 0.05) {
+    const u = bukaPintu([ambang[0], ambang[1], ambang[2] - d]);
+    const v = bukaPintu([ambang[0], ambang[1], ambang[2] - d - 0.05]);
+    assert.ok(u >= v && u - v < 0.1, `sensor meloncat di ${d.toFixed(2)} m`);
+  }
+  assert.ok(SENSOR_PINTU[0] < SENSOR_PINTU[1]);
+});
+
+test("pintu: daun tertutup menutup bukaan, daun terbuka bersembunyi di samping tanpa menembus kusen atau benda", () => {
+  const [kiri, kanan] = [PINTU.x - PINTU.lebar / 2, PINTU.x + PINTU.lebar / 2];
+  const kaca = (buka) => daunPintu(buka).filter((o) => o.bahan === "kaca").map(batas);
+  // tertutup: gabungan daun menutupi seluruh lebar bukaan
+  const tutup = kaca(0).sort((a, b) => a.min[0] - b.min[0]);
+  const bingkai0 = daun(0);
+  assert.ok(Math.min(...bingkai0.map((b) => b.min[0])) <= kiri + 1e-9 && Math.max(...bingkai0.map((b) => b.max[0])) >= kanan - 1e-9);
+  assert.ok(tutup[0].max[0] >= tutup[1].min[0] - 0.12, "celah di tengah pintu tertutup");
+  // terbuka: tidak ada bagian daun yang masuk ke bukaan lebih dari 3 cm
+  for (const b of daun(1)) assert.ok(b.max[0] <= kiri + 0.03 || b.min[0] >= kanan - 0.03, `daun di bukaan: ${b.min[0].toFixed(2)}..${b.max[0].toFixed(2)}`);
+  // tidak menembus kusen, kaca mati, ambang, atau benda lain di keadaan apa pun
+  for (const buka of [0, 0.5, 1]) for (const b of daun(buka)) {
+    const kena = PADAT.map(batas).find((c) => [0, 1, 2].every((k) => Math.min(b.max[k], c.max[k]) - Math.max(b.min[k], c.min[k]) > 0.005));
+    assert.equal(kena, undefined, `buka ${buka}: daun menembus kotak di ${kena?.min}`);
   }
 });
 
-test("jendela: lewat celah tanpa tiang, datar setinggi ambang sampai di luar fasad", () => {
-  for (const j of satu("jendela")) {
+test("pintu: lewat bukaan dengan sela ke kusen dan ambang atas, datar setinggi mata sampai lewat pagar teras", () => {
+  for (const j of satu("pintu")) {
     const titik = RAPAT.map((e) => pada(j, e).posisi);
-    // tiap titik yang berada di tebal fasad (ambang, kusen, kaca) ada di dalam celah dengan sela
-    const diFasad = titik.filter((p) => p[2] > FASAD.z - 0.3 && p[2] < FASAD.kaca + 0.3);
+    // tiap titik di tebal fasad (kusen, ambang atas, rel daun) ada di bukaan dengan sela 0,5 m
+    const diFasad = titik.filter((p) => p[2] > PINTU.rel - 0.3 && p[2] < FASAD.kaca + 0.3);
     assert.ok(diFasad.length >= 3, `${j.nama}: jalur tidak melewati fasad`);
     for (const p of diFasad) {
-      assert.ok(p[0] > CELAH_JENDELA[0] + 1 && p[0] < CELAH_JENDELA[1] - 1, `${j.nama}: x ${p[0]} terlalu dekat kusen`);
-      assert.ok(p[1] > FASAD.ambang + 1 && p[1] < FASAD.lintel - 0.4, `${j.nama}: y ${p[1]} terlalu dekat ambang atau lintel`);
+      assert.ok(Math.abs(p[0] - PINTU.x) < PINTU.lebar / 2 - 0.5, `${j.nama}: x ${p[0].toFixed(2)} terlalu dekat kusen`);
+      assert.ok(p[1] > 0.8 && p[1] < PINTU.tinggi - 0.5, `${j.nama}: y ${p[1].toFixed(2)} terlalu dekat lantai atau ambang atas`);
     }
-    // datar: dari setinggi celah (2,3 m) sampai 2 m di luar fasad, naik turunnya paling banyak 25 cm
-    const mulai = titik.findIndex((p) => p[1] >= 2.3);
-    const akhir = titik.findIndex((p) => p[2] > FASAD.kaca + 2);
-    const ys = titik.slice(mulai, akhir).map((p) => p[1]);
-    assert.ok(mulai >= 0 && akhir > mulai);
-    assert.ok(Math.max(...ys) - Math.min(...ys) < 0.25, `${j.nama}: tidak datar (${Math.min(...ys)} sampai ${Math.max(...ys)})`);
+    // datar seperti drone: dari 1,5 m di dalam pintu sampai tepi teras naik turunnya paling banyak 15 cm
+    // (sesudah pagar kamera mulai naik), dan selalu 0,5 m di atas pagar selama di atas teras
+    const datar = titik.filter((p) => p[2] > FASAD.z - 1.5 && p[2] < TERAS.z1);
+    const ys = datar.map((p) => p[1]);
+    assert.ok(Math.max(...ys) - Math.min(...ys) < 0.15, `${j.nama}: tidak datar (${Math.min(...ys).toFixed(2)} sampai ${Math.max(...ys).toFixed(2)})`);
+    for (const p of titik.filter((p) => p[2] > TERAS.z0 && p[2] < TERAS.z1 + 0.3)) assert.ok(p[1] > TERAS.pagar + 0.5, `${j.nama}: ${p[1].toFixed(2)} m di atas teras`);
   }
 });
 
-test("jendela: selama di dalam gedung kamera memandang keluar lewat celah, bukan ke kusen atau dinding", () => {
+test("pintu: selama mendekati pintu kamera memandang keluar lewat bukaannya, bukan ke kusen atau dinding", () => {
   const fasad = PADAT.filter((o) => o.bentuk === "kotak" && Math.abs(o.m[14] - FASAD.z) < 0.01).map(batas);
-  assert.ok(fasad.length >= 10, "ambang, lintel, dan kusen ikut diperiksa");
-  for (const j of satu("jendela")) for (const e of RAPAT) {
+  assert.ok(fasad.length >= 10, "ambang, lintel, kusen, dan kusen pintu ikut diperiksa");
+  for (const j of satu("pintu")) for (const e of RAPAT) {
     const q = pada(j, e);
     if (q.posisi[2] < 2 || q.posisi[2] > FASAD.z) continue;
     // sinar tengah layar sejauh 30 m ke depan
@@ -301,8 +354,29 @@ test("jendela: selama di dalam gedung kamera memandang keluar lewat celah, bukan
   }
 });
 
-test("jendela: naik hampir tegak di atas jalan depan, lalu menjauh ke bidikan kota", () => {
-  for (const j of satu("jendela")) {
+// Paket asing yang ditolak perisai ruang server melayang keluar kaca ke arah meja kebiasaan (babak data);
+// kamera yang lewat terlalu dekat membuatnya jadi bola abu besar di bawah bingkai (lembar kontak 1 Des 2026).
+test("pintu: kamera tidak lewat lebih dekat dari 0,5 m ke orang atau paket asing di dekat meja kebiasaan", () => {
+  const orang = PADAT.filter((o) => o.kel?.startsWith("orang") || o.kel?.startsWith("perisai")).map(batas);
+  for (const j of satu("pintu")) for (const e of RAPAT) {
+    const p = pada(j, e).posisi;
+    if (p[1] > 5) continue;
+    const jarak = Math.min(...orang.map((b) => Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k])))));
+    assert.ok(jarak >= 0.5, `${j.nama} e=${e}: ${jarak.toFixed(2)} m dari orang atau paket`);
+  }
+});
+
+test("teras tidak menembus kulit gedung atau benda kota di bawahnya", () => {
+  const teras = BENDA.filter((o) => o.kel?.startsWith("teras") && o.bentuk === "kotak").map(batas);
+  assert.ok(teras.length >= 3);
+  for (const t of teras) {
+    const kena = LUAR_JENDELA.find((c) => [0, 1, 2].every((k) => Math.min(t.max[k], c.max[k]) - Math.max(t.min[k], c.min[k]) > 0.005));
+    assert.equal(kena, undefined, `teras menembus kotak di ${kena?.min}`);
+  }
+});
+
+test("pintu: naik hampir tegak di atas jalan depan, lalu menjauh ke bidikan kota", () => {
+  for (const j of satu("pintu")) {
     const titik = RAPAT.map((e) => pada(j, e).posisi);
     const naik = titik.filter((p) => p[1] > 6 && p[1] < 60);
     assert.ok(naik.length > 20);
@@ -315,10 +389,10 @@ test("jendela: naik hampir tegak di atas jalan depan, lalu menjauh ke bidikan ko
   }
 });
 
-test("jendela: tidak ada jeda mati, kamera terus bergerak atau berputar sampai bidikan kota", () => {
-  for (const j of satu("jendela")) {
+test("pintu: tidak ada jeda mati, kamera terus bergerak atau berputar sampai bidikan kota", () => {
+  for (const j of satu("pintu")) {
     const dur = ANCHOR_V5[j.i].durasi;
-    // jendela 0,2 s: posisi bergeser atau arah pandang berputar
+    // jendela waktu 0,2 s: posisi bergeser atau arah pandang berputar
     for (let e = 0.05; e + 0.0714 <= 0.95; e += 0.05) {
       const [p, q] = [pada(j, e), pada(j, e + 0.2 / dur)];
       const pindah = Math.hypot(...p.posisi.map((v, k) => v - q.posisi[k]));

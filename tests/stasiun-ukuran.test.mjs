@@ -15,8 +15,9 @@ const nama = (o) => (o.kel ? o.kel.replace(/#\d+/, "") : `${o.bentuk}`);
 const dalamKotak = (a, b) => [0, 1, 2].map((k) => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]));
 
 // Benda yang sengaja melayang atau menempel di dinding, dengan alasannya.
-// perisai dan paket asing di ruang server, serta kartu tambahan yang meluncur ke tahap berikutnya, melayang menurut cerita
-const BOLEH_MELAYANG = new Set(["perisai", "kartu-tambahan"]);
+// perisai dan paket asing di ruang server, serta kartu tambahan yang meluncur ke tahap berikutnya, melayang menurut cerita;
+// lampu gantung tergantung dari plafon yang sengaja tidak digambar (rumah boneka, crane F3)
+const BOLEH_MELAYANG = new Set(["perisai", "kartu-tambahan", "lampu-gantung"]);
 
 export function cekTembus(benda) {
   const p = benda.filter(padat);
@@ -46,6 +47,7 @@ export function cekMelayang(benda) {
     if (a.min[1] <= SENTUH) return;
     if (o.kel && BOLEH_MELAYANG.has(o.kel.replace(/#\d+/, ""))) return;
     if (a.min[2] < -3.74 && a.min[2] > -3.9) return; // menempel di dinding belakang
+    if (a.max[0] > 19.74 || a.min[0] < -19.74) return; // menempel di dinding samping (muka dalam x = 19,85)
     const tumpu = p.some((q, j) => {
       if (j === i || (o.kel && o.kel === q.kel && q.bentuk === o.bentuk && false)) return false;
       const c = bb[j];
@@ -151,7 +153,8 @@ test("orang berdiri: telapak di lantai dan tinggi sekitar 1,7 m", () => {
 
 // ---- Skala benda lain -------------------------------------------------------------------------
 test("tinggi meja 0,75 m dan dudukan kursi 0,485 m", () => {
-  const meja = BENDA.filter((o) => o.kel?.startsWith("meja") && o.bentuk === "kotak" && o.ukuran[1] === 0.04);
+  // meja kerja saja: meja rendah lounge dan meja bar pantry sengaja lain tingginya
+  const meja = BENDA.filter((o) => o.kel?.replace(/#\d+/, "") === "meja" && o.bentuk === "kotak" && o.ukuran[1] === 0.04);
   assert.ok(meja.length >= 5);
   for (const o of meja) assert.ok(Math.abs(batas(o).max[1] - 0.75) <= 0.005, `meja ${batas(o).max[1]}`);
   const kursi = BENDA.filter((o) => o.kel?.startsWith("kursi") && o.ukuran[1] === 0.05);
