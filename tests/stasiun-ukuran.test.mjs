@@ -15,9 +15,8 @@ const nama = (o) => (o.kel ? o.kel.replace(/#\d+/, "") : `${o.bentuk}`);
 const dalamKotak = (a, b) => [0, 1, 2].map((k) => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]));
 
 // Benda yang sengaja melayang atau menempel di dinding, dengan alasannya.
-// perisai dan paket asing di ruang server, serta kartu tambahan yang meluncur ke tahap berikutnya, melayang menurut cerita;
 // lampu gantung tergantung dari plafon yang sengaja tidak digambar (rumah boneka, crane F3)
-const BOLEH_MELAYANG = new Set(["perisai", "kartu-tambahan", "lampu-gantung"]);
+const BOLEH_MELAYANG = new Set(["lampu-gantung"]);
 
 export function cekTembus(benda) {
   const p = benda.filter(padat);
@@ -97,14 +96,23 @@ test("pemeriksa melayang merah bila selembar map diangkat 2 cm dari tumpukannya"
   assert.ok(cekMelayang(rusak).length > 0);
 });
 
-test("tali timbangan tidak menembus nota, di piring mana pun", () => {
-  const rusak = klon(BENDA);
-  const tali = rusak.find((o) => o.kel?.startsWith("timbangan") && o.ukuran[0] === 0.002);
-  assert.ok(tali);
-  // satu tali di tengah piring (bentuk lama) harus ketahuan
-  const nota = rusak.find((o) => o.kel?.startsWith("nota"));
-  [tali.m[12], tali.m[13], tali.m[14]] = [nota.m[12], nota.m[13], nota.m[14]];
-  assert.ok(cekTembus(rusak).some((s) => s.includes("nota")));
+// Kartu merah naskah v3 (ADR 0039) bertumpu di permukaan meja di kedua ujung jalurnya, tanpa menembus
+// meja: tumpuannya dihitung lewat pemeriksa melayang yang sama, jadi kartu yang diangkat 2 cm atau
+// diturunkan masuk ke meja harus ketahuan.
+test("kartu merah bertumpu di meja 1 dan meja 2, pemeriksa merah bila diangkat atau dibenamkan", () => {
+  const kartu = BENDA.filter((o) => o.kel?.startsWith("nota"));
+  assert.equal(kartu.length, 2);
+  for (const k of kartu) {
+    const sendiri = BENDA.filter((o) => o === k || !o.kel?.startsWith("nota"));
+    assert.deepEqual(cekMelayang(sendiri).filter((x) => x.startsWith("nota")), []);
+    assert.deepEqual(cekTembus(sendiri).filter((x) => x.includes("nota")), []);
+    const naik = klon(sendiri);
+    naik[naik.indexOf(naik.find((o) => o.kel === k.kel))].m[13] += 0.02;
+    assert.ok(cekMelayang(naik).some((x) => x.startsWith("nota")), "kartu diangkat 2 cm tidak ketahuan");
+    const benam = klon(sendiri);
+    benam.find((o) => o.kel === k.kel).m[13] -= 0.012;
+    assert.ok(cekTembus(benam).some((x) => x.includes("nota")), "kartu dibenamkan ke meja tidak ketahuan");
+  }
 });
 
 // ---- Orang duduk berukuran manusia ------------------------------------------------------------
@@ -181,7 +189,7 @@ export function cekNotaTerbang(benda) {
   return [...kena];
 }
 
-test("nota terbang melewati jalurnya tanpa menembus tali timbangan atau benda lain", () => {
+test("kartu terbang melewati jalurnya tanpa menembus benda lain", () => {
   assert.deepEqual(cekNotaTerbang(BENDA), []);
 });
 

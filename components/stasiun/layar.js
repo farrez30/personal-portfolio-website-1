@@ -1,7 +1,7 @@
 // Gambar layar, kertas, dan label lantai kantor v5, digambar ke tiga atlas kanvas supaya semua
-// layar satu draw call, semua kertas satu, semua label satu. Isinya dari previs (previs.html:
-// lembarKerja, isi HP tarikan, layar kelangsungan, angka kebiasaan, tablet, kertas biaya dan
-// kontrak), dengan teks per bahasa. Letak tiap gambar di atlasnya ada di WILAYAH.
+// layar satu draw call, semua kertas satu, semua label satu. Isinya mengikuti meja naskah v3
+// (ADR 0039): anggaran, profil, kas dan absen, iklan, stok dan grafik, tiket dan AI, kamera, dengan
+// teks per bahasa. Letak tiap gambar di atlasnya ada di WILAYAH.
 import { LABEL } from "./lantai.js";
 
 // [atlas, x, y, lebar, tinggi] dalam piksel atlas ukuran penuh.
@@ -9,12 +9,21 @@ export const ATLAS = { layar: [2048, 2048], kertas: [1024, 1024], label: [1024, 
 export const WILAYAH = {
   lembar: ["layar", 0, 0, 1024, 600],
   layanan: ["layar", 1024, 0, 1024, 600],
-  lama: ["layar", 0, 600, 1024, 600],
-  baru: ["layar", 1024, 600, 1024, 600],
+  stok: ["layar", 0, 600, 1024, 600],
+  grafik: ["layar", 1024, 600, 1024, 600],
   hp: ["layar", 0, 1200, 380, 800],
   tablet: ["layar", 380, 1200, 480, 320],
-  lingkup: ["kertas", 0, 0, 420, 594],
-  kontrak: ["kertas", 420, 0, 420, 594],
+  absen: ["layar", 380, 1520, 480, 528],
+  anggaran: ["layar", 860, 1200, 330, 700],
+  profil: ["layar", 860, 1900, 220, 148],
+  tiket: ["layar", 1240, 1200, 600, 320],
+  ai: ["layar", 1240, 1520, 600, 320],
+  kamera: ["layar", 1240, 1840, 446, 208],
+  profilHp: ["layar", 1840, 1200, 208, 420],
+  iklanHp: ["layar", 1840, 1620, 208, 420],
+  mutasi: ["kertas", 0, 0, 420, 594],
+  kampanye: ["kertas", 420, 0, 420, 594],
+  planner: ["kertas", 0, 594, 590, 430],
   ...Object.fromEntries(Object.keys(LABEL).map((k, i) => [`label:${k}`, ["label", (i % 2) * 512, Math.floor(i / 2) * 128, 512, 128]])),
 };
 
@@ -28,24 +37,37 @@ const T = {
   jalan: { id: "Semua layanan jalan", en: "All services running" },
   layanan: { id: ["Kasir", "Gudang", "Laporan"], en: ["Till", "Warehouse", "Reports"] },
   menyala: { id: "menyala", en: "up" },
-  lama: { id: "Sistem lama", en: "Old system" },
-  baru: { id: "Sistem baru", en: "New system" },
-  transaksi: { id: "transaksi hari ini", en: "transactions today" },
-  kolom: { id: ["Tanggal", "Pelanggan", "Jumlah"], en: ["Date", "Customer", "Amount"] },
   ringkasan: { id: "Ringkasan hari ini", en: "Today at a glance" },
-  lingkup: { id: "Lingkup kerja", en: "Scope of work" },
-  butir: { id: ["1. Kasir dan stok", "2. Laporan cabang", "Di luar lingkup: integrasi pajak"], en: ["1. Till and stock", "2. Branch reports", "Out of scope: tax integration"] },
-  disetujui: { id: "Disetujui", en: "Approved" },
-  hak: { id: "Hak atas kode", en: "Rights to the code" },
-  milik: { id: "Milik klien", en: "Client owns it" },
-  lisensi: { id: "Lisensi", en: "Licensed" },
-  data: { id: ["Data tetap milik klien,", "bisa diekspor kapan saja"], en: ["The data stays the client's,", "exportable any time"] },
+  anggaran: { id: "Anggaran bulan ini", en: "This month's budget" },
+  pos: { id: ["Dapur", "Sekolah", "Listrik"], en: ["Groceries", "School", "Power"] },
+  mutasi: { id: "Mutasi rekening", en: "Account statement" },
+  saldo: { id: "Saldo cocok dengan bank", en: "Balance matches the bank" },
+  minggu: { id: "Minggu ini", en: "This week" },
+  tugas: { id: ["Kirim penawaran", "Latihan desain", "Bayar listrik", "Belajar SQL"], en: ["Send the quote", "Design practice", "Pay the power bill", "Learn SQL"] },
+  profil: { id: "Karya pilihan", en: "Selected work" },
+  hubungi: { id: "Hubungi", en: "Contact" },
+  absen: { id: "Absen masuk", en: "Check in" },
+  tempel: { id: "Tempelkan kartu", en: "Tap your card" },
+  kampanye: { id: "Rencana kampanye", en: "Campaign plan" },
+  langkah: { id: ["1. Iklan", "2. Chat penjualan", "3. Pesanan dan kirim"], en: ["1. The ad", "2. Sales chat", "3. Order and ship"] },
+  cekIklan: { id: "Aturan iklan dicek", en: "Ad rules checked" },
+  iklan: { id: "Bersponsor", en: "Sponsored" },
+  chat: { id: "Kirim pesan", en: "Send message" },
+  stokJudul: { id: "Stok gudang", en: "Warehouse stock" },
+  kolom: { id: ["Barang", "Gudang", "Jumlah"], en: ["Item", "Warehouse", "Qty"] },
+  grafik: { id: "Penjualan per cabang", en: "Sales by branch" },
+  tiket: { id: "Antrean tiket", en: "Ticket queue" },
+  status: { id: ["Baru", "Dikerjakan", "Selesai"], en: ["New", "In progress", "Done"] },
+  tanya: { id: "Boleh kirim data pelanggan ke vendor?", en: "Can I send customer data to a vendor?" },
+  jawab: { id: "Boleh, dengan perjanjian pemrosesan data.", en: "Yes, with a data processing agreement." },
+  sumber: { id: "Sumber: SOP Data, bagian 3", en: "Source: Data SOP, section 3" },
+  rekam: { id: "REKAM", en: "REC" },
 };
 
 const HURUF = "system-ui, sans-serif";
 const MONO = "ui-monospace, monospace";
 // Warna tulisan label di dunia terang (previs: krem jadi tinta, amber jadi cokelat, merah tetap).
-const WARNA_LABEL = { lembur: "#a8641a", selisih: "#a8641a", tambahan: "#e0574b", cadangan: "#e0574b" };
+const WARNA_LABEL = { segera: "#2b3f78" };
 
 const GAMBAR = {
   // Lembar kerja penuh angka kecil (dorongan).
@@ -99,9 +121,6 @@ const GAMBAR = {
       g.fillText(T.menyala[l], 520, 220 + i * 90);
     });
   },
-  // Sistem lama dan baru: angka dan urutan kolom sama (babak kebiasaan).
-  lama: (g, w, h, l) => angka(g, w, h, T.lama[l], l),
-  baru: (g, w, h, l) => angka(g, w, h, T.baru[l], l),
   tablet(g, w, h, l) {
     g.fillStyle = "#f6efe3";
     g.fillRect(0, 0, w, h);
@@ -118,54 +137,262 @@ const GAMBAR = {
       g.fillRect(x + 14, y + 70, 140, 22);
     });
   },
-  lingkup(g, w, h, l) {
+  anggaran(g, w, h, l) {
+    gelap(g, w, h);
+    g.fillStyle = "#ece8e1";
+    g.font = `600 30px ${HURUF}`;
+    g.fillText(T.anggaran[l], 24, 70);
+    // donat tiga pos
+    const warna = ["#f0b35a", "#a9c4ec", "#b9dcb0"];
+    let mulai = -Math.PI / 2;
+    [0.45, 0.3, 0.25].forEach((v, i) => {
+      g.strokeStyle = warna[i];
+      g.lineWidth = 34;
+      g.beginPath();
+      g.arc(w / 2, 250, 95, mulai, mulai + v * Math.PI * 2 - 0.05);
+      g.stroke();
+      mulai += v * Math.PI * 2;
+    });
+    g.font = `26px ${HURUF}`;
+    T.pos[l].forEach((p, i) => {
+      g.fillStyle = warna[i];
+      g.fillRect(24, 420 + i * 70, 22, 22);
+      g.fillStyle = "#b3ada4";
+      g.fillText(p, 60, 440 + i * 70);
+    });
+    g.fillStyle = "#b9dcb0";
+    g.font = `600 24px ${HURUF}`;
+    g.fillText(T.saldo[l], 24, 660);
+  },
+  profil(g, w, h, l) {
+    g.fillStyle = "#f6efe3";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#2a2836";
+    g.beginPath();
+    g.arc(30, 30, 16, 0, 7);
+    g.fill();
+    g.font = `600 15px ${HURUF}`;
+    g.fillText(T.profil[l], 56, 36);
+    [["#a9c4ec", 12], ["#f2d27a", 80], ["#cdb8e8", 148]].forEach(([c, x]) => {
+      g.fillStyle = c;
+      g.fillRect(x, 64, 60, 46);
+    });
+    g.fillStyle = "#e0574b";
+    g.fillRect(12, 122, 70, 18);
+  },
+  profilHp(g, w, h, l) {
+    g.fillStyle = "#f6efe3";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#2a2836";
+    g.beginPath();
+    g.arc(w / 2, 70, 34, 0, 7);
+    g.fill();
+    g.font = `600 20px ${HURUF}`;
+    g.textAlign = "center";
+    g.fillText(T.profil[l], w / 2, 140);
+    ["#a9c4ec", "#f2d27a", "#cdb8e8"].forEach((c, i) => {
+      g.fillStyle = c;
+      g.fillRect(20, 170 + i * 66, w - 40, 54);
+    });
+    g.fillStyle = "#e0574b";
+    g.fillRect(20, 372, w - 40, 32);
+    g.fillStyle = "#fff";
+    g.font = `600 18px ${HURUF}`;
+    g.fillText(T.hubungi[l], w / 2, 394);
+    g.textAlign = "start";
+  },
+  absen(g, w, h, l) {
+    gelap(g, w, h);
+    g.fillStyle = "#ece8e1";
+    g.font = `600 44px ${HURUF}`;
+    g.fillText(T.absen[l], 34, 90);
+    g.font = `600 96px ${MONO}`;
+    g.fillText("08:02", 34, 230);
+    g.strokeStyle = "#b9dcb0";
+    g.lineWidth = 8;
+    g.strokeRect(120, 290, 240, 150);
+    g.fillStyle = "#b3ada4";
+    g.font = `30px ${HURUF}`;
+    g.fillText(T.tempel[l], 34, 496);
+  },
+  iklanHp(g, w, h, l) {
+    g.fillStyle = "#f6efe3";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#6f695f";
+    g.font = `14px ${HURUF}`;
+    g.fillText(T.iklan[l], 16, 30);
+    g.fillStyle = "#f2d27a";
+    g.fillRect(16, 44, w - 32, 220);
+    g.fillStyle = "#e0574b";
+    g.beginPath();
+    g.arc(w / 2, 154, 46, 0, 7);
+    g.fill();
+    g.fillStyle = "#2f6b3f";
+    g.fillRect(16, 290, w - 32, 50);
+    g.fillStyle = "#fff";
+    g.font = `600 18px ${HURUF}`;
+    g.textAlign = "center";
+    g.fillText(T.chat[l], w / 2, 322);
+    g.textAlign = "start";
+  },
+  stok(g, w, h, l) {
+    g.fillStyle = "#e9e5dc";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1d1b19";
+    g.font = `600 46px ${HURUF}`;
+    g.fillText(T.stokJudul[l], 40, 74);
+    g.font = `30px ${HURUF}`;
+    T.kolom[l].forEach((k, i) => {
+      g.fillStyle = "#6f695f";
+      g.fillText(k, 40 + i * 320, 140);
+    });
+    for (let r = 0; r < 7; r++) {
+      const y = 170 + r * 58;
+      g.strokeStyle = "#b7b1a6";
+      g.lineWidth = 2;
+      g.strokeRect(40, y, 944, 48);
+      g.fillStyle = r === 2 ? "#e0574b" : "#2a2836";
+      g.fillRect(56, y + 16, 150 + ((r * 37) % 90), 16);
+      g.fillRect(360, y + 16, 110, 16);
+      g.fillRect(680, y + 16, 60 + ((r * 53) % 70), 16);
+    }
+  },
+  grafik(g, w, h, l) {
+    gelap(g, w, h);
+    g.fillStyle = "#ece8e1";
+    g.font = `600 46px ${HURUF}`;
+    g.fillText(T.grafik[l], 40, 74);
+    [0.55, 0.8, 0.4, 0.95, 0.65, 0.75].forEach((v, i) => {
+      g.fillStyle = i === 3 ? "#f0b35a" : "#a9c4ec";
+      g.fillRect(70 + i * 150, 560 - v * 420, 96, v * 420);
+    });
+  },
+  tiket(g, w, h, l) {
+    gelap(g, w, h);
+    g.fillStyle = "#ece8e1";
+    g.font = `600 30px ${HURUF}`;
+    g.fillText(T.tiket[l], 24, 44);
+    const warna = ["#e0574b", "#f0b35a", "#b9dcb0"];
+    T.status[l].forEach((st, k) => {
+      const x = 24 + k * 192;
+      g.fillStyle = "#b3ada4";
+      g.font = `20px ${HURUF}`;
+      g.fillText(st, x, 84);
+      for (let r = 0; r < 3 - (k === 2 ? 1 : 0); r++) {
+        g.fillStyle = "#2f2a25";
+        g.fillRect(x, 100 + r * 70, 176, 58);
+        g.fillStyle = warna[k];
+        g.fillRect(x, 100 + r * 70, 6, 58);
+        g.fillStyle = "#ece8e1";
+        g.font = `600 18px ${MONO}`;
+        g.fillText(`#${1040 + k * 7 + r}`, x + 16, 124 + r * 70);
+        g.fillStyle = "#6f695f";
+        g.fillRect(x + 16, 136 + r * 70, 110, 8);
+      }
+    });
+  },
+  ai(g, w, h, l) {
+    gelap(g, w, h);
+    g.fillStyle = "#3a332b";
+    g.fillRect(200, 24, 376, 56);
+    g.fillStyle = "#ece8e1";
+    g.font = `18px ${HURUF}`;
+    g.fillText(T.tanya[l], 214, 58, 350);
+    g.fillStyle = "#2f6b3f";
+    g.fillRect(24, 104, 420, 60);
+    g.fillStyle = "#ece8e1";
+    g.fillText(T.jawab[l], 38, 140, 396);
+    g.fillStyle = "#f0b35a";
+    g.font = `600 16px ${MONO}`;
+    g.fillText(T.sumber[l], 24, 196);
+    g.fillStyle = "#2f2a25";
+    g.fillRect(24, 250, 552, 46);
+  },
+  kamera(g, w, h, l) {
+    g.fillStyle = "#6c8fb8";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#8fb37a";
+    g.fillRect(0, h * 0.6, w, h * 0.4);
+    g.fillStyle = "#e9e1cf";
+    g.beginPath();
+    g.arc(w * 0.72, h * 0.32, 26, 0, 7);
+    g.fill();
+    g.fillStyle = "#e0574b";
+    g.beginPath();
+    g.arc(26, 26, 9, 0, 7);
+    g.fill();
+    g.fillStyle = "#fff";
+    g.font = `600 18px ${MONO}`;
+    g.fillText(T.rekam[l], 42, 32);
+    g.fillText("00:42", w - 80, 32);
+  },
+  mutasi(g, w, h, l) {
     g.fillStyle = "#ece8e1";
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#1d1b19";
     g.font = `600 26px ${HURUF}`;
-    g.fillText(T.lingkup[l], 30, 50);
-    g.font = `18px ${HURUF}`;
-    T.butir[l].forEach((s, i) => g.fillText(s, 30, 100 + i * 34));
-    g.fillRect(30, 520, 160, 2);
-    g.fillText(T.disetujui[l], 30, 550);
+    g.fillText(T.mutasi[l], 30, 50);
+    g.font = `16px ${MONO}`;
+    for (let r = 0; r < 13; r++) {
+      const y = 100 + r * 34;
+      g.fillStyle = "#6f695f";
+      g.fillRect(30, y, 70, 8);
+      g.fillRect(120, y, 150 - ((r * 29) % 60), 8);
+      g.fillStyle = r % 4 === 1 ? "#2f6b3f" : "#2a2836";
+      g.fillRect(310, y, 80, 8);
+    }
+    g.fillStyle = "#2f6b3f";
+    g.font = `600 18px ${HURUF}`;
+    g.fillText(T.saldo[l], 30, 560);
   },
-  kontrak(g, w, h, l) {
+  kampanye(g, w, h, l) {
     g.fillStyle = "#ece8e1";
     g.fillRect(0, 0, w, h);
     g.fillStyle = "#1d1b19";
     g.font = `600 28px ${HURUF}`;
-    g.fillText(T.hak[l], 30, 60);
+    g.fillText(T.kampanye[l], 30, 56);
     g.font = `22px ${HURUF}`;
-    g.strokeStyle = "#1d1b19";
+    T.langkah[l].forEach((s2, i) => g.fillText(s2, 30, 120 + i * 44));
+    g.strokeStyle = "#2f6b3f";
     g.lineWidth = 3;
-    g.strokeRect(30, 110, 26, 26);
-    g.fillText(T.milik[l], 70, 132);
-    g.strokeRect(30, 160, 26, 26);
-    g.fillText(T.lisensi[l], 70, 182);
-    g.fillStyle = "#b3322a";
+    g.strokeRect(30, 300, 24, 24);
+    g.beginPath();
+    g.moveTo(35, 312);
+    g.lineTo(42, 320);
+    g.lineTo(52, 304);
+    g.stroke();
+    g.fillStyle = "#2f6b3f";
     g.font = `600 22px ${HURUF}`;
-    T.data[l].forEach((s, i) => g.fillText(s, 30, 260 + i * 32));
+    g.fillText(T.cekIklan[l], 66, 320);
+  },
+  planner(g, w, h, l) {
+    g.fillStyle = "#f6efe3";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1d1b19";
+    g.font = `600 30px ${HURUF}`;
+    g.fillText(T.minggu[l], 30, 52);
+    g.font = `24px ${HURUF}`;
+    T.tugas[l].forEach((tugas, i) => {
+      const y = 100 + i * 74;
+      g.strokeStyle = "#2a2836";
+      g.lineWidth = 3;
+      g.strokeRect(30, y, 26, 26);
+      if (i < 2) {
+        g.beginPath();
+        g.moveTo(35, y + 13);
+        g.lineTo(42, y + 21);
+        g.lineTo(52, y + 5);
+        g.stroke();
+      }
+      g.fillStyle = i < 2 ? "#6f695f" : "#1d1b19";
+      g.fillText(tugas, 72, y + 22);
+    });
   },
 };
 
-function angka(g, w, h, judul, l) {
-  g.fillStyle = "#e9e5dc";
+function gelap(g, w, h) {
+  g.fillStyle = "#211a15";
   g.fillRect(0, 0, w, h);
-  g.fillStyle = "#6f695f";
-  g.font = `30px ${HURUF}`;
-  g.fillText(judul, 40, 60);
-  g.fillStyle = "#1d1b19";
-  g.font = `600 150px ${HURUF}`;
-  g.fillText(l === "en" ? "1,284" : "1.284", 40, 300);
-  g.font = `30px ${HURUF}`;
-  g.fillStyle = "#6f695f";
-  g.fillText(T.transaksi[l], 40, 360);
-  T.kolom[l].forEach((s, i) => {
-    const y = 430 + i * 50;
-    g.strokeStyle = "#b7b1a6";
-    g.strokeRect(40, y - 34, 600, 44);
-    g.fillText(s, 52, y);
-  });
 }
 
 function gambarLabel(g, w, h, kunci, l) {

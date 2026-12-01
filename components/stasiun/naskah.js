@@ -16,7 +16,7 @@ import { proyek as PROYEK } from "../../content/proyek.js";
 // boleh lebih lama dari batas perpindahan di dalam gedung.
 export const JENIS = {
   blend: { makro: false },
-  ikut: { makro: false }, // kamera mengikuti benda yang terbang (nota merah)
+  ikut: { makro: false }, // kamera mengikuti benda yang terbang (kartu merah)
   whip: { makro: false }, // whip pan ke meja berikutnya
   layar: { makro: false }, // masuk lewat layar yang sama di dua meja
   orbit: { makro: false }, // kamera memutari benda
@@ -33,10 +33,10 @@ export const JENIS = {
 export const BATAS_DALAM = 1.8;
 
 const KELUAR = {
-  dorongan: ["ikut", 1.4, "nota merah terbang ke meja 2"],
+  dorongan: ["ikut", 1.4, "kartu merah terbang ke meja 2"],
   "harga-diam": ["whip", 0.8, "HP berdering di meja 3"],
   tarikan: ["layar", 1.2, "tablet berlayar sama di meja 3 dan 4"],
-  biaya: ["orbit", 1.6, "timbangan diputari"],
+  biaya: ["orbit", 1.6, "meja pemasaran diputari"],
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
@@ -246,8 +246,8 @@ export const TITIK_PINTU = [[7.2, 2.1, 0.2], [6.95, 1.98, 1.5], [7.0, 1.76, 2.8]
 // lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
 const ORBIT_RADIUS = 1.6;
 const JALUR = {
-  // Nota merah lepas dari timbangan meja 1, terbang melengkung ke timbangan meja 2; kamera mundur
-  // ke belakangnya dan mengikuti, lalu turun ke pose meja 2.
+  // Kartu merah lepas dari meja 1, terbang melengkung ke meja 2; kamera mundur ke belakangnya dan
+  // mengikuti, lalu turun ke pose meja 2. Rumusnya dari nota di timbangan naskah lama (ADR 0039).
   ikut(a, b, e) {
     const N = notaTerbang();
     const p = lerp(N.dari.posisi, N.ke.posisi, halus(e));

@@ -192,7 +192,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       garis.push(o);
       continue;
     }
-    // nota merah yang terbang digambar sebagai mesh tersendiri (di bawah)
+    // kartu merah yang terbang digambar sebagai mesh tersendiri (di bawah)
     if (o.terbang) continue;
     const kunci = `${o.bahan}|${o.bayang ? 1 : 0}`;
     if (!kelompok.has(kunci)) kelompok.set(kunci, []);
@@ -223,8 +223,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     scene.add(l);
   }
 
-  // Nota merah: satu kertas, diam di timbangan meja 1 sampai babak harga-diam, lalu di timbangan
-  // meja 2; selama perpindahan "ikut" terbang di antaranya. Bayangan lantai dihitung sekali, jadi
+  // Kartu merah: diam di meja 1 sampai babak harga-diam, lalu di meja 2; selama perpindahan "ikut"
+  // terbang di antaranya. Bayangan lantai dihitung sekali, jadi
   // kertas setipis 3 mm ini tidak ikut melempar bayangan.
   // Pintu kaca geser (ADR 0038): dua mesh (bingkai toon, kaca) yang titik daunnya digeser tiap
   // bingkai menurut jarak kamera ke pintu (bukaPintu), seperti sensor pintu otomatis.

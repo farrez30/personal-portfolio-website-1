@@ -97,7 +97,7 @@ function penyusun() {
   const benda = [];
   const simpul = (m) => ({ m });
   const akar = simpul(identitas());
-  // Kelompok = satu benda utuh (kursi, orang, timbangan): bagian-bagiannya boleh bersinggungan, tapi
+  // Kelompok = satu benda utuh (kursi, orang, laptop): bagian-bagiannya boleh bersinggungan, tapi
   // kelompok lain tidak boleh menembusnya (tests/stasiun-ukuran.test.mjs).
   let aktif = null;
   let nomor = 0;
@@ -173,32 +173,24 @@ function perabot(b) {
   const tumpukanMap = (par, x, z, n = 9) => {
     for (let i = 0; i < n; i++) b.kotak(0.32, 0.028, 0.24, i % 3 ? W.biru : W.hijau, x + Math.sin(i * 7) * 0.012, 0.765 + i * 0.03, z + Math.cos(i * 5) * 0.012, par, [0, Math.sin(i * 3) * 0.08, 0], { bevel: 0.003 });
   };
-  // `piringX` = sumbu x piring tempat nota (arah tali timbangan), supaya jalur terbang bisa lurus di antara tali.
+  // Kartu merah yang terbang dari meja 1 ke meja 2 (perpindahan "ikut", ADR 0039). Nama `nota`
+  // dipertahankan dari naskah lama karena jalur dan tes memakainya. `piringX` = sumbu x permukaan
+  // tempat kartu: jalur terbang meninggalkannya dan mendarat lurus di sumbu z setempat dulu.
   const nota = (par, x, y, z, ry = 0) => {
-    const o = b.kelompok("nota", () => b.kotak(0.08, 0.003, 0.12, W.nota, x, y, z, par, [0, ry, 0]));
+    const o = b.kelompok("nota", () => b.kotak(0.12, 0.004, 0.075, W.nota, x, y, z, par, [0, ry, 0]));
     o.piringX = par.m.slice(0, 3);
     return o;
   };
-  // Timbangan dua lengan: piring kiri dan kanan dikembalikan supaya benda bisa ditaruh di atasnya.
-  // Piring digantung dua tali di tepinya (bukan satu tali di tengah): barang di tengah piring, nota
-  // dan koin, tidak ditembus tali. Palang kecil di atas menyatukan kedua tali.
-  const timbangan = (par, x, z, miring = 0.2, s = 1) =>
-    b.kelompok("timbangan", () => {
-      const g = b.grup(par, [x, 0.75, z], [0, 0, 0], [s, s, s]);
-      b.silinder(0.09, 0.02, W.kuning, 0, 0.01, 0, g);
-      b.silinder(0.008, 0.32, W.kuning, 0, 0.17, 0, g);
-      const balok = b.grup(g, [0, 0.33, 0], [0, 0, miring]);
-      b.kotak(0.42, 0.012, 0.012, W.kuning, 0, 0, 0, balok);
-      const piring = [];
-      for (const sx of [-1, 1]) {
-        const tali = b.grup(balok, [sx * 0.2, 0, 0], [0, 0, -miring]);
-        b.kotak(0.138, 0.006, 0.006, W.gelap, 0, -0.003, 0, tali, undefined, { bayang: false });
-        for (const cx of [-1, 1]) b.kotak(0.002, 0.15, 0.002, W.gelap, cx * 0.066, -0.081, 0, tali, undefined, { bayang: false });
-        b.silinder(0.07, 0.008, W.kuning, 0, -0.16, 0, tali);
-        piring.push(b.grup(tali, [0, -0.16, 0]));
-      }
-      return piring;
+  // HP di dudukan meja, layar menghadap +z setempat.
+  const hpBerdiri = (par, x, z, ry, isi) => {
+    const g = b.grup(par, [x, 0.75, z], [0, ry, 0]);
+    b.kotak(0.1, 0.012, 0.08, W.gelap, 0, 0.006, 0, g);
+    const hp = b.grup(g, [0, 0.1, -0.01], [-0.25, 0, 0]);
+    b.kelompok("hp", () => {
+      b.kotak(0.078, 0.162, 0.008, W.gelap, 0, 0, 0, hp, undefined, { bevel: 0.003 });
+      b.bidang(0.07, 0.15, isi, "layar", 0, 0, 0.0045, hp);
     });
+  };
   const monitor = (par, x, z, isi, w = 0.56, h = 0.33, ry = 0) =>
     b.kelompok("monitor", () => {
     const g = b.grup(par, [x, 0.75, z], [0, ry, 0]);
@@ -288,6 +280,15 @@ function perabot(b) {
     });
   // Barang kecil di meja: laptop terbuka, gelas, catatan tempel, wadah pena, kertas, pot kecil.
   // Alas setinggi permukaan meja (`y`), di koordinat `par`.
+  // Laptop terbuka dengan layar bergambar dari atlas.
+  const laptopLayar = (par, x, y, z, ry, isi) =>
+    b.kelompok("laptop", () => {
+      const g = b.grup(par, [x, y, z], [0, ry, 0]);
+      b.kotak(0.32, 0.016, 0.22, W.abu, 0, 0.008, 0, g, undefined, { bevel: 0 });
+      const tutup = b.grup(g, [0, 0.115, -0.13], [-0.22, 0, 0]);
+      b.kotak(0.32, 0.21, 0.01, W.gelap, 0, 0, 0, tutup, undefined, { bevel: 0 });
+      b.bidang(0.3, 0.19, isi, "layar", 0, 0, 0.0055, tutup);
+    });
   const laptop = (par, x, y, z, ry = 0) =>
     b.kelompok("laptop", () => {
       const g = b.grup(par, [x, y, z], [0, ry, 0]);
@@ -406,7 +407,7 @@ function perabot(b) {
       b.kotak(w - 0.3, 0.48, 0.2, warna, 0, 0.485 + 0.24, 0.3, g, undefined, { bevel: 0.05 });
       for (const sx of [-1, 1]) b.kotak(0.15, 0.685, 0.8, warna, sx * (w / 2 - 0.075), 0.3425, 0.05, g, undefined, { bevel: 0.04 });
     });
-  return { meja, tumpukanMap, nota, timbangan, monitor, orang, kursi, tanaman, laptop, gelas, catatan, pena, kertas, potKecil, kabel, mejaKerja, rak, lampuGantung, papanTulis, poster, sofa };
+  return { meja, tumpukanMap, nota, hpBerdiri, laptopLayar, monitor, orang, kursi, tanaman, laptop, gelas, catatan, pena, kertas, potKecil, kabel, mejaKerja, rak, lampuGantung, papanTulis, poster, sofa };
 }
 
 // ---- Tujuh tempat di lantai ------------------------------------------------------------------
@@ -515,7 +516,7 @@ export const PILAR_LEWAT = (() => {
 // Tablet berlayar sama di meja tarikan dan biaya: pintu masuk dan keluar perpindahan "masuk
 // layar" (F3). Di previs tablet melayang di samping titik lihat dan di babak biaya menutupi lembar
 // lingkup; di sini tablet berdiri di meja tarikan menghadap kamera dan tergeletak di meja biaya,
-// di sisi yang kosong.
+// di sisi yang kosong. Isinya ringkasan usaha hari ini, cocok untuk meja usaha kecil dan pemasaran.
 function letakTablet(id, lokal, tegak) {
   const c = keDunia(id, lokal);
   const m = tegak ? hadap(c, [POSE[id].posisi[0], c[1], POSE[id].posisi[2]]) : kali(susun(c, [0, TEMPAT.find((t) => t[0] === id)[3], 0]), susun([0, 0, 0], [-Math.PI / 2, 0, 0]));
@@ -523,17 +524,9 @@ function letakTablet(id, lokal, tegak) {
 }
 export const TABLET = { tarikan: letakTablet("tarikan", [0.5, 0.845, -0.18], true), biaya: letakTablet("biaya", [0.42, 0.012, -0.3], false) };
 
-// Tulisan di dunia per bahasa (LEMBUR di piring timbangan, dan seterusnya).
+// Tulisan di dunia per bahasa (SEGERA di papan sensor meja perangkat).
 export const LABEL = {
-  lembur: { id: "LEMBUR", en: "OVERTIME" },
-  selisih: { id: "SELISIH STOK", en: "STOCK GAP" },
-  tahap1: { id: "TAHAP 1", en: "PHASE 1" },
-  tahap2: { id: "TAHAP 2", en: "PHASE 2" },
-  tahap3: { id: "TAHAP 3", en: "PHASE 3" },
-  tambahan: { id: "TAMBAHAN", en: "ADD-ON" },
-  catatan: { id: "CATATAN CARA KERJA", en: "HOW IT WORKS" },
-  utama: { id: "UTAMA", en: "MAIN" },
-  cadangan: { id: "KE CADANGAN", en: "TO BACKUP" },
+  segera: { id: "SEGERA", en: "SOON" },
 };
 
 // ---- Penyusunan ------------------------------------------------------------------------------
@@ -613,120 +606,141 @@ export function susunLantai() {
   p.orang(b.akar, -8.6, -0.2, false, W.biru);
   p.orang(b.akar, -5.0, -1.0, false, W.kuning);
 
-  // 1. Dorongan: map menumpuk, lembar kerja penuh angka, jam lewat pukul sepuluh malam, nota merah di timbangan.
+  // Naskah v3 (ADR 0039): tujuh meja jadi deretan kebutuhan, dari personal sampai perangkat.
+  // 1. Alat personal: HP berisi grafik anggaran, mutasi bank tercetak, planner terbuka, dan kartu
+  // merah yang terbang ke meja 2 (perpindahan "ikut").
   {
     const t = tempat.dorongan;
     p.meja(t);
-    p.tumpukanMap(t, -0.42, -0.2, 11);
-    p.tumpukanMap(t, -0.06, -0.27, 6);
-    p.monitor(t, 0.58, -0.26, "lembar", 0.5, 0.3, -0.25);
-    b.kelompok("jam", () => {
-      b.silinder(0.13, 0.02, W.putih, -0.45, 1.42, -0.565, t, [Math.PI / 2, 0, 0]);
-      for (const [pjg, sudut] of [[0.09, ((22 + 10 / 60) / 12) * Math.PI * 2], [0.13, (10 / 60) * Math.PI * 2]]) {
-        const j = b.grup(t, [-0.45, 1.42, -0.555], [0, 0, -sudut]);
-        b.kotak(0.008, pjg, 0.004, W.gelap, 0, pjg / 2, 0, j);
-      }
-    });
-    const [kiri] = p.timbangan(t, 0.12, 0.16, 0.22, 1.25);
-    p.nota(kiri, 0, 0.007, 0, 0.3).terbang = "dari";
+    p.hpBerdiri(t, -0.12, -0.08, 0.25, "anggaran");
+    b.bidang(0.21, 0.297, "mutasi", "kertas", 0.32, 0.752, -0.02, t, [-Math.PI / 2, 0, 0.12]);
+    b.kelompok("planner", () => b.kotak(0.32, 0.012, 0.24, W.ungu, -0.48, 0.756, 0.02, t, [0, 0.08, 0], { bevel: 0.002 }));
+    b.bidang(0.3, 0.22, "planner", "kertas", -0.48, 0.7625, 0.02, t, [-Math.PI / 2, 0, 0.08]);
+    p.pena(t, 0.62, 0.75, -0.22);
+    p.nota(t, 0.1, 0.7525, 0.2, 0.3).terbang = "dari";
   }
-  // 2. Harga diam: nota dan koin lembur di satu piring, timbangan miring. Nota yang terbang dari
-  // meja 1 mendarat di atas koin, bukan di bawahnya (lembar kontak F3: dari atas ia menembus koin).
+  // 2. Situs dan profil: laptop dan HP menampilkan halaman profil yang sama, ring light kecil. Kartu
+  // dari meja 1 mendarat di depan laptop.
   {
     const t = tempat["harga-diam"];
     p.meja(t);
-    p.tumpukanMap(t, -0.45, -0.1, 8);
-    const [kiri] = p.timbangan(t, 0.15, 0.05, 0.34, 1.1);
-    p.nota(kiri, 0.01, 0.058, 0.02).terbang = "ke";
-    b.silinder(0.028, 0.05, W.kuning, -0.03, 0.03, -0.02, kiri);
-    b.silinder(0.022, 0.04, W.kuning, 0.035, 0.025, 0.02, kiri);
-    label(kiri, "lembur", -0.06, 0.22, -0.02, 0.022, "harga-diam");
-    label(kiri, "selisih", 0.06, 0.16, 0.03, 0.02, "harga-diam");
+    p.laptopLayar(t, -0.12, 0.75, -0.12, 0.1, "profil");
+    p.hpBerdiri(t, 0.26, -0.05, -0.3, "profilHp");
+    b.kelompok("ring-light", () => {
+      b.silinder(0.06, 0.012, W.gelap, 0.55, 0.756, -0.22, t);
+      b.silinder(0.008, 0.3, W.gelap, 0.55, 0.912, -0.22, t);
+      b.torus(0.09, 0.012, W.putih, 0.55, 1.16, -0.22, t);
+    });
+    p.nota(t, 0.08, 0.7525, 0.17).terbang = "ke";
   }
-  // 3. Tarikan: HP di dudukan dengan angka hari ini, timbangan kecil di belakangnya.
+  // 3. Aplikasi usaha kecil: HP berisi kas hari ini, laci kas, layar absen di dinding, dan tablet
+  // ringkasan (potongan "layar" ke meja 4).
   {
     const t = tempat.tarikan;
     p.meja(t);
-    p.tumpukanMap(t, -0.4, -0.05, 9);
-    const g = b.grup(t, [0.1, 0.75, 0.05], [0, -0.25, 0]);
-    b.kotak(0.1, 0.012, 0.08, W.gelap, 0, 0.006, 0, g);
-    const hp = b.grup(g, [0, 0.1, -0.01], [-0.25, 0, 0]);
-    b.kelompok("hp", () => {
-      b.kotak(0.078, 0.162, 0.008, W.gelap, 0, 0, 0, hp, undefined, { bevel: 0.003 });
-      b.bidang(0.07, 0.15, "hp", "layar", 0, 0, 0.0045, hp);
+    p.hpBerdiri(t, 0.1, 0.05, -0.25, "hp");
+    // Laci kas terbuka ke arah kamera: uang kertas hijau dan koin di bakinya, supaya terbaca sebagai kas,
+    // bukan kotak gelap polos (lembar kontak 2 Des 2026).
+    b.kelompok("laci-kas", () => {
+      b.kotak(0.36, 0.08, 0.3, W.abu, -0.4, 0.79, -0.12, t);
+      b.kotak(0.32, 0.05, 0.14, W.putih, -0.4, 0.775, 0.1, t);
+      for (const dx of [-0.08, 0.02]) b.kotak(0.08, 0.004, 0.1, W.hijau, -0.4 + dx, 0.802, 0.1, t, undefined, { bevel: 0 });
+      for (const dx of [0.1, 0.13]) b.silinder(0.012, 0.006, W.kuning, -0.4 + dx, 0.803, 0.1, t);
     });
-    const [kiri] = p.timbangan(t, -0.12, 0.2, 0.26, 0.8);
-    p.nota(kiri, 0, 0.007, 0);
+    b.kelompok("absen", () => b.kotak(0.14, 0.23, 0.015, W.gelap, 0.02, 1.15, -0.565, t, undefined, { bevel: 0.003 }));
+    b.bidang(0.12, 0.2, "absen", "layar", 0.02, 1.15, -0.557, t);
   }
-  // 4. Biaya, tampak atas: lembar lingkup, tiga tahap bertingkat, kartu tambahan menuju tahap berikutnya.
+  // 4. Pemasaran, tampak atas: HP tergeletak berisi pratinjau iklan yang berujung ke chat, rencana
+  // kampanye tercetak, kotak produk siap kirim, dan tablet ringkasan.
   {
     const t = tempat.biaya;
     b.kelompok("meja", () => {
       b.kotak(1.65, 0.02, 1.2, W.kayu, 0, -0.01, 0, t, undefined, { bevel: 0.006 });
       for (const [x, z] of [[-0.75, -0.55], [0.75, -0.55], [-0.75, 0.55], [0.75, 0.55]]) b.kotak(0.05, 0.73, 0.05, W.gelap, x, -0.38, z, t, undefined, { bevel: 0 });
     });
-    b.bidang(0.21, 0.297, "lingkup", "kertas", -0.24, 0.002, 0, t, [-Math.PI / 2, 0, 0.04]);
-    const warna = [W.merah, W.kertas, W.pasir];
-    for (let i = 0; i < 3; i++) {
-      b.kotak(0.08, 0.04 + i * 0.015, 0.08, warna[i], -0.04 + i * 0.1, 0.02 + i * 0.0075, -0.02, t);
-      label(t, `tahap${i + 1}`, -0.04 + i * 0.1, 0.006, 0.06, 0.02, "biaya");
-    }
-    b.kelompok("kartu-tambahan", () => b.kotak(0.07, 0.004, 0.05, W.merah, 0.1, 0.06, 0.13, t, [0, 0.5, 0]));
-    label(t, "tambahan", 0.1, 0.08, 0.17, 0.02, "biaya");
-    // jalur kartu tambahan ke tahap berikutnya (garis putus-putus merah)
-    const kurva = [];
-    for (let i = 0; i <= 30; i++) {
-      const u = i / 30;
-      const [a, c, e] = [[0.1, 0.06, 0.13], [0.18, 0.08, 0.1], [0.16, 0.06, -0.02]];
-      kurva.push(a.map((v, k) => (1 - u) * (1 - u) * v + 2 * (1 - u) * u * c[k] + u * u * e[k]));
-    }
-    b.tempel({ bentuk: "garis", titik: kurva, warna: W.merah, bahan: "garis", bayang: false }, t.m);
+    b.bidang(0.21, 0.297, "kampanye", "kertas", -0.28, 0.002, 0, t, [-Math.PI / 2, 0, 0.04]);
+    const hp = b.grup(t, [-0.02, 0.004, 0.02], [0, -0.2, 0]);
+    b.kelompok("hp", () => {
+      b.kotak(0.078, 0.008, 0.162, W.gelap, 0, 0, 0, hp, undefined, { bevel: 0.003 });
+      b.bidang(0.07, 0.15, "iklanHp", "layar", 0, 0.0045, 0, hp, [-Math.PI / 2, 0, 0]);
+    });
+    b.kelompok("kotak-produk", () => {
+      b.kotak(0.14, 0.08, 0.12, W.pasir, 0.18, 0.04, 0.14, t, [0, 0.3, 0]);
+      b.kotak(0.03, 0.002, 0.122, W.kuning, 0.18, 0.081, 0.14, t, [0, 0.3, 0], { bevel: 0 });
+    });
   }
-  // 5. Kelangsungan: kontrak hak atas kode, catatan cara kerja, kunci, layar "semua layanan jalan".
+  // 5. ERP perusahaan: dua layar tersambung (stok dan grafik), pemindai barcode, kardus berlabel,
+  // tumpukan map arsip.
   {
     const t = tempat.kelangsungan;
     p.meja(t);
     p.kursi(t, 0, 0.62);
-    const [kiri] = p.timbangan(t, -0.62, -0.12, 0.08, 0.8);
-    p.nota(kiri, 0, 0.007, 0);
-    b.kotak(0.24, 0.03, 0.32, W.hijau, -0.35, 0.765, 0.05, t, undefined, { bevel: 0.004 });
-    label(t, "catatan", -0.35, 0.83, 0.05, 0.022, "kelangsungan");
-    b.bidang(0.21, 0.297, "kontrak", "kertas", 0.05, 0.752, 0.08, t, [-Math.PI / 2, 0, -0.08]);
-    const k = b.grup(t, [0.32, 0.755, 0.12]);
-    b.kelompok("kunci", () => {
-      b.torus(0.02, 0.005, W.kuning, 0, 0, 0, k, [Math.PI / 2, 0, 0]);
-      b.kotak(0.06, 0.004, 0.01, W.kuning, 0.045, 0, 0, k);
+    p.monitor(t, 0.32, -0.2, "stok", 0.44, 0.27, -0.3);
+    p.monitor(t, -0.22, -0.22, "grafik", 0.44, 0.27, 0.22);
+    b.kelompok("pemindai", () => {
+      const g = b.grup(t, [0.05, 0.75, 0.12], [0, 0.5, 0]);
+      b.kotak(0.04, 0.03, 0.12, W.gelap, 0, 0.015, 0, g, undefined, { bevel: 0.004 });
+      b.kotak(0.07, 0.035, 0.05, W.kuning, 0, 0.0475, -0.06, g, undefined, { bevel: 0.004 });
     });
-    p.monitor(t, 0.35, -0.2, "layanan", 0.44, 0.27, -0.3);
+    b.kelompok("kardus", () => {
+      b.kotak(0.3, 0.2, 0.24, W.pasir, -0.5, 0.85, 0.08, t, [0, 0.15, 0]);
+      b.kotak(0.12, 0.002, 0.08, W.putih, -0.5, 0.951, 0.08, t, [0, 0.15, 0], { bevel: 0 });
+    });
+    p.tumpukanMap(t, 0.58, 0.12, 4);
   }
-  // 6. Data: ruang server kaca, rak utama dengan satu rak padam, kabel merah ke cadangan, perisai
-  // yang menolak paket asing.
+  // 6. Tiket, otomasi, dan AI: meja operasional di dalam ruang server kaca, layar antrean tiket dan
+  // layar asisten AI, headset di dudukannya, satu orang mengetik membelakangi kamera.
   {
     const t = tempat.data;
     b.kotak(5.6, 3, 4.4, W.putih, 0, 1.5, 0.9, t, undefined, { bevel: 0, bayang: false, bahan: "kaca" });
-    [-1.5, 0, 1.5].forEach((x, i) => {
+    [-1.5, 0, 1.5].forEach((x) => {
       b.kotak(0.9, 2.1, 0.9, W.gelap, x, 1.05, 0, t);
-      for (let k = 0; k < 6; k++) b.bola(0.03, i === 1 ? W.mati : W.amber, x - 0.3, 0.3 + k * 0.3, 0.46, t, { bahan: "lampu", bayang: false });
+      for (let k = 0; k < 6; k++) b.bola(0.03, W.amber, x - 0.3, 0.3 + k * 0.3, 0.46, t, { bahan: "lampu", bayang: false });
     });
-    label(t, "utama", 0, 2.4, 0.3, 0.12, "data");
-    label(t, "cadangan", 2.5, 1.7, 3.0, 0.07, "data");
-    b.tabung([[1.5, 2.1, 0], [1.6, 2.6, 0.6], [2.2, 2.6, 1.8], [2.5, 1.9, 3.0]], 0.04, W.merah, t);
-    b.kelompok("perisai", () => {
-      b.torus(0.6, 0.05, W.amber, 2.7, 1.2, 2.4, t, [0, -0.9, 0]);
-      for (let j = 0; j < 5; j++) b.bola(0.08, W.abu, 3.2 + j * 0.25, 1.2 + Math.sin(j * 2) * 0.25, 2.9 + j * 0.2, t);
+    const g = b.grup(t, [0.4, 0, 1.45]);
+    p.meja(g);
+    p.monitor(g, -0.25, -0.18, "tiket", 0.5, 0.27, 0.12);
+    p.monitor(g, 0.33, -0.18, "ai", 0.5, 0.27, -0.12);
+    b.kelompok("headset", () => {
+      b.silinder(0.05, 0.012, W.gelap, -0.62, 0.756, -0.05, g);
+      b.silinder(0.008, 0.2, W.gelap, -0.62, 0.862, -0.05, g);
+      b.torus(0.07, 0.012, W.gelap, -0.62, 0.99, -0.05, g);
     });
+    p.kursi(g, 0, 0.62);
+    p.orang(g, 0, 0.62, true, W.hijau, { pose: "ketik" });
   }
-  // 7. Kebiasaan: sistem lama dan baru berdampingan dengan urutan kolom yang sama, orang yang
-  // biasa memakainya duduk di depan.
+  // 7. Perangkat dan IoT: kamera aksi di tripod kecil dengan live view di HP mendatar, papan sensor
+  // kecil berlampu berlabel SEGERA. Orang yang memakainya duduk di depan, satu rekan berdiri.
   {
     const t = tempat.kebiasaan;
     p.meja(t, 2.0, 0.8);
-    p.monitor(t, -0.35, -0.15, "lama", 0.5, 0.3, 0.12);
-    p.monitor(t, 0.35, -0.15, "baru", 0.5, 0.3, -0.12);
+    // Benda perangkat diperbesar 1,8 kali dari ukuran asli: kamera babak ini 2,7 m dari meja, dan di
+    // ukuran asli kamera aksi dan papan sensor hanya beberapa piksel (lembar kontak 2 Des 2026).
+    const PERBESAR = [1.8, 1.8, 1.8];
+    b.kelompok("kamera-aksi", () => {
+      const g = b.grup(t, [-0.4, 0.75, -0.1], [0, 0.3, 0], PERBESAR);
+      b.silinder(0.04, 0.012, W.gelap, 0, 0.006, 0, g);
+      b.silinder(0.008, 0.12, W.gelap, 0, 0.072, 0, g);
+      b.kotak(0.065, 0.045, 0.035, W.gelap, 0, 0.1545, 0, g, undefined, { bevel: 0.004 });
+      // lensa sedikit masuk ke badan kamera supaya keduanya terbaca satu benda (tidak menggantung)
+      b.silinder(0.014, 0.012, W.abu, 0, 0.1545, 0.023, g, [Math.PI / 2, 0, 0]);
+    });
+    const dudukan = b.grup(t, [0.05, 0.75, -0.05], [0, -0.1, 0], PERBESAR);
+    b.kotak(0.12, 0.012, 0.07, W.gelap, 0, 0.006, 0, dudukan);
+    const hp = b.grup(dudukan, [0, 0.05, -0.008], [-0.2, 0, 0]);
+    b.kelompok("hp", () => {
+      b.kotak(0.162, 0.078, 0.008, W.gelap, 0, 0, 0, hp, undefined, { bevel: 0.003 });
+      b.bidang(0.15, 0.07, "kamera", "layar", 0, 0, 0.0045, hp);
+    });
+    const papan = b.grup(t, [0.5, 0.75, 0.02], [0, 0.2, 0], PERBESAR);
+    b.kelompok("sensor", () => {
+      b.kotak(0.14, 0.012, 0.09, W.hijau, 0, 0.006, 0, papan, undefined, { bevel: 0.002 });
+      b.kotak(0.04, 0.012, 0.04, W.gelap, -0.02, 0.018, 0, papan, undefined, { bevel: 0 });
+      b.bola(0.012, W.amber, 0.045, 0.024, -0.02, papan, { bahan: "lampu", bayang: false });
+    });
+    label(t, "segera", 0.5, 0.97, 0.02, 0.06, "kebiasaan");
     p.kursi(t, -0.6, 0.7);
     p.orang(t, -0.6, 0.7, true);
-    const [, kanan] = p.timbangan(t, 0.82, 0.12, -0.05, 0.8);
-    p.nota(kanan, 0, 0.007, 0);
     p.orang(t, 1.05, 0.62, false, W.biru);
   }
   // ---- Isi kantor di luar meja babak (ADR 0038) ------------------------------------------------
@@ -735,9 +749,9 @@ export function susunLantai() {
   const PENGISI = [
     [-14.5, -3.2, 0, { layar: "lembar", baju: W.hijau, pot: true }],
     [-12.9, -3.2, 0, { layar: "layanan", baju: W.kuning, pena: true, gelas: W.merah }],
-    [-7.7, -3.2, 0, { layar: "baru", baju: W.ungu, kertas: true }],
+    [-7.7, -3.2, 0, { layar: "grafik", baju: W.ungu, kertas: true }],
     [-6.1, -3.2, 0, { baju: W.putih, catatan: W.hijau, pot: true }],
-    [-17.6, 1.7, Math.PI, { layar: "lama", baju: W.ungu, pena: true }],
+    [-17.6, 1.7, Math.PI, { layar: "stok", baju: W.ungu, pena: true }],
     [-11.4, 1.7, Math.PI, { baju: W.kuning, kertas: true, gelas: W.biru }],
     [-9.8, 1.7, Math.PI, { layar: "lembar", kosong: true, pot: true }],
     [-3.4, 1.7, Math.PI, { layar: "layanan", baju: W.hijau, pena: true }],
@@ -891,10 +905,10 @@ export function susunLantai() {
   return b.benda;
 }
 
-// Nota merah yang terbang dari timbangan meja dorongan ke timbangan meja harga-diam (perpindahan
-// "ikut", F3). Satu kertas yang sama: di meja 1 sebelum terbang, di meja 2 sesudahnya, jadi adegan
-// menggambarnya sebagai mesh tersendiri, bukan bagian mesh gabungan. Piring timbangan selalu datar,
-// jadi pose diamnya cukup posisi, putaran y, dan skala timbangan.
+// Kartu merah yang terbang dari meja dorongan ke meja harga-diam (perpindahan "ikut", ADR 0039).
+// Satu kartu yang sama: di meja 1 sebelum terbang, di meja 2 sesudahnya, jadi adegan menggambarnya
+// sebagai mesh tersendiri, bukan bagian mesh gabungan. Permukaan meja datar, jadi pose diamnya cukup
+// posisi, putaran y, dan skala.
 let nota = null;
 export function notaTerbang() {
   if (nota) return nota;

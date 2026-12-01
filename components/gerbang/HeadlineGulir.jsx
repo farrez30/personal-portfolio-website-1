@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { scroll } from "motion";
 
 // Headline dua bagian yang digerakkan gulir: bagian pertama tercoret, bagian
-// kedua naik kata demi kata, dan kata kuncinya menyala. Semua lewat satu
+// kedua naik kata demi kata, dan kata kuncinya menyala. Tanpa `a` hanya bagian kedua yang tampil. Semua lewat satu
 // variabel CSS --p (0 sampai 1), jadi tiap bingkai hanya menulis satu angka.
 // Tanpa JS atau dengan gerak dikurangi, keadaan akhir langsung tampil.
 export default function HeadlineGulir({ a, b, sorot, idJudul }) {
@@ -34,12 +34,14 @@ export default function HeadlineGulir({ a, b, sorot, idJudul }) {
 
   return (
     <h1 id={idJudul} ref={ref} className="hg" style={{ "--n": kataB.length }}>
-      <span className="sr-only">
-        {a} {b}
-      </span>
-      <span className="hg__a" aria-hidden="true">
-        <span className="hg__coret">{a}</span>
-      </span>{" "}
+      <span className="sr-only">{a ? `${a} ${b}` : b}</span>
+      {a && (
+        <>
+          <span className="hg__a" aria-hidden="true">
+            <span className="hg__coret">{a}</span>
+          </span>{" "}
+        </>
+      )}
       <span className="hg__b" aria-hidden="true">
         {kataB.map((k, i) => {
           const mulai = pos;
