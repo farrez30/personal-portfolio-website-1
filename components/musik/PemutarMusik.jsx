@@ -1,10 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { PiPlayFill, PiPauseFill, PiXBold, PiMusicNotesBold, PiSkipForwardFill } from "react-icons/pi";
 import { useMode } from "@/components/mode/ModeProvider";
 import { LAGU, albumMusik } from "@/content/musik";
+import { buatPengecil } from "./pengecil.js";
 import "./pemutar.css";
 
 // Satu pemutar musik untuk kedua mode, dari rekaman berlisensi bebas di /musik (ADR 0022).
@@ -33,10 +34,47 @@ export default function PemutarMusik() {
   const sembunyi = tersembunyi || dilipat || (lipatOtomatis && !dibukaManual);
 
   const audio = useRef(null);
+  const panel = useRef(null);
+  const tombolBuka = useRef(null);
+  const tombolPutar = useRef(null);
+  const fokusKePanel = useRef(false);
   const mauPutar = useRef(false);
   const gagalBeruntun = useRef(0);
   const dariCd = useRef(false);
   const lagu = LAGU[indeks];
+
+  // Mengecil jadi cakram (bukan hilang). Fokus yang ada di dalam panel dipindah ke cakram
+  // supaya pengguna keyboard tidak kehilangan tempatnya.
+  const kecilkan = useCallback(() => {
+    if (panel.current?.contains(document.activeElement)) tombolBuka.current?.focus();
+    setTersembunyi(true);
+    setDibukaManual(false);
+  }, []);
+  const pengecil = useMemo(() => buatPengecil({ kecilkan }), [kecilkan]);
+
+  // Terbuka: hitung mundur jalan. Mengecil: berhenti. Klik atau fokus di luar panel
+  // mengecilkannya; di dalam (pointer atau fokus) menahan.
+  useEffect(() => {
+    if (sembunyi) return pengecil.berhenti();
+    pengecil.mulai();
+    const luar = (e) => {
+      if (!panel.current?.contains(e.target)) pengecil.luar();
+    };
+    document.addEventListener("pointerdown", luar, true);
+    document.addEventListener("focusin", luar, true);
+    return () => {
+      document.removeEventListener("pointerdown", luar, true);
+      document.removeEventListener("focusin", luar, true);
+      pengecil.berhenti();
+    };
+  }, [sembunyi, pengecil]);
+
+  // Dibuka lewat cakram: fokus ikut pindah ke tombol putar begitu panelnya tidak inert lagi.
+  useEffect(() => {
+    if (sembunyi || !fokusKePanel.current) return;
+    fokusKePanel.current = false;
+    tombolPutar.current?.focus();
+  }, [sembunyi]);
 
   const berikutnya = useCallback(() => setIndeks((i) => (i + 1) % LAGU.length), []);
   const sebelumnya = useCallback(() => setIndeks((i) => (i - 1 + LAGU.length) % LAGU.length), []);
@@ -174,6 +212,12 @@ export default function PemutarMusik() {
     <>
       <section
         className={`vinyl-player ${mode === "imersif" ? "vinyl-player--imersif" : ""} ${lipatOtomatis ? "vinyl-player--lipat" : ""} ${sembunyi ? "is-hidden" : ""}`}
+        ref={panel}
+        onPointerEnter={() => pengecil.tahan("pointer", true)}
+        onPointerLeave={() => pengecil.tahan("pointer", false)}
+        onFocus={() => pengecil.tahan("fokus", true)}
+        onBlur={() => pengecil.tahan("fokus", false)}
+        onPointerMove={() => pengecil.sentuh()}
         aria-label={t("sedangDiputar")}
         aria-hidden={sembunyi}
         inert={sembunyi ? true : undefined}
@@ -201,13 +245,13 @@ export default function PemutarMusik() {
           </div>
 
           <div className="vinyl-controls">
-            <button type="button" className="vinyl-btn" onClick={jalan ? jeda : putar} aria-label={labelPutar} title={labelPutar}>
+            <button type="button" ref={tombolPutar} className="vinyl-btn" onClick={jalan ? jeda : putar} aria-label={labelPutar} title={labelPutar}>
               {jalan ? <PiPauseFill aria-hidden="true" /> : <PiPlayFill aria-hidden="true" />}
             </button>
             <button type="button" className="vinyl-btn" onClick={berikutnya} aria-label={t("berikutnya")} title={t("berikutnya")}>
               <PiSkipForwardFill aria-hidden="true" />
             </button>
-            <button type="button" className="vinyl-btn" onClick={() => setTersembunyi(true)} aria-label={t("sembunyi")} title={t("sembunyi")}>
+            <button type="button" className="vinyl-btn" onClick={kecilkan} aria-label={t("sembunyi")} title={t("sembunyi")}>
               <PiXBold aria-hidden="true" />
             </button>
           </div>
@@ -216,12 +260,15 @@ export default function PemutarMusik() {
 
       <button
         type="button"
+        ref={tombolBuka}
         className={`vinyl-reopen ${mode === "imersif" ? "vinyl-reopen--imersif" : ""} ${lipatOtomatis ? "vinyl-reopen--lipat" : ""} ${sembunyi ? "is-shown" : ""}`}
         onClick={() => {
           setTersembunyi(false);
           setDilipat(false);
           if (lipatOtomatis) setDibukaManual(true);
+          fokusKePanel.current = true;
         }}
+        aria-expanded={!sembunyi}
         aria-label={t("tampil")}
         title={t("tampil")}
         aria-hidden={!sembunyi}
