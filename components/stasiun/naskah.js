@@ -358,7 +358,9 @@ const JALUR = {
     const dyB = Math.atan2(Math.sin(B.yaw - keluar), Math.cos(B.yaw - keluar));
     const yaw = A.yaw + (keluar - A.yaw) * seg(s, 0, 0.3) + dyB * seg(s, 0.62, 0.95);
     // saat masih rendah pandangan tetap ke depan (jalan dan menara), baru menunduk setelah tinggi
-    const pitch = A.pitch + (-0.14 - A.pitch) * seg(s, 0, 0.3) + (-0.42 + 0.14) * seg(s, 0.5, 0.7) + (B.pitch + 0.42) * seg(s, 0.7, 1);
+    // begitu di luar pintu kamera menunduk ke jalan (mobil, trotoar), bukan lurus ke deretan pohon taman di
+    // seberang; setelah tinggi menunduk lagi ke kota, lalu ke pose babak
+    const pitch = A.pitch + (-0.14 - A.pitch) * seg(s, 0, 0.3) + -0.16 * seg(s, 0.28, 0.42) + -0.12 * seg(s, 0.5, 0.7) + (B.pitch + 0.42) * seg(s, 0.7, 1);
     const log = (x, y, u) => Math.exp(Math.log(x) + (Math.log(y) - Math.log(x)) * u);
     const jarak = log(log(log(A.jarak, 8, seg(s, 0, 0.3)), 60, seg(s, 0.35, 0.65)), B.jarak, seg(s, 0.65, 1));
     const arah = arahDari(yaw, pitch);

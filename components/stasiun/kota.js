@@ -34,6 +34,7 @@ const P = {
   pasir: 0xd8cdbb,
   sawah: 0xcfe3b0,
   trotoar: 0xe8dcc4,
+  batang: 0xb08f72, // kayu pucat: batang ungu terbaca sebagai tiang, bukan pohon
 };
 const WARNA_GEDUNG = [P.biru, P.hijau, P.hijau, P.ungu, P.putih, P.kayu];
 // Merah hanya untuk kantor (aksen persisten); mobil memakai pastel lain.
@@ -105,7 +106,7 @@ export function susunKota() {
   const y0 = TANAH;
   const pohon = (x, z, d) => {
     const batang = 5 + 0.25 * d;
-    kot(x, y0 + batang / 2, z, 2, batang, 2, P.ungu);
+    kot(x, y0 + batang / 2, z, 2, batang, 2, P.batang);
     k.pohon.push([x, y0 + batang + 0.2 * d, z, d, P.hijau]);
   };
 
