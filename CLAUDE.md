@@ -2,6 +2,12 @@
 
 Next.js portfolio dengan i18n (next-intl, 5 locale di `messages/`).
 
+## Menjalankan di worktree
+
+Baca `docs/pelajaran.md` dulu. Ringkasnya: `npx next dev --webpack -p <port>` (Turbopack gagal
+membaca `node_modules` junction), buka lewat `http://localhost:<port>` (bukan `127.0.0.1`, karena
+sumber dev diblokir dan dunia 3D tidak siap), dan hapus `AGENTS.md` buatan `next dev` sebelum commit.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
