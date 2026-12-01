@@ -240,7 +240,7 @@ function catmullRom(titik, u) {
 // kamera turun, terbang masuk lewat pintu, dan mendarat di meja kebiasaan.
 // Sesudah pintu kamera langsung naik di atas trotoar (z 5,6 sampai 11) sebelum menyeberang jalan: taman
 // berpohon di seberang (tata kota ADR 0033) memenuhi layar bila kamera terbang rendah di atasnya.
-export const TITIK_PINTU = [[7.5, 2.15, 0.3], [7.15, 2.05, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 1.72, 6.9], [7.0, 3.4, 8.6], [7.1, 12, 10.6], [7.5, 40, 13.2], [9, 92, 17], [45, 210, 95], [185, 300, 300]];
+export const TITIK_PINTU = [[7.2, 2.1, 0.2], [6.95, 1.98, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 1.72, 7.2], [7.0, 2.6, 8.6], [7.1, 9, 10.6], [7.5, 40, 13.2], [9, 92, 17], [45, 210, 95], [185, 300, 300]];
 
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
 // lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)

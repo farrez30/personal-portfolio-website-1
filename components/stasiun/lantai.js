@@ -564,6 +564,8 @@ export function susunLantai() {
     // kusen pintu dari lantai, ambang atas pintu
     for (const x of [kiri + 0.125, kanan - 0.125]) b.kotak(0.25, PINTU.tinggi + 0.14, 0.32, W.gelap, x, (PINTU.tinggi + 0.14) / 2, 4, b.akar, undefined, { bevel: 0, bayang: false });
     b.kotak(kanan - kiri, 0.14, 0.32, W.gelap, PINTU.x, PINTU.tinggi + 0.07, 4, b.akar, undefined, { bevel: 0, bayang: false });
+    // ambang lantai pintu: menutup celah lantai ke teras (tanpanya pita merah fasad lantai 1 terlihat)
+    b.kotak(PINTU.lebar, 0.008, 0.46, W.abu, PINTU.x, 0.004, 3.93, b.akar, undefined, { bevel: 0, bayang: false });
     // kaca jendela di kiri dan kanan pintu, dan kaca mati di atas pintu
     for (const [a, c] of [[-LANTAI.lebar / 2, kiri], [kanan, LANTAI.lebar / 2]]) {
       b.tempel({ bentuk: "bidang", ukuran: [c - a, 2.3], bahan: "kaca", bayang: false, warna: W.putih }, susun([(a + c) / 2, 1.55, 4.16]));
@@ -725,7 +727,7 @@ export function susunLantai() {
     p.orang(t, -0.6, 0.7, true);
     const [, kanan] = p.timbangan(t, 0.82, 0.12, -0.05, 0.8);
     p.nota(kanan, 0, 0.007, 0);
-    p.orang(t, 1.25, 0.55, false, W.biru);
+    p.orang(t, 1.05, 0.62, false, W.biru);
   }
   // ---- Isi kantor di luar meja babak (ADR 0038) ------------------------------------------------
   // Area kerja barat: meja pengisi di sela meja babak, dua-dua dengan sekat kain di antaranya, tanaman
