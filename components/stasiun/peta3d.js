@@ -46,6 +46,7 @@ import {
 import { VARIAN, BAGIAN, tambalVertex } from "./satelit.js";
 
 const MERAH = 0xe0574b;
+export const MERAH_PETA = MERAH;
 const ABU = 0x847e75;
 export const LATAR_PETA = 0xf3ece0;
 export const LATAR_GLOBE = 0x1f2440;

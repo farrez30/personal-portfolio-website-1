@@ -8,7 +8,7 @@ import { pemicuAnchor as pemicuDasar, easeInOut } from "../dunia/naskah.js";
 import { BABAK_V5 } from "../../content/cerita-v5.js";
 import { POSE, TABLET, PILAR_LEWAT, notaTerbang } from "./lantai.js";
 import { POSE_KOTA, ATAP_KLIEN } from "./kota.js";
-import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, TITIK_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN } from "./peta.js";
+import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN, PUSAT_PETA, SKALA_PETA, KM_PETA, KM_GLOBE, keBola } from "./peta.js";
 import { susunLab, buatRel, poseRel, poseMasuk } from "./lab.js";
 import { proyek as PROYEK } from "../../content/proyek.js";
 
@@ -40,8 +40,8 @@ const KELUAR = {
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["jendela", 2.8, "celah jendela tanpa tiang"],
-  ramai: ["serah-peta", 1.8, "gedung klien jadi titik merah, kamera menjauh dengan zoom dan kabur"],
-  "langkah-kecil": ["serah-globe", 1.6, "Jakarta jadi titik di globe, zoom keluar dan kabur"],
+  ramai: ["serah-peta", 2.6, "kamera naik dari atap klien sampai kota jadi titik merah, kabut, lalu peta Nusantara"],
+  "langkah-kecil": ["serah-globe", 2, "peta terus menjauh dan melengkung jadi bumi"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
 };
 
@@ -359,28 +359,49 @@ const JALUR = {
     const arah = arahDari(yaw, pitch);
     return { posisi, lihat: posisi.map((v, i) => v + arah[i] * jarak) };
   },
-  // Serah terima kota ke peta (0,9 s). Kamera naik dari bidikan kota sampai tegak di atas gedung
-  // klien, atap merahnya mengecil jadi satu titik di tengah bingkai; di 0,5 sampai 0,83 (0,3 s)
-  // bingkai kota disilang ke peta yang kameranya juga tegak di atas Jakarta, titik merahnya
-  // seukuran atap tadi; lalu kamera peta mundur dan miring ke pose babak langkah-kecil.
+  // Serah terima kota ke peta (ADR 0037). Satu zoom keluar dengan laju tetap dalam skala log: kamera
+  // menegak di atas atap klien lalu naik sampai inti kota tinggal seukuran titik Jakarta di peta, baru
+  // ditukar ke peta di tengah gerak (silang 0,36 s), lalu peta terus menjauh ke pose babak. Saat tukar,
+  // sekeliling titik fokus tertutup kabut warna kertas peta, dan penanda merah selebar tetap di layar
+  // jadi pegangan mata dari atap merah sampai titik Jakarta.
   "serah-peta"(a, b, e) {
-    const u = halus(klamp(e / SILANG_PETA[1]));
-    // kamera peta mulai mundur dan miring di tengah silang, titik lihatnya baru lepas dari
-    // Jakarta sesudah silang selesai: titik merahnya diam di tempat atap tadi
-    const v = halus(klamp((e - 0.62) / 0.38));
-    const kota = poseTegak(a, ATAP_KLIEN.pusat, TINGGI_SERAH, u, halus(klamp(e / 0.6)));
-    const peta = poseTegak(b, JAKARTA_PETA, JARAK_SERAH_PETA, 1 - v, 1 - seg(e, SILANG_PETA[1], 1));
-    return silang(kota, { ...peta, tahap: "peta", fov: b.fov }, seg(e, ...SILANG_PETA), a.fov, "gedung");
+    const S = skemaSerahPeta(a, b);
+    const l = rampa(e);
+    const V = S.v0 * Math.pow(S.v1 / S.v0, l); // jejak bingkai setara kota (km)
+    // jarak tiap lapis tumbuh dengan rasio yang sama dengan jejak bingkai
+    const kota = poseFokus(a, ATAP_KLIEN.pusat, (arahPandang(a).jarak * V) / S.v0, seg(l, 0, 0.45), seg(l, 0, 0.3));
+    const atas = poseFokus(b, JAKARTA_PETA, (arahPandang(b).jarak * V) / S.v1, 1, 1);
+    // begitu kabut mulai menipis peta pelan-pelan bergeser dan miring ke pose babak, sepanjang sisa jalan
+    const peta = poseAntaraArah(atas, b, seg(e, S.eGeser, 1));
+    const efek = efekSerahPeta(V, S);
+    if (e >= 1) return { ...b, tahap: "peta" };
+    const w = seg(e, S.e0, S.e1);
+    if (w <= 0) return { ...kota, fov: a.fov, tahap: "gedung", ...efek, fokus: [...ATAP_KLIEN.pusat] };
+    const lapis = { ...peta, tahap: "peta", fov: b.fov, fokus: [...JAKARTA_PETA] };
+    if (w >= 1) return { ...lapis, ...efek };
+    return { ...kota, fov: a.fov, tahap: "gedung", ...efek, fokus: [...ATAP_KLIEN.pusat], silang: { ...lapis, w } };
   },
-  // Serah terima peta ke globe (0,3 s, silang penuh). Kamera peta mundur sambil membidik Jakarta;
-  // kamera globe mulai tegak di atas Jakarta, utara di atas seperti peta, lalu mundur ke pose babak
-  // penutup. Di tengah silang titik Jakarta kedua tahap ada di titik bidik yang sama.
+  // Serah terima peta ke globe (ADR 0037). Peta naik lurus di sumbu pandangnya; kamera globe adalah
+  // kamera peta yang sama dipindah ke bola (bujur, lintang, dan tinggi dari satuan peta), jadi di
+  // awal kedua gambar hampir sama dan silang di sana hanya menampakkan lengkung bumi. Sesudah itu
+  // kamera globe terus menjauh dan berputar ke pose babak penutup.
   "serah-globe"(a, b, e) {
-    const s = halus(e);
-    const lihatP = lerp(a.lihat, JAKARTA_PETA, Math.sin((Math.PI / 2) * Math.min(1, s * 2)));
-    const peta = { posisi: lihatP.map((x, i) => x + (a.posisi[i] - a.lihat[i]) * (1 + 0.25 * s)), lihat: lihatP };
-    const globe = poseAntaraArah(globeAtasJakarta(b), b, halus(klamp((e - 0.45) / 0.55)));
-    return silang(peta, { ...globe, tahap: "globe", fov: b.fov }, s, a.fov, "peta");
+    const l = rampa(e);
+    const A = arahPandang(a);
+    const arah = arahDari(A.yaw, A.pitch);
+    const naik = (j) => ({ posisi: a.lihat.map((x, i) => x - arah[i] * j), lihat: [...a.lihat] });
+    // kamera peta naik sampai kamera globe padanannya sejauh pose babak penutup dari pusat bumi, jadi
+    // di sisa jalan kamera globe hanya berkeliling tanpa mendekat lagi
+    const rB = Math.hypot(...b.posisi);
+    let [lo, hi] = [1, 40];
+    for (let k = 0; k < 40; k++) {
+      const m = Math.sqrt(lo * hi);
+      if (Math.hypot(...kePola(naik(A.jarak * m)).posisi) < rB) lo = m;
+      else hi = m;
+    }
+    const peta = naik(A.jarak * Math.pow(lo, l));
+    const globe = poseKeliling(kePola(peta), b, seg(e, SILANG_GLOBE[1], 1));
+    return silang(peta, { ...globe, tahap: "globe", fov: b.fov }, seg(e, ...SILANG_GLOBE), a.fov, "peta");
   },
   "zoom-satelit"(a, b, e, bingkai) {
     return poseZoom(a, b, e, bingkai);
@@ -432,15 +453,6 @@ export function poseZoom(a, b, e, bingkai = {}) {
   return silang(globe, dalam, seg(e, ...SILANG_LAB), a.fov, "globe");
 }
 
-// Kamera globe di atas Jakarta (sejauh 1,6 jari-jari bumi dari permukaan), sedikit ke utara supaya
-// menunduk seperti kamera peta; utara di atas gambar.
-const ARAH_JKT = JAKARTA_BOLA.map((v) => v / R_BUMI);
-function globeAtasJakarta(b) {
-  const j = 1.6 * R_BUMI;
-  const utara = [0, 1, 0].map((v, i) => v - ARAH_JKT[1] * ARAH_JKT[i]);
-  const posisi = JAKARTA_BOLA.map((v, i) => v + ARAH_JKT[i] * j + utara[i] * 0.3 * j);
-  return { posisi, lihat: [...JAKARTA_BOLA], fov: b.fov };
-}
 // Pose di u antara p dan q: titik lihat lurus, arah pandang sebagai yaw dan pitch, jarak secara log.
 function poseAntaraArah(p, q, u) {
   const [A, B] = [arahPandang(p), arahPandang(q)];
@@ -459,25 +471,100 @@ function silang(utama, lapis, w, fov, tahap) {
   if (w >= 1) return lapis;
   return { ...utama, fov, tahap, silang: { ...lapis, w } };
 }
-// Waktu silang kota ke peta (bagian dari e), jarak kamera tegak di atas atap gedung klien (m), dan
-// jarak kamera peta di atas Jakarta yang membuat cincin Jakarta (12 satuan) tampak seukuran atap
-// (41 m) di tengah silang.
-export const SILANG_PETA = [0.5, 0.83];
-export const TINGGI_SERAH = 1400;
-export const JARAK_SERAH_PETA = 381;
-// Pose di antara `p` (u = 0) dan kamera tegak di atas titik `c` sejauh `jarak` (u = 1), utara (-z)
-// di atas gambar. Diinterpolasi sebagai titik lihat, yaw, pitch, dan jarak (log), seperti jendela.
+// Posisi 0..1 dengan kecepatan naik lurus sampai `a`, tetap di tengah, lalu turun lurus dari 1 - a.
+// Zoom antarskala memakai ini pada log jarak: lajunya tetap (seperti Powers of Ten dan flyTo Mapbox
+// tanpa geser), hanya mulai dan berhenti yang halus, tanpa henti di tengah saat tahap berganti.
+export function rampa(e, a = 0.18) {
+  const x = klamp(e);
+  const v = 1 / (1 - a);
+  if (x < a) return (v * x * x) / (2 * a);
+  if (x > 1 - a) return 1 - (v * (1 - x) ** 2) / (2 * a);
+  return v * (x - a / 2);
+}
+function balikRampa(l) {
+  let [lo, hi] = [0, 1];
+  for (let k = 0; k < 40; k++) {
+    const m = (lo + hi) / 2;
+    if (rampa(m) < l) lo = m;
+    else hi = m;
+  }
+  return (lo + hi) / 2;
+}
+
+// Kota ke peta. Inti kota (blok 0,82 km) ditukar dengan titik Jakarta di peta (111 km) saat inti
+// tinggal 7,5% tinggi bingkai, jadi keduanya tampak seukuran: kamera peta sejauh kamera kota kali 135
+// dalam km. Dengan jejak geografis yang sama, peta harus didekati sampai 11 km dan di sana tidak
+// ada detail; dengan titik merah yang sama besar (rancangan ADR 0036) lompatannya 5.000 kali.
+export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.36 };
+// Kabut dalam log jejak bingkai, relatif ke titik tukar: mulai di jejak 1,2 km dan penuh di 2,6 km,
+// sebelum tepi tanah kota (6 km) masuk bingkai lebar, jauh sebelum silang;
+// mulai menipis sesudah silang selesai (saat itu peta mulai bergeser ke pose babak), lalu habis.
+export const TUTUP_SERAH = [-2.2, -1.45];
+export const BUKA_SERAH = [0.4, 0.85];
+export const KABUT_SERAH = 1;
+const skema = new Map();
+export function skemaSerahPeta(a, b) {
+  const kunci = `${a.posisi}|${b.posisi}|${a.fov}`;
+  if (skema.has(kunci)) return skema.get(kunci);
+  const kmJarak = 2 * Math.tan((a.fov * Math.PI) / 360); // tinggi bingkai per satuan jarak
+  const v0 = (Math.hypot(...a.posisi.map((v, i) => v - ATAP_KLIEN.pusat[i])) / 1000) * kmJarak;
+  const v1 = (arahPandang(b).jarak * KM_PETA * kmJarak) / SERAH_PETA.kelipatan;
+  const tukar = SERAH_PETA.inti / SERAH_PETA.tukar;
+  const tengah = balikRampa(Math.log(tukar / v0) / Math.log(v1 / v0));
+  const h = SERAH_PETA.silang / 2 / ANCHOR_V5.find((x) => x.keluar === "serah-peta").durasi;
+  const S = { kmJarak, v0, v1, tukar, e0: tengah - h, e1: tengah + h, eGeser: balikRampa((Math.log(tukar / v0) + BUKA_SERAH[0]) / Math.log(v1 / v0)) };
+  skema.set(kunci, S);
+  return S;
+}
+// Kabut layar (0..1, warna kertas peta) di luar lingkaran bening sekitar titik fokus (jari-jari
+// sebagai bagian tinggi bingkai), dan penanda merah selebar tetap di layar (0..1). Penanda muncul
+// saat atap merah lebih kecil darinya dan pergi saat kabut membuka titik Jakarta.
+export function efekSerahPeta(V, S) {
+  const x = Math.log(V / S.tukar);
+  return {
+    kabut: KABUT_SERAH * seg(x, ...TUTUP_SERAH) * (1 - seg(x, ...BUKA_SERAH)),
+    kabutJari: (0.5 * SERAH_PETA.inti) / V,
+    // atap merah (41 m) lebih kecil dari penanda saat jejak bingkai di atas sekitar 4 km
+    penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0], (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2)),
+  };
+}
+// Pose di antara `p` (u = 0) dan kamera tegak di atas titik `c` (u = 1), utara (-z) di atas gambar,
+// sejauh `jarak` dari titik lihat. Arah pandang sebagai yaw dan pitch, titik lihat lurus.
 const TEGAK = -1.55;
-function poseTegak(p, c, jarak, u, uLihat = u) {
+function poseFokus(p, c, jarak, u, uLihat) {
   const A = arahPandang(p);
   const yaw = A.yaw + Math.atan2(Math.sin(Math.PI - A.yaw), Math.cos(Math.PI - A.yaw)) * u;
   const pitch = A.pitch + (TEGAK - A.pitch) * u;
-  const j = Math.exp(Math.log(A.jarak) + (Math.log(jarak) - Math.log(A.jarak)) * u);
   const lihat = lerp(p.lihat, c, uLihat);
   const arah = arahDari(yaw, pitch);
-  return { posisi: lihat.map((x, i) => x - arah[i] * j), lihat };
+  return { posisi: lihat.map((x, i) => x - arah[i] * jarak), lihat };
 }
-export const UKURAN_TITIK = { atap: ATAP_KLIEN.lebar, cincin: 2 * TITIK_PETA.cincin[1] };
+// Pose globe di u antara p dan q: kamera berkeliling pusat bumi (arah diputar, jarak dari pusat naik
+// secara log), titik lihat lurus. Dengan interpolasi arah pandang biasa titik lihat yang turun dari
+// Jakarta ke pusat bumi sempat menarik kamera mendekat lagi (zoom berbalik sesaat).
+function poseKeliling(p, q, u) {
+  const [r0, r1] = [Math.hypot(...p.posisi), Math.hypot(...q.posisi)];
+  const r = Math.exp(Math.log(r0) + (Math.log(r1) - Math.log(r0)) * u);
+  const arah = slerp(p.posisi.map((v) => v / r0), q.posisi.map((v) => v / r1), u);
+  return { posisi: arah.map((v) => v * r), lihat: lerp(p.lihat, q.lihat, u) };
+}
+// Peta ke globe: silang di sepertiga awal, saat kedua kamera hampir di tempat yang sama dan kamera
+// globe sudah di luar cincin satelit GEO (jari-jari 205).
+export const SILANG_GLOBE = [0.2, 0.36];
+// Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
+// (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
+// skala km. Memindah bujur dan lintang kamera sendiri tidak cukup: kamera peta 30 derajat di selatan
+// titik lihatnya, dan di bola lengkungnya membelokkan seluruh gambar.
+function kePola(p) {
+  const [lon, lat] = [p.lihat[0] / SKALA_PETA + PUSAT_PETA[0], -p.lihat[2] / SKALA_PETA + PUSAT_PETA[1]];
+  const L = keBola(lon, lat);
+  const U = satuan(L);
+  const E = satuan(keBola(lon + 0.01, lat).map((v, i) => v - L[i]));
+  const N = satuan(keBola(lon, lat + 0.01).map((v, i) => v - L[i]));
+  const s = KM_PETA / KM_GLOBE;
+  const d = p.posisi.map((v, i) => v - p.lihat[i]);
+  return { posisi: L.map((v, i) => v + s * (d[0] * E[i] + d[1] * U[i] - d[2] * N[i])), lihat: L };
+}
 
 // Pose kamera di e (0..1, waktu linear) pada perpindahan dari anchor ke-i ke ke-(i+1), dengan pose
 // ujung a dan b. Jenis tanpa rumus khusus (blend dari hero) memakai poseBlend dengan ease. `nota`
@@ -500,6 +587,8 @@ export function poseJalur(i, a, b, e, bingkai) {
   const hasil = { posisi: q.posisi, lihat: q.lihat, fov: q.fov ?? a.fov + (b.fov - a.fov) * x, nota: q.nota ?? null, tahap: q.tahap ?? a.tahap };
   if (q.silang) hasil.silang = q.silang;
   if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
+  // kabut layar dan penanda merah serah terima kota ke peta (adegan.js menggambarnya di pass akhir)
+  if (q.kabut || q.penanda) Object.assign(hasil, { kabut: q.kabut, kabutJari: q.kabutJari, penanda: q.penanda, fokus: q.fokus });
   return hasil;
 }
 

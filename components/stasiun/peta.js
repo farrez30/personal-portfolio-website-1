@@ -18,7 +18,7 @@ import { VARIAN } from "./satelit.js";
 // sampai sekitar 69 LS, dan saat mundur ke globe sampai 85 LS).
 export const KOTAK_PETA = [20, 220, -90, 75];
 export const SKALA_PETA = 6;
-const PUSAT_PETA = [118, -2];
+export const PUSAT_PETA = [118, -2];
 export const keLokal = (lon, lat, y = 0) => [(lon - PUSAT_PETA[0]) * SKALA_PETA, y, -(lat - PUSAT_PETA[1]) * SKALA_PETA];
 const [b0, b1, s0, s1] = KOTAK_PETA;
 export const BIDANG_PETA = {
@@ -135,6 +135,9 @@ export const POSE_GLOBE = {
 // dan berjarak jelas. Satelitnya sendiri jauh dilebih-lebihkan (satelit nyata 2 sampai 100 m, di sini sekitar 14
 // satuan lebar sayap = 900 km); tanpa itu satelit lebih kecil dari satu piksel.
 export const R_BUMI_KM = 6371;
+// km per satuan: peta (bujur di khatulistiwa, 6 satuan per derajat) dan globe (100 satuan = jari-jari bumi)
+export const KM_PETA = 111.32 / SKALA_PETA;
+export const KM_GLOBE = R_BUMI_KM / R_BUMI;
 const LEO_ATAS_KM = 2000;
 const JANGKAR = [
   [LEO_ATAS_KM, R_BUMI * (1 + LEO_ATAS_KM / R_BUMI_KM)],
