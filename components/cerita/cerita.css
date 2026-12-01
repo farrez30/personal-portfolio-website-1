@@ -63,6 +63,33 @@
   letter-spacing: 0.12em;
 }
 
+/* Kartu pembuka babak besar (naskah v3): kata kerja besar dan satu baris di atas label meja. */
+.bab__babak {
+  margin: 0 0 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.bab__babak-kata {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.bab__babak-garis {
+  margin: 0.5rem 0 0;
+  color: var(--ink-3);
+}
+
+/* Kemampuan yang belum punya proyek: disebut terus terang, tidak dibungkus sebagai bukti. */
+.bab__bisa {
+  margin: 1rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.8125rem;
+}
+
 .bab__judul {
   margin: 0;
   font-size: clamp(1.75rem, 4.2vw, 3rem);
@@ -218,6 +245,9 @@
 }
 
 .cerita-kerja--dunia .bab__judul,
+.cerita-kerja--dunia .bab__babak-kata,
+.cerita-kerja--dunia .bab__babak-garis,
+.cerita-kerja--dunia .bab__bisa,
 .cerita-kerja--dunia .bab__teks-isi {
   text-shadow: 0 1px 18px rgb(11 10 9 / 0.7);
 }
@@ -285,12 +315,29 @@
 }
 
 .cerita-kerja--dunia .bab__teks-isi,
+.cerita-kerja--dunia .bab__babak-garis,
+.cerita-kerja--dunia .bab__bisa,
 .cerita-kerja--dunia .bab__bukti {
   color: rgb(236 232 225 / 0.82);
 }
 
 .cerita-kerja--dunia .bab__judul {
   font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+}
+
+/* Meja pertama tiap babak besar membawa kartu kata kerja di atas teksnya, jadi kotaknya lebih tinggi:
+   tempelnya dinaikkan supaya judul meja tidak terpotong di tepi bawah layar (lembar kontak naskah v3). */
+.cerita-kerja--dunia .bab:has(.bab__babak) .bab__teks {
+  top: max(4.5rem, 22svh);
+}
+
+.cerita-kerja--dunia .bab__babak {
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+}
+
+.cerita-kerja--dunia .bab__babak-kata {
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
 }
 
 @media (max-width: 47.99rem) {
@@ -429,4 +476,8 @@
   .cerita-rel__titik::before {
     transition: none;
   }
+}
+
+.cerita-kerja--dunia .bab__babak {
+  border-bottom-color: rgb(236 232 225 / 0.22);
 }

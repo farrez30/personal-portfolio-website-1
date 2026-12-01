@@ -57,10 +57,12 @@ test("tablet tarikan berdiri menghadap kamera babaknya, tablet biaya tergeletak 
   o.matrix.elements.forEach((v, i) => assert.ok(Math.abs(v - t.m[i]) < 1e-9, `tarikan elemen ${i}`));
   const m = TABLET.biaya.m;
   assert.ok(Math.abs(m[9] - 1) < 1e-9, "layar tablet biaya menghadap ke atas");
-  // tidak menutupi lembar lingkup di meja yang sama
-  const lingkup = batas(BENDA.find((x) => x.isi === "lingkup"));
+  // tidak menutupi rencana kampanye dan HP iklan di meja yang sama (naskah v3, ADR 0039)
   const tablet = batas(BENDA.find((x) => x.isi === "tablet" && Math.abs(x.m[13] - TABLET.biaya.c[1]) < 0.01));
-  assert.ok(!potong({ min: [lingkup.min[0], -9, lingkup.min[2]], max: [lingkup.max[0], 9, lingkup.max[2]] }, tablet));
+  for (const isi of ["kampanye", "iklanHp"]) {
+    const b = batas(BENDA.find((x) => x.isi === isi));
+    assert.ok(!potong({ min: [b.min[0], -9, b.min[2]], max: [b.max[0], 9, b.max[2]] }, tablet), `tablet menutupi ${isi}`);
+  }
 });
 
 test("meja dua baris berselang: belakang menghadap dinding, depan diputar 180 derajat", () => {
@@ -134,7 +136,8 @@ test("hero melihat meja pertama dari ujung lorong", () => {
 
 test("tiap label dunia ditulis di id dan en", () => {
   const dipakai = new Set(BENDA.filter((o) => o.bahan === "label").map((o) => o.isi.slice(6)));
-  assert.ok(dipakai.size >= 8);
+  // tiap label yang ditulis dipakai di lantai, dan sebaliknya (naskah v3 hanya memakai SEGERA)
+  assert.deepEqual([...dipakai].sort(), Object.keys(LABEL).sort());
   for (const k of dipakai) for (const l of ["id", "en"]) assert.ok(LABEL[k]?.[l]?.length > 1, `${k}.${l}`);
 });
 
