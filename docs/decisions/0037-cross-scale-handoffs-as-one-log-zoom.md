@@ -32,15 +32,18 @@ his words, not corrected.
   0.82 km city core is 7.5% of the frame height, the same size as the 111 km Jakarta dot (scale factor 135).
   Crossfade 0.33 to 0.35 s. Paper-coloured haze covers everything outside a clear circle around the focus during the
   swap; a 5 px red marker bridges the roof and the Jakarta dot. As the haze thins the map pans and tilts to its pose.
-- Map to globe, 2 s (was 1.6): the map camera rises along its view axis; the globe camera is that same camera moved
-  onto the sphere (lon, lat, height in globe units), crossfade 0.3 s at e 0.2 to 0.36, then it orbits out to the
-  closing pose with log radius.
+- Map to globe, 2 s (was 1.6): the map camera rises along its view axis; the globe camera is that same camera carried
+  rigidly from the map plane to the sphere's tangent plane at the look point, in km. Moving the camera's own lon and
+  lat instead puts it 30 degrees south where the curve bends the whole picture (cities 0.28 NDC apart; now 0.001 to
+  0.02 near the aim point, 0.115 at Medan). Crossfade 0.42 s at e 0.2 to 0.42 (a day map into a night globe needs the
+  longer end of the 250 to 500 ms range), then it orbits out to the closing pose with log radius.
+- Haze starts at a 1.2 km frame and is full at 2.6 km, before the 6 km city ground edge can enter a wide frame.
 - The radial blur composite and its render target are removed. Haze and marker are two branches in the existing
   final pass.
 
 ## Consequences
-- Results: swap size ratio 0.97 to 0.98, middle zoom speed 0.9 to 1 decade/s, Jakarta 0.016 to 0.056 NDC apart at
-  the globe swap, no layer ever zooms back in. `tests/stasiun-skala.test.mjs` locks these (each test proven red on a
+- Results: swap size ratio 0.97 to 0.98, middle zoom speed 0.9 to 1 decade/s, no layer ever zooms back in, peak
+  camera turn 110 deg/s and 1.2 deg per frame (limit 1,100 and 6). `tests/stasiun-skala.test.mjs` locks these (each test proven red on a
   broken path).
 - 3 render targets instead of 4; no extra pass during a handoff.
 - Fast scroll chains compress each handoff to at most 1.2 s, so the crossfade becomes about 0.16 s there.

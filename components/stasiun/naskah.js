@@ -500,7 +500,7 @@ export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.
 // sebelum tepi tanah kota (6 km) masuk bingkai lebar, jauh sebelum silang;
 // mulai menipis sesudah silang selesai (saat itu peta mulai bergeser ke pose babak), lalu habis.
 export const TUTUP_SERAH = [-2.2, -1.45];
-export const BUKA_SERAH = [0.4, 0.85];
+export const BUKA_SERAH = [0.35, 1.1];
 export const KABUT_SERAH = 1;
 const skema = new Map();
 export function skemaSerahPeta(a, b) {
@@ -523,9 +523,9 @@ export function efekSerahPeta(V, S) {
   const x = Math.log(V / S.tukar);
   return {
     kabut: KABUT_SERAH * seg(x, ...TUTUP_SERAH) * (1 - seg(x, ...BUKA_SERAH)),
-    kabutJari: (0.5 * SERAH_PETA.inti) / V,
+    kabutJari: (0.65 * SERAH_PETA.inti) / V,
     // atap merah (41 m) lebih kecil dari penanda saat jejak bingkai di atas sekitar 4 km
-    penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0], (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2)),
+    penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0] + 0.1, (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2 + 0.1)),
   };
 }
 // Pose di antara `p` (u = 0) dan kamera tegak di atas titik `c` (u = 1), utara (-z) di atas gambar,
@@ -550,7 +550,7 @@ function poseKeliling(p, q, u) {
 }
 // Peta ke globe: silang di sepertiga awal, saat kedua kamera hampir di tempat yang sama dan kamera
 // globe sudah di luar cincin satelit GEO (jari-jari 205).
-export const SILANG_GLOBE = [0.2, 0.36];
+export const SILANG_GLOBE = [0.2, 0.42];
 // Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
 // (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
 // skala km. Memindah bujur dan lintang kamera sendiri tidak cukup: kamera peta 30 derajat di selatan
