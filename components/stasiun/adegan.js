@@ -873,7 +873,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!tampak) return;
     // awan hanya digambar saat kamera sudah di atas kota (serah terima ke peta): di babak lain ia di atas
     // bingkai dan hanya menambah segitiga
-    kota.awan.visible = camera.position.y > 300;
+    kota.awan.visible = camera.position.y > 700;
     kota.atur(kurangiGerak ? 0 : jamGerak(t) / 1000, ramai && indeks === iRamai && !blend ? geser : 0, relatif > 0 ? 1 : ramai && indeks === iRamai && !blend ? geser : 0);
     // Bayangan kota hanya di desktop (lembar look-dev: dimatikan di HP), dan hanya setelah kamera
     // jauh di atas gedung: peta bayangan dipas ulang sekali ke kota, lalu sekali lagi ke lantai.
