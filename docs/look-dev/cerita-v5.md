@@ -126,6 +126,24 @@ Diganti ADR 0041 (3 Des 2026): atlas tekstur lukis dari Flow dipakai untuk permu
 titik tanpa kerapatan UV yang seragam, dan lembar ini menetapkan tanpa tekstur albedo; alasan lengkap di
 ADR 0034. Bloom penuh: bagian sesi HUD lab.
 
+## Kota hidup, awan, dan stasiun (ADR 0042, 3 Des 2026)
+
+Keputusan Farrez dari papan `_referensi/portofolio-arah/kota-stasiun/`: kota bersektor yang bergeser ke
+senja, awan kumulus 3D, benang sinyal ala film Lucy, stasiun gabungan modul dan pusat data tanpa laser.
+Data di `kotaHidup.js`, `awan.js`, dan `stasiunLuar.js` (tanpa three.js, dites di Node).
+
+| Lapisan | Nilai | Di mana | Biaya |
+|---|---|---|---|
+| Distrik sektor | 5 turbin angin (menara 72 m, bilah 34 m berputar), ladang surya 60 panel, pelabuhan sungai (3 derek, 18 peti kemas, 2 kapal), rumah sakit dengan landasan heli lilac, pabrik beratap gergaji biru; di luar kotak kota, rumah pinggiran dan pohon di tapaknya dibuang | mesh gabungan kota; bilah dan drone instanced | +2 draw call (bilah, drone) |
+| Benang sinyal | antena di atap gedung tertinggi per sel 220 m (19 antena); benang lengkung dari 64 mobil, 70 atap, dan 11 jangkar sektor ke antena terdekat, antena ke suar atap klien dalam tiga helai; biru muda `#9fe0f5` dengan kilau putih mengalir; mobil berganti antena saat pindah | satu `LineSegments`, di luar pass normal | 1 draw call |
+| Jendela | satu pita per dua lantai di keempat muka gedung setinggi 14 m ke atas (4.320 pita); siang `#c8d6ee`, senja `#ffc24a` | `MeshBasicMaterial`, di luar pass normal | 1 draw call |
+| Senja | geser babak ramai 0,1 sampai 0,85: hemisfer ke `#fff1e8`, lampu kunci ke `#ffdcc2` dan 85% kuat, latar dan kabut ke `#f3d9cc`; tetap senja selama serah terima ke peta dan saat gulir mundur dari peta | cahaya adegan gedung | nol |
+| Awan kumulus | 64 gugus, 334 bola gepeng (skala y 0,78) di ketinggian 0,9 sampai 2 km, puncak krem `#fffaf0`, perut lilac `#e2d8f0` menurut normal, cahaya diri sedikit, tanpa kabut; lorong 380 m di jalur naik kamera (tes: kamera tidak pernah masuk bola); hanya digambar saat kamera di atas 700 m | mesh gabungan, digaris tinta | 1 draw call, hanya saat naik |
+| Tirai awan | kabut kertas serah terima ADR 0037 diganti tirai awan: batas bergumpal (fbm 4 oktaf) bergerak dari luar layar ke lingkaran bening sekitar atap klien, isi krem dan lilac dua nada tajam, tepi digaris tinta; waktu buka-tutup tetap ADR 0037 | cabang kabut pass akhir | nol |
+| Stasiun | rangka diperpanjang ke dua blok server bersirip radiator dengan lampu status hijau, lengan robot di atas modul B memegang modul baru berangka merah, astronaut melayang, robot servis bolak-balik di rangka; jendela modul A tetap bersih (tes) | mesh stasiun; astronaut dan robot anak stasiun | +2 draw call |
+
+Terukur 3 Des 2026 (`scripts/ukur-stasiun.mjs`, Chrome headless 1440 x 900, dev server): babak ramai 36 draw call dan 344 ribu segitiga semua pass, kebiasaan 32 dan 344 ribu, penutup 30, modul lab 23; terbanyak di seluruh cerita 77 draw call (serah terima peta ke globe, tidak berubah); serah terima kota ke peta 38 sampai 48. Awan di babak ramai sempat menambah 120 ribu segitiga karena kamera di 356 m; sejak awan hanya digambar di atas 700 m, tambahan lapisan ini di babak ramai sekitar 18 ribu segitiga (dihitung dari jumlah benda, bukan diukur terpisah). Angka HP sungguhan belum diukur.
+
 ## Blok gaya untuk generator
 
 ```

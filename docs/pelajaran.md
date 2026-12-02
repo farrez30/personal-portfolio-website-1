@@ -23,3 +23,18 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Panel browser Claude Desktop yang tersembunyi menahan `requestAnimationFrame`,** jadi dunia 3D di
   panel tidak menggambar apa pun. Lain kali, potret dunia lewat `ukur-stasiun.mjs` (Chrome headless);
   panel cukup untuk mengukur tata letak HTML.
+
+## 3 Des 2026, kota hidup, awan, dan stasiun (ADR 0042)
+
+- **Lampu senja yang jingga membuat sawah pastel jadi hijau zaitun.** Potret pertama dengan hemisfer
+  `#ffd9c2` dan lampu kunci `#ffb98a` pada 75% kuat: seluruh tanah jadi kusam. Yang terbaca senja tetapi
+  tetap pastel: hemisfer `#fff1e8`, kunci `#ffdcc2` pada 85%, dan latar `#f3d9cc`. Lain kali, warna lampu
+  digeser sedikit saja dari putih; rasa senja datang dari latar, jendela yang menyala, dan benang yang terang.
+- **Benda jauh ikut warna kabut.** Awan kumulus di 1 sampai 2 km tampak jingga karena kabut kota ikut
+  senja. Lain kali, benda langit (awan) memakai bahan sendiri dengan `fog: false`.
+- **Lapisan yang hanya dibutuhkan saat serah terima harus disembunyikan di babak diamnya.** Awan dengan
+  ambang tinggi kamera 300 m tetap tergambar di babak ramai (kamera 356 m) dan menambah 120 ribu segitiga
+  tanpa terlihat. Lain kali, ambang dibandingkan dengan pose babak di `kota.js` (POSE_KOTA) sebelum dipasang,
+  lalu diukur dengan `ukur-stasiun.mjs`.
+- **`ukur-stasiun.mjs` berhenti dengan ENOSPC saat disk D penuh** (sesi lain memakai ruang yang sama).
+  Lain kali, cek `df -h /d` sebelum pengukuran penuh (sekitar 40 MB potret) dan hapus folder ukur lama.
