@@ -5,7 +5,8 @@ import { scroll } from "motion";
 // Headline dua bagian yang digerakkan gulir: bagian pertama tercoret, bagian
 // kedua naik kata demi kata, dan kata kuncinya menyala. Tanpa `a` hanya bagian kedua yang tampil. Semua lewat satu
 // variabel CSS --p (0 sampai 1), jadi tiap bingkai hanya menulis satu angka.
-// Tanpa JS atau dengan gerak dikurangi, keadaan akhir langsung tampil.
+// Tanpa JS atau dengan gerak dikurangi, keadaan akhir langsung tampil. Judul satu bagian (tanpa `a`)
+// tampil sejak dimuat: tidak ada bagian pertama yang mengisi layar selama kata-katanya menunggu digulir.
 export default function HeadlineGulir({ a, b, sorot, idJudul }) {
   const ref = useRef(null);
 
@@ -33,7 +34,7 @@ export default function HeadlineGulir({ a, b, sorot, idJudul }) {
   const jumlahSorot = sorot ? sorot.trim().split(" ").length : 0;
 
   return (
-    <h1 id={idJudul} ref={ref} className="hg" style={{ "--n": kataB.length }}>
+    <h1 id={idJudul} ref={ref} className={a ? "hg" : "hg hg--tunggal"} style={{ "--n": kataB.length }}>
       <span className="sr-only">{a ? `${a} ${b}` : b}</span>
       {a && (
         <>
