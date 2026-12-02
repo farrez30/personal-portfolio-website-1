@@ -22,6 +22,7 @@ import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
+import { nilaiSenja, SENJA } from "./kotaHidup.js";
 import { buatPeta, buatGlobe, LATAR_PETA, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
@@ -282,23 +283,23 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // pertama, supaya bingkai pertama hero tidak menunggu 100 ribu segitiga kota.
   const iKebiasaan = ANCHOR_V5.findIndex((a) => a.id === "kebiasaan");
   const iRamai = ANCHOR_V5.findIndex((a) => a.id === "ramai");
-  const bahanPesan = new THREE.MeshBasicMaterial({ color: 0xf0b35a });
   let kota = null;
   let bayangKota = false;
   const bangunKota = () => {
     if (kota) return kota;
-    kota = buatKota({ bahanToon: bahan.toon, bahanPesan, hp });
+    kota = buatKota({ bahanToon: bahan.toon, hp });
     for (const m of kota.mesh) {
-      m.receiveShadow = m !== kota.pesan;
+      m.receiveShadow = !kota.tanpaTepi.includes(m);
       scene.add(m);
     }
-    tanpaTepi.push(kota.pesan);
+    tanpaTepi.push(...kota.tanpaTepi);
     kotor = true;
     return kota;
   };
 
   // ---- Cahaya (previs dunia penuh, gaya terang) ------------------------------------------------
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe6dccb, 1.4));
+  const langitTerang = new THREE.HemisphereLight(0xffffff, 0xe6dccb, 1.4);
+  scene.add(langitTerang);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x201812, 0.6));
   const tengah = new THREE.PointLight(0xfff1dc, 0.3, 40, 1);
   tengah.position.set(0, LANTAI.tinggi, 0);
@@ -828,6 +829,21 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Kota tampak sejak babak kebiasaan (jendelanya di belakang meja), termasuk selama perpindahan
   // dari atau ke sana. Pelat atas, lantai 3, dan atap hanya saat kamera keluar ke kota, karena
   // crane F3 membuka lantai kantor dari atas.
+  // Senja kota (ADR 0042): hemisfer, lampu kunci, latar dan kabut ke warna senja; 0 mengembalikan siang.
+  const warnaSiang = { latar: new THREE.Color(LATAR), putih: new THREE.Color(0xffffff) };
+  const warnaSenja = { latar: new THREE.Color(SENJA.langit), hemi: new THREE.Color(SENJA.hemi), kunci: new THREE.Color(SENJA.kunci) };
+  let senjaKini = 0;
+  const terapkanSenja = (s) => {
+    if (Math.abs(s - senjaKini) < 1e-4) return;
+    senjaKini = s;
+    langitTerang.color.copy(warnaSiang.putih).lerp(warnaSenja.hemi, s);
+    kunci.color.copy(warnaSiang.putih).lerp(warnaSenja.kunci, s);
+    kunci.intensity = 1.3 * (1 - (1 - SENJA.kunciKuat) * s);
+    scene.background.copy(warnaSiang.latar).lerp(warnaSenja.latar, s);
+    scene.fog.color.copy(scene.background);
+    kota?.aturSenja(s);
+    kotor = true;
+  };
   const aturKota = (t, ramai) => {
     const asal = blend && blend.lalu >= 0 ? blend.lalu : indeks;
     const tampak = Math.max(indeks, asal) >= iKebiasaan;
@@ -835,8 +851,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!kota) return;
     for (const m of kota.mesh) m.visible = tampak;
     kota.kulitAtas.visible = tampak && Math.max(indeks, asal) >= iRamai;
+    // hari bergeser ke senja selama babak ramai dan tetap senja selama serah terima ke peta
+    const relatif = Math.sign(indeks - iRamai);
+    terapkanSenja(tampak && !kurangiGerak ? nilaiSenja(relatif, blend ? 0 : geser) : tampak && relatif > 0 ? 1 : 0);
     if (!tampak) return;
-    kota.atur(kurangiGerak ? 0 : jamGerak(t) / 1000, ramai && indeks === iRamai && !blend ? geser : 0);
+    kota.atur(kurangiGerak ? 0 : jamGerak(t) / 1000, ramai && indeks === iRamai && !blend ? geser : 0, relatif > 0 ? 1 : ramai && indeks === iRamai && !blend ? geser : 0);
     // Bayangan kota hanya di desktop (lembar look-dev: dimatikan di HP), dan hanya setelah kamera
     // jauh di atas gedung: peta bayangan dipas ulang sekali ke kota, lalu sekali lagi ke lantai.
     const diKota = !hp && kota.kulitAtas.visible && camera.position.y > 40;

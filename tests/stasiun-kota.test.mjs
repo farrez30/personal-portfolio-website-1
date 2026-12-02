@@ -4,7 +4,7 @@
 // graf, mobil, denyut data) ada di stasiun-kota-tata.test.mjs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { susunKota, kulitGedung, batasKota, POSE_KOTA, JALAN_DEPAN, TANAH, TINGGI_LANTAI, MOBIL, jumlahTampak, PESAN, pesanTampak } from "../components/stasiun/kota.js";
+import { susunKota, kulitGedung, batasKota, POSE_KOTA, JALAN_DEPAN, TANAH, TINGGI_LANTAI, MOBIL, jumlahTampak } from "../components/stasiun/kota.js";
 import { batas, LANTAI, CELAH_JENDELA } from "../components/stasiun/lantai.js";
 
 const K = susunKota();
@@ -83,14 +83,13 @@ test("dari bidikan kota (lebar dan tegak) atap dan fasad gedung klien tidak tert
   }
 });
 
-test("lalu lintas memadat: jumlah mobil dan denyut data yang tampak naik dengan kepadatan", () => {
+test("lalu lintas memadat: jumlah mobil yang tampak naik dengan kepadatan", () => {
   assert.equal(jumlahTampak(MOBIL.jumlah, 0), Math.round(MOBIL.jumlah * 0.35));
   assert.equal(jumlahTampak(MOBIL.jumlah, 1), MOBIL.jumlah);
   assert.equal(jumlahTampak(MOBIL.jumlah, 7), MOBIL.jumlah);
-  assert.equal(pesanTampak(PESAN.jumlah, -1), 0);
   let lalu = -1;
   for (let k = 0; k <= 20; k++) {
-    const n = jumlahTampak(MOBIL.jumlah, k / 20) + pesanTampak(PESAN.jumlah, k / 20);
+    const n = jumlahTampak(MOBIL.jumlah, k / 20);
     assert.ok(n >= lalu);
     lalu = n;
   }
