@@ -23,7 +23,8 @@ import { rangkaStasiun } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
-import { buatPeta, buatGlobe, LATAR_PETA, MERAH_PETA } from "./peta3d.js";
+import { WARNA_AWAN } from "./awan.js";
+import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
 const LATAR = 0xf3ece0;
@@ -443,6 +444,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir, kabutJari; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 kabut, penanda; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
+        float awanAcak(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float awanNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(awanAcak(i), awanAcak(i + vec2(1., 0.)), f.x), mix(awanAcak(i + vec2(0., 1.)), awanAcak(i + vec2(1., 1.)), f.x), f.y); }
+        float awanFbm(vec2 p){ return .5 * awanNoise(p) + .25 * awanNoise(p * 2.03) + .125 * awanNoise(p * 4.1) + .0625 * awanNoise(p * 8.3); }
         void main(){
           vec2 px = tebal / res; float z0 = texture2D(tDepth, vUv).x; float d0 = jarak(vUv); float dm = d0; vec3 n0 = nor(vUv); float tepi = 0.;
           vec2 arah[8]; arah[0] = vec2(px.x, 0.); arah[1] = vec2(-px.x, 0.); arah[2] = vec2(0., px.y); arah[3] = vec2(0., -px.y);
@@ -456,7 +460,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
           vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
-          if (kabut.w > 0.) { float r = length((vUv - penanda.xy) * vec2(res.x / res.y, 1.)); c = mix(c, kabut.rgb, kabut.w * smoothstep(kabutJari, kabutJari * 2.2 + .02, r)); }
+          if (kabut.w > 0.) {
+            // tirai awan toon (ADR 0042): batasnya bergerak dari luar layar ke lingkaran bening sekitar fokus,
+            // tepinya bergumpal (noise), isinya dua nada krem dan lilac, digaris tinta
+            vec2 q = (vUv - penanda.xy) * vec2(res.x / res.y, 1.);
+            float r = length(q);
+            float batas = mix(1.3, kabutJari * 1.7, kabut.w) * (.8 + .4 * awanFbm(q * 3.1));
+            vec3 awan = mix(vec3(.78, .72, .89), kabut.rgb, smoothstep(.42, .5, awanFbm(q * 3.1 + vec2(0., -.1))));
+            c = mix(c, awan, smoothstep(batas - .003, batas + .003, r));
+            c = mix(c, tinta, (1. - smoothstep(.002, .006, abs(r - batas))) * smoothstep(0., .05, kabut.w));
+          }
           if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
           if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
           gl_FragColor = vec4(c, 1.);
@@ -529,11 +542,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     vignette: kualitas.vignette ? LAYAR[nama].vignette + (LAYAR[silang].vignette - LAYAR[nama].vignette) * w : 0,
     butir: kualitas.butir ? BUTIR : 0,
   });
-  // Kabut dan penanda serah terima kota ke peta (naskah.js efekSerahPeta), dipusatkan di titik fokus
+  // Tirai awan dan penanda serah terima kota ke peta (naskah.js efekSerahPeta), dipusatkan di titik fokus
   // pose utama yang diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di
   // kedua tahap.
   const fokusLayar = new THREE.Vector3();
-  const warnaKabut = new THREE.Color(LATAR_PETA);
+  const warnaKabut = new THREE.Color(WARNA_AWAN.puncak);
   const efekSerah = (p, akhir) => {
     if (!p.kabut && !p.penanda) return akhir;
     const u = quad.material.uniforms;
