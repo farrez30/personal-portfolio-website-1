@@ -16,7 +16,8 @@ const dalamKotak = (a, b) => [0, 1, 2].map((k) => Math.min(a.max[k], b.max[k]) -
 
 // Benda yang sengaja melayang atau menempel di dinding, dengan alasannya.
 // lampu gantung tergantung dari plafon yang sengaja tidak digambar (rumah boneka, crane F3)
-const BOLEH_MELAYANG = new Set(["lampu-gantung"]);
+// drone di meja perangkat memang terbang diam di atas meja (babak IoT)
+const BOLEH_MELAYANG = new Set(["lampu-gantung", "drone"]);
 
 export function cekTembus(benda) {
   const p = benda.filter(padat);
