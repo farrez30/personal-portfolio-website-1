@@ -687,6 +687,44 @@ export function susunLantai() {
       b.kotak(0.12, 0.002, 0.08, W.putih, -0.5, 0.951, 0.08, t, [0, 0.15, 0], { bevel: 0 });
     });
     p.tumpukanMap(t, 0.58, 0.12, 4);
+    // Empat bagian ERP terbaca sebagai benda: gudang (rak dinding berisi bak stok berlabel dan palet
+    // kardus di samping meja), penjualan (printer struk), keuangan (kalkulator), gaji (amplop slip).
+    // Rak bak stok di sudut belakang meja (rak dinding di atas layar keluar dari bingkai kamera HP).
+    b.kelompok("rak-stok", () => {
+      const g = b.grup(t, [-0.63, 0.75, -0.25], [0, 0.25, 0]);
+      for (const sx of [-1, 1]) b.kotak(0.015, 0.3, 0.16, W.gelap, sx * 0.13, 0.15, 0, g, undefined, { bevel: 0 });
+      for (const y of [0.0075, 0.15]) b.kotak(0.245, 0.015, 0.16, W.gelap, 0, y, 0, g, undefined, { bevel: 0 });
+      [[0, W.biru], [0, W.merah], [1, W.kuning], [1, W.hijau]].forEach(([tingkat, w], i) => {
+        const x = (i % 2 ? 0.058 : -0.058);
+        const y = tingkat ? 0.1575 + 0.04 : 0.015 + 0.04;
+        b.kotak(0.1, 0.08, 0.13, w, x, y, 0.01, g, undefined, { bevel: 0.006 });
+        b.kotak(0.05, 0.02, 0.003, W.putih, x, y + 0.01, 0.0765, g, undefined, { bevel: 0 });
+      });
+    });
+    b.kelompok("printer-struk", () => {
+      const g = b.grup(t, [0.66, 0.75, -0.18], [0, -0.3, 0]);
+      b.kotak(0.1, 0.08, 0.13, W.gelap, 0, 0.04, 0, g, undefined, { bevel: 0.008 });
+      b.kotak(0.06, 0.003, 0.09, W.putih, 0, 0.1, 0.07, g, [-0.9, 0, 0], { bevel: 0 });
+    });
+    b.kelompok("kalkulator", () => {
+      const g = b.grup(t, [0.3, 0.75, 0.24], [0, -0.25, 0]);
+      b.kotak(0.09, 0.016, 0.13, W.gelap, 0, 0.008, 0, g, undefined, { bevel: 0.003 });
+      b.kotak(0.07, 0.004, 0.028, W.hijau, 0, 0.018, -0.042, g, undefined, { bevel: 0 });
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) b.kotak(0.018, 0.004, 0.014, k === 2 && i === 3 ? W.kuning : W.putih, (k - 1) * 0.024, 0.018, -0.008 + i * 0.02, g, undefined, { bevel: 0 });
+    });
+    b.kelompok("slip-gaji", () => {
+      for (let i = 0; i < 3; i++) b.kotak(0.22, 0.004, 0.11, W.kertas, -0.02 + i * 0.008, 0.752 + i * 0.004, 0.3 - i * 0.006, t, [0, 0.12 - i * 0.07, 0], { bevel: 0 });
+      b.kotak(0.06, 0.0015, 0.02, W.merah, 0.02, 0.7648, 0.3, t, [0, -0.02, 0], { bevel: 0 });
+    });
+    b.kelompok("palet", () => {
+      const g = b.grup(t, [1.3, 0, -0.1], [0, 0.1, 0]);
+      for (const z of [-0.26, 0, 0.26]) b.kotak(0.8, 0.09, 0.08, W.kayu, 0, 0.045, z, g, undefined, { bevel: 0.006 });
+      b.kotak(0.8, 0.025, 0.6, W.kayu, 0, 0.1025, 0, g, undefined, { bevel: 0.004 });
+      for (const [x, y, z, ry] of [[-0.19, 0.255, -0.12, 0.04], [0.19, 0.255, -0.12, -0.03], [0, 0.255, 0.16, 0.02], [-0.05, 0.535, -0.04, 0.1]]) {
+        b.kotak(0.34, 0.28, 0.28, W.pasir, x, y, z, g, [0, ry, 0], { bevel: 0.01 });
+        b.kotak(0.06, 0.002, 0.282, W.kuning, x, y + 0.141, z, g, [0, ry, 0], { bevel: 0 });
+      }
+    });
   }
   // 6. Tiket, otomasi, dan AI: meja operasional di dalam ruang server kaca, layar antrean tiket dan
   // layar asisten AI, headset di dudukannya, satu orang mengetik membelakangi kamera.
@@ -737,6 +775,52 @@ export function susunLantai() {
       b.kotak(0.14, 0.012, 0.09, W.hijau, 0, 0.006, 0, papan, undefined, { bevel: 0.002 });
       b.kotak(0.04, 0.012, 0.04, W.gelap, -0.02, 0.018, 0, papan, undefined, { bevel: 0 });
       b.bola(0.012, W.amber, 0.045, 0.024, -0.02, papan, { bahan: "lampu", bayang: false });
+    });
+    // Perangkat yang dikenal orang dari kategori IoT: rumah (speaker pintar, robot vakum), logistik
+    // (robot antar, drone), pabrik (lengan robot). Ukuran asli kecuali benda meja yang diperbesar.
+    b.kelompok("speaker-pintar", () => {
+      const g = b.grup(t, [0.86, 0.75, -0.22], [0, 0, 0], PERBESAR);
+      b.silinder(0.045, 0.1, W.gelap, 0, 0.05, 0, g);
+      b.silinder(0.04, 0.006, W.biru, 0, 0.103, 0, g, undefined, { bahan: "lampu", bayang: false });
+    });
+    b.kelompok("lengan-robot", () => {
+      const g = b.grup(t, [-0.82, 0.75, -0.14], [0, 0.6, 0], PERBESAR);
+      b.silinder(0.05, 0.03, W.gelap, 0, 0.015, 0, g);
+      b.silinder(0.03, 0.05, W.kuning, 0, 0.055, 0, g);
+      b.kotak(0.03, 0.16, 0.03, W.kuning, -0.031, 0.154, 0, g, [0, 0, 0.4], { bevel: 0.004 });
+      b.bola(0.02, W.gelap, -0.062, 0.227, 0, g);
+      b.kotak(0.026, 0.14, 0.026, W.kuning, 0, 0.259, 0, g, [0, 0, -1.1], { bevel: 0.004 });
+      b.kotak(0.03, 0.02, 0.04, W.gelap, 0.07, 0.29, 0, g, [0, 0, -1.1], { bevel: 0 });
+    });
+    // Drone diam melayang di atas ujung meja (pengecualian di tes melayang).
+    b.kelompok("drone", () => {
+      const g = b.grup(t, [-0.3, 1.42, -0.22], [0.08, 0.5, 0], [1.6, 1.6, 1.6]);
+      b.kotak(0.1, 0.035, 0.14, W.putih, 0, 0, 0, g, undefined, { bevel: 0.008 });
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        b.kotak(0.012, 0.012, 0.13, W.gelap, sx * 0.045, 0.005, sz * 0.045, g, [0, sx * sz * Math.PI / 4, 0], { bevel: 0 });
+        b.silinder(0.012, 0.02, W.gelap, sx * 0.09, 0.012, sz * 0.09, g);
+        b.silinder(0.055, 0.003, W.abu, sx * 0.09, 0.0235, sz * 0.09, g);
+      }
+      b.bola(0.018, W.gelap, 0, -0.026, 0.06, g);
+      b.bola(0.006, W.merah, 0, 0.002, -0.071, g, { bahan: "lampu", bayang: false });
+    });
+    // Robot vakum dan robot antar diperkecil sebagai purwarupa yang diuji di meja: kamera babak ini
+    // hanya melihat permukaan meja dan jendela, lantai di depan meja di luar bingkai (2 Des 2026).
+    b.kelompok("robot-vakum", () => {
+      const g = b.grup(t, [-0.15, 0.75, 0.2], [0, 0.5, 0], [0.6, 0.6, 0.6]);
+      b.silinder(0.17, 0.075, W.putih, 0, 0.0395, 0, g);
+      b.silinder(0.172, 0.025, W.gelap, 0, 0.025, 0, g);
+      b.silinder(0.04, 0.025, W.gelap, 0, 0.0895, -0.03, g);
+      b.bola(0.008, W.hijau, 0, 0.078, 0.1, g, { bahan: "lampu", bayang: false });
+    });
+    b.kelompok("robot-antar", () => {
+      const g = b.grup(t, [0.78, 0.75, 0.24], [0, -0.35, 0], [0.45, 0.45, 0.45]);
+      for (const z of [-0.19, 0, 0.19]) for (const sx of [-1, 1]) b.silinder(0.085, 0.05, W.gelap, sx * 0.235, 0.085, z, g, [0, 0, Math.PI / 2]);
+      b.kotak(0.42, 0.36, 0.56, W.putih, 0, 0.27, 0, g, undefined, { bevel: 0.04 });
+      b.kotak(0.4, 0.008, 0.5, W.gelap, 0, 0.4, 0, g, undefined, { bevel: 0 });
+      b.kotak(0.28, 0.03, 0.006, W.amber, 0, 0.36, 0.281, g, undefined, { bevel: 0, bahan: "lampu", bayang: false });
+      b.silinder(0.005, 0.55, W.gelap, -0.15, 0.725, -0.22, g);
+      b.kotak(0.12, 0.08, 0.004, W.merah, -0.089, 0.96, -0.22, g, undefined, { bevel: 0 });
     });
     label(t, "segera", 0.5, 0.97, 0.02, 0.06, "kebiasaan");
     p.kursi(t, -0.6, 0.7);
