@@ -41,12 +41,13 @@ test("peta: jaringan tumbuh bertahap, kota menyala merah begitu rutenya sampai",
   assert.ok(rute[0].geometry.drawRange.count > r0);
 });
 
-test("globe: satu grup dunia berisi bumi, jaringan, cincin, dan satelit; stasiun di luar; jaringan hanya saat diminta", () => {
+test("globe: satu grup dunia berisi bumi, jaringan, cincin, satelit, dan stasiun; jaringan hanya saat diminta", () => {
   const { scene, atur, seret, info } = buatGlobe({ ramp: null, hp: false });
   const dunia = scene.getObjectByName("dunia");
   assert.ok(dunia);
   for (const v of VARIAN) assert.equal(scene.getObjectByName("satelit-" + v).parent, dunia);
-  assert.equal(scene.getObjectByName("stasiun").parent, scene);
+  // stasiun modul lab dan lintasan merahnya ikut diputar (dulu tertinggal saat bumi ditarik, 2 Des 2026)
+  assert.equal(scene.getObjectByName("stasiun").parent, dunia);
   assert.equal(scene.getObjectByName("bumi").parent, dunia);
   assert.equal(info().kota, SIMPUL.length);
   assert.ok(SIMPUL.length > JUMLAH_HUB + 400);
@@ -67,4 +68,23 @@ test("globe: satu grup dunia berisi bumi, jaringan, cincin, dan satelit; stasiun
   // kamera pergi: kembali ke arah dasar dengan waktu nyata walau jam globe beku
   for (let i = 0; i < 120; i++) atur(0.016, { jaringan: false, putar: false, tetap: false, dtNyata: 1 / 60 });
   assert.ok(dunia.quaternion.angleTo(q0) < 1e-3, "kembali ke dasar");
+});
+
+test("globe: rangkaDunia sama dengan letak stasiun yang tampak sesudah bumi ditarik, jadi kamera zoom mengikutinya", async () => {
+  const THREE = await import("three");
+  const { scene, atur, seret, rangkaDunia } = buatGlobe({ ramp: null, hp: false });
+  const stasiun = scene.getObjectByName("stasiun");
+  atur(5, { jaringan: true, putar: false, tetap: true, dtNyata: 0 });
+  seret.mulai();
+  seret.geser(1.1, 0.3, 0.016);
+  seret.lepas(true);
+  atur(5, { jaringan: true, putar: false, tetap: true, dtNyata: 0 });
+  scene.updateMatrixWorld(true);
+  const p = stasiun.getWorldPosition(new THREE.Vector3());
+  const R = rangkaDunia(5);
+  assert.ok(p.distanceTo(new THREE.Vector3(...R.pusat)) < 1e-6, "pusat rangka = posisi stasiun di layar");
+  const sumbuZ = new THREE.Vector3(0, 0, 1).applyQuaternion(stasiun.getWorldQuaternion(new THREE.Quaternion()));
+  assert.ok(sumbuZ.distanceTo(new THREE.Vector3(...R.z)) < 1e-6, "sisi jendela ikut terputar");
+  const { rangkaStasiun } = await import("../components/stasiun/peta.js");
+  assert.ok(new THREE.Vector3(...rangkaStasiun(5).pusat).distanceTo(p) > 1, "tarikan benar-benar memindahkan stasiun");
 });
