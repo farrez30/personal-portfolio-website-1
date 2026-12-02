@@ -74,6 +74,27 @@
   filter: blur(calc((1 - var(--k)) * 0.16em));
 }
 
+/* Judul satu bagian: kata naik sekali saat halaman dimuat, tidak menunggu gulir. Stabilo tetap ikut gulir. */
+.hg--tunggal .hg__kata {
+  --k: 1;
+  animation: hg-masuk 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 60ms + 150ms);
+}
+
+@keyframes hg-masuk {
+  from {
+    opacity: 0.12;
+    transform: translateY(0.45em);
+    filter: blur(0.16em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg--tunggal .hg__kata {
+    animation: none;
+  }
+}
+
 .hg__kata--sorot {
   /* Stabilo kuning ala Vox: menyapu kata demi kata (--j dari --m) sesudah bagian kedua
      naik, teks berubah hitam begitu stabilonya lewat. Tepinya kasar seperti spidol. */
