@@ -466,7 +466,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
             vec2 q = (vUv - penanda.xy) * vec2(res.x / res.y, 1.);
             float r = length(q);
             float batas = mix(1.3, kabutJari * 1.7, kabut.w) * (.8 + .4 * awanFbm(q * 3.1));
-            vec3 awan = mix(vec3(.78, .72, .89), kabut.rgb, smoothstep(.42, .5, awanFbm(q * 3.1 + vec2(0., -.1))));
+            vec3 awan = mix(vec3(.78, .72, .89), kabut.rgb, step(.47, awanFbm(q * 3.1 + vec2(0., -.1))));
             c = mix(c, awan, smoothstep(batas - .003, batas + .003, r));
             c = mix(c, tinta, (1. - smoothstep(.002, .006, abs(r - batas))) * smoothstep(0., .05, kabut.w));
           }

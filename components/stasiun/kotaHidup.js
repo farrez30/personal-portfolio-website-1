@@ -149,12 +149,13 @@ export function susunJendela(tata) {
 // Hari bergeser dari siang ke senja selama babak ramai dibaca (geser 0,1 sampai 0,85), lalu tetap
 // senja selama serah terima ke peta. Sebelum babak ramai selalu siang.
 export const SENJA = {
-  langit: 0xf0cdb8,
-  hemi: 0xffd9c2,
-  kunci: 0xffb98a,
-  kunciKuat: 0.75,
+  // lembut: senja pastel, bukan jingga pekat (potret pertama membuat sawah jadi zaitun)
+  langit: 0xf3d9cc,
+  hemi: 0xffeadf,
+  kunci: 0xffd2b0,
+  kunciKuat: 0.85,
   jendelaSiang: 0xc8d6ee,
-  jendelaMalam: 0xffd27a,
+  jendelaMalam: 0xffc24a,
 };
 const halus = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

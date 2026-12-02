@@ -188,7 +188,10 @@ export function buatKota({ bahanToon, hp }) {
   gAwan.setAttribute("normal", new THREE.BufferAttribute(norA, 3));
   gAwan.setAttribute("color", new THREE.BufferAttribute(warA, 3));
   gAwan.setIndex(new THREE.BufferAttribute(idxA, 1));
-  const awan = new THREE.Mesh(gAwan, bahanToon);
+  // bahan sendiri dengan sedikit cahaya diri: awan tetap putih saat senja menghangatkan kota
+  const bahanAwan = bahanToon.clone();
+  bahanAwan.emissive = new THREE.Color(0x4a4640);
+  const awan = new THREE.Mesh(gAwan, bahanAwan);
   awan.name = "awan";
 
   // Pita jendela per dua lantai: biru pucat seperti kaca saat siang, kuning menyala saat senja.
@@ -231,9 +234,9 @@ export function buatKota({ bahanToon, hp }) {
   gBenang.setAttribute("position", new THREE.BufferAttribute(posB, 3));
   gBenang.setAttribute("u", new THREE.BufferAttribute(uB, 1));
   const bahanBenang = new THREE.ShaderMaterial({
-    uniforms: { waktu: { value: 0 }, warna: { value: new THREE.Color(0x7fcbe6) }, kuat: { value: 1 } },
+    uniforms: { waktu: { value: 0 }, warna: { value: new THREE.Color(0x9fe0f5) }, kuat: { value: 1 } },
     vertexShader: "attribute float u; varying float vu; void main() { vu = u; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: "uniform float waktu, kuat; uniform vec3 warna; varying float vu; void main() { float p = fract(vu * 6. - waktu * .5); float k = smoothstep(0., .05, p) * (1. - smoothstep(.05, .2, p)); gl_FragColor = vec4(mix(warna, vec3(1.), k), (.45 + .55 * k) * kuat); }",
+    fragmentShader: "uniform float waktu, kuat; uniform vec3 warna; varying float vu; void main() { float p = fract(vu * 6. - waktu * .5); float k = smoothstep(0., .05, p) * (1. - smoothstep(.05, .2, p)); gl_FragColor = vec4(mix(warna, vec3(1.), k), (.7 + .3 * k) * kuat); }",
     transparent: true,
     depthWrite: false,
   });
@@ -290,7 +293,7 @@ export function buatKota({ bahanToon, hp }) {
   // Senja 0..1 (kotaHidup.js nilaiSenja): jendela menyala, benang sedikit lebih terang.
   const aturSenja = (senja) => {
     bahanJendela.color.copy(siang).lerp(malam, senja);
-    bahanBenang.uniforms.warna.value.set(0x7fcbe6).lerp(w.set(0xc4ecff), senja);
+    bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
   atur(0, 0.35);
   return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan], diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan, tanpaTepi: [jendela, benang], atur, aturSenja };
