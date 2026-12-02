@@ -759,7 +759,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const perluBeku = indeks >= iLab || (blend && Math.max(blend.lalu, blend.ke) >= iLab);
     if (perluBeku && jamBeku == null) {
       jamBeku = jamGerak(t) / 1000 - selisihJam;
-      rangkaBeku = rangkaStasiun(jamGlobe(t));
+      // stasiun ikut putaran dan tarikan bumi (grup dunia), jadi kamera zoom memakai rangka yang sudah diputar
+      rangkaBeku = tahap.globe?.rangkaDunia(jamGlobe(t)) ?? rangkaStasiun(jamGlobe(t));
     } else if (!perluBeku && jamBeku != null) {
       selisihJam = jamGerak(t) / 1000 - jamBeku;
       jamBeku = null;

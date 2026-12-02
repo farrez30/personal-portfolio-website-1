@@ -214,7 +214,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   const busur = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(jkt), tengah, v3(sby)), 24, 0.3, 6), merah);
 
   // Lingkaran orbit: satu mesh gabungan berwarna per titik, tembus pandang, tanpa garis tinta. Cincin klien ikut
-  // berputar bersama dunia; cincin stasiun berdiri sendiri di bingkai dunia, seperti stasiunnya (lihat di bawah).
+  // berputar bersama dunia, begitu juga cincin stasiun dan stasiunnya (lihat di bawah).
   const MIRING_Z = 0.25;
   const putar = (miring) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(miring, 0, MIRING_Z));
   const cincin = (r, miring, warna) => {
@@ -373,12 +373,13 @@ export function buatGlobe({ ramp, hp, siap }) {
 
   // Semua yang menempel di bumi dan yang mengorbitnya satu objek: bumi, jaringan, cincin orbit, dan satelit klien
   // berputar bersama oleh putaran otomatis dan tarikan pengguna, sementara satelit tetap berjalan di orbitnya
-  // (posisi relatif terhadap bumi). Stasiun modul lab tinggal di bingkai dunia: kamera zoom-satelit memakai
-  // rangkaStasiun() di bingkai itu.
+  // (posisi relatif terhadap bumi). Stasiun modul lab dan lintasan merahnya ikut: dulu keduanya di bingkai dunia
+  // sehingga tertinggal saat bumi ditarik. Kamera zoom-satelit memakai rangkaDunia() di bawah, yaitu rangkaStasiun()
+  // yang sudah diputar bersama grup ini.
   const dunia = new THREE.Group();
   dunia.name = "dunia";
-  dunia.add(bumi, kutub, lingkar, ...Object.values(satelit));
-  scene.add(dunia, halo, bintang, stasiun, lingkarStasiun);
+  dunia.add(bumi, kutub, lingkar, lingkarStasiun, stasiun, ...Object.values(satelit));
+  scene.add(dunia, halo, bintang);
   // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
   // akan terlihat sebagai garis hitam.
   tanpaTepi.push(halo, bintang, lingkar, lingkarStasiun, garis, paket, titikKota);
@@ -454,5 +455,12 @@ export function buatGlobe({ ramp, hp, siap }) {
     lepas: (diam) => seretLepas(putaran, diam),
     aktif: () => putaran.seret,
   };
-  return { scene, janji, atur, seret, info: () => ({ ...putaran, satelit: slotSatelit.length, paket: daftarPaket.length, kota: SIMPUL.length }) };
+  // Rangka stasiun di bingkai adegan (sesudah putaran dan kemiringan grup dunia) untuk kamera zoom-satelit.
+  const rangkaDunia = (t) => {
+    const R = rangkaStasiun(t);
+    const q = dunia.quaternion;
+    const putarV = (v) => v3(v).applyQuaternion(q).toArray();
+    return { ...R, pusat: putarV(R.pusat), x: putarV(R.x), y: putarV(R.y), z: putarV(R.z) };
+  };
+  return { scene, janji, atur, seret, rangkaDunia, info: () => ({ ...putaran, satelit: slotSatelit.length, paket: daftarPaket.length, kota: SIMPUL.length }) };
 }

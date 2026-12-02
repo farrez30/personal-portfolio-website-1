@@ -320,11 +320,12 @@ test("radPerPiksel: satu piksel menggeser sebesar kebalikan jari-jari bumi di la
   assert.ok(radPerPiksel(800, 470, 38) < radPerPiksel(800, 940, 38), "kamera lebih jauh, bumi lebih kecil, satu piksel menggeser lebih banyak");
 });
 
-test("pasangan di adegan: satu grup dunia berputar, stasiun tetap di bingkai dunia, jeda menahan sudut", () => {
+test("pasangan di adegan: satu grup dunia berputar (termasuk stasiun dan lintasannya), kamera zoom memakai rangka terputar, jeda menahan sudut", () => {
   const peta3d = baca("components/stasiun/peta3d.js");
-  assert.match(peta3d, /dunia\.add\(bumi, kutub, lingkar,/);
+  assert.match(peta3d, /dunia\.add\(bumi, kutub, lingkar, lingkarStasiun, stasiun,/);
   assert.match(peta3d, /dunia\.quaternion\.copy\(/);
-  assert.match(peta3d, /scene\.add\(dunia, halo, bintang, stasiun/);
+  assert.match(peta3d, /scene\.add\(dunia, halo, bintang\);/);
   const adegan = baca("components/stasiun/adegan.js");
+  assert.match(adegan, /rangkaBeku = tahap\.globe\?\.rangkaDunia\(jamGlobe\(t\)\) \?\? rangkaStasiun\(jamGlobe\(t\)\);/);
   assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt \}\);/);
 });
