@@ -1,0 +1,37 @@
+# 0042. Sector city at dusk, a climb through 3D clouds, signal threads, and a crewed station
+
+- Date: 2026-12-03
+- Status: Accepted. Extends ADR 0033 (city), 0037 (cross-scale handoffs) and 0024/0031 (lab module, station orbit). The map beat of ADR 0036 and the chapter text of ADR 0039 stay.
+
+## Context
+
+After the campus (ADR 0040), Farrez asked for the stages that follow it: a city with texture and life (traffic, miniature look, clouds), clouds that close while zooming out to space and open on the way back, and a space station (not a satellite) where crew operate it, design systems being built and watch the Earth and the network between cities, with projects kept as dioramas in the lab module. The feeling to carry: software runs nearly every sector, and computing is moving into orbit. Board, research, Flow concepts and a three.js previs with one camera path: `_referensi/portofolio-arah/kota-stasiun/` (`index.html`, `previs/index.html`).
+
+## Options considered
+
+- City: A daytime diorama with tilt-shift (7/10), B dusk with lit windows (6/10), C districts per sector (harbour, wind and solar, hospital, robot factory, buses, drones) wired to the campus (8/10, agent pick).
+- Clouds: A flat inked billboard puffs, one instanced draw call (8/10, agent pick), B volumetric toon cumulus from merged spheres (6/10), C a screen-space cloud iris in the post pass (7/10).
+- Station: A rotating cutaway ring (6/10), B ISS-like truss and modules with a robot arm, cupola and cutaway lab (8/10, agent pick), C orbital data centre with radiators and lasers to cities (7/10).
+- Data lines replacing the orange data balls: 1 signal threads per person, car and building to rooftop antennas, then thicker arcs to the campus (8/10, agent pick), 2 tidy pipes along the streets (6/10), 3 arcs from districts to the campus (7/10).
+- Map: keep the Nusantara map between the clouds and the globe, or skip it.
+
+## Decision
+
+Decided by Farrez on 3 Dec 2026 after the board and previs:
+- City C, with a fast-forward from day to dusk (B) while the camera pulls back.
+- Clouds B, volumetric cumulus. The agent's 6/10 is recorded (heaviest on phones; a camera inside a sphere sees the ink hull from inside), mitigated by closing the screen cloud cover fully before the camera reaches the clouds.
+- Station B and C combined, without lasers to the cities.
+- Data lines 1, signal threads in the manner of the film Lucy.
+- The map stays; the clouds replace the paper haze that hides the city-to-map swap.
+
+## Reasoning
+
+In Farrez's words: the orange data balls should become "line benang tipis ... seperti di film Lucy ... setiap gadget punya garis benang sinyal datanya sendiri yang saling terhubung"; the rest are his picks on the board ("C dengan efek transisi fast forward B", "B: awan tebal 3D", "gabungan B & C, tanpa laser ke kota", map "tetap ada"). The reasons per option were drafted by the agent from his words, not corrected.
+
+## Consequences
+
+- City: sector districts join the `kotaTata.js` generator and its tests; window atlas and roof tiles per ADR 0041; time of day becomes a scroll-driven value (sun colour, ambient, window emissive, headlight trails), not a fixed palette.
+- Data threads: one `LineSegments` for all threads with a flowing-highlight shader, owners' positions updated per frame; rooftop antennas and thicker arcs to a campus antenna. WebGL lines are 1 px; if they vanish on dense phone screens, move to ribbons.
+- Clouds: merged cumulus spheres plus an inked hull, at most a few draw calls; the swap happens under full cover in both scroll directions (ADR 0037 timing).
+- Station: the satellite "stasiun" model and lab entry (`satelit.js`, `zoom-satelit`, `lab.js`) are reshaped into truss, modules, cupola with a holographic Earth, robot arm placing a half-built module, a server module with radiator fins and rail robots; crew as instanced figures with short loops.
+- Budget: phone under 100 draw calls; the previs (100 to 550 calls, nothing merged) is not a measurement. Revisit the cumulus if a phone drops frames in the climb, or the threads if they read as clutter.
