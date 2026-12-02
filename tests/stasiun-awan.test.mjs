@@ -14,7 +14,7 @@ const iKota = ANCHOR_V5.findIndex((a) => a.id === "ramai");
 const bola = susunAwan();
 
 test("awan: puluhan gugus di ketinggian 0,9 sampai 2 km, tidak ada bola di lorong kamera", () => {
-  assert.ok(bola.length > 150 && bola.length < 400, `${bola.length} bola`);
+  assert.ok(bola.length > 150 && bola.length < 420, `${bola.length} bola`);
   for (const [x, y, z, r] of bola) {
     assert.ok(y - r > 700 && y + r < 2200, `bola di ${y} m`);
     assert.ok(jarakLorong(x, z) >= AWAN.lubang + r - 1e-9, "bola di lorong");

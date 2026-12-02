@@ -151,8 +151,8 @@ export function susunJendela(tata) {
 export const SENJA = {
   // lembut: senja pastel, bukan jingga pekat (potret pertama membuat sawah jadi zaitun)
   langit: 0xf3d9cc,
-  hemi: 0xffeadf,
-  kunci: 0xffd2b0,
+  hemi: 0xfff1e8,
+  kunci: 0xffdcc2,
   kunciKuat: 0.85,
   jendelaSiang: 0xc8d6ee,
   jendelaMalam: 0xffc24a,

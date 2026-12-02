@@ -865,9 +865,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     for (const m of kota.mesh) m.visible = tampak;
     kota.kulitAtas.visible = tampak && Math.max(indeks, asal) >= iRamai;
     // hari bergeser ke senja selama babak ramai dan tetap senja selama serah terima ke peta
+    // selama perpindahan ke babak ramai dari babak sesudahnya (gulir mundur dari peta) kota tetap senja,
+    // jadi tidak ada loncatan siang ke senja saat perpindahan selesai
     const relatif = Math.sign(indeks - iRamai);
-    terapkanSenja(tampak && !kurangiGerak ? nilaiSenja(relatif, blend ? 0 : geser) : tampak && relatif > 0 ? 1 : 0);
+    const dariBawah = blend && blend.lalu > iRamai;
+    terapkanSenja(!tampak ? 0 : kurangiGerak ? (relatif > 0 || dariBawah ? 1 : 0) : dariBawah ? 1 : nilaiSenja(relatif, blend ? 0 : geser));
     if (!tampak) return;
+    // awan hanya digambar saat kamera sudah di atas kota (serah terima ke peta): di babak lain ia di atas
+    // bingkai dan hanya menambah segitiga
+    kota.awan.visible = camera.position.y > 300;
     kota.atur(kurangiGerak ? 0 : jamGerak(t) / 1000, ramai && indeks === iRamai && !blend ? geser : 0, relatif > 0 ? 1 : ramai && indeks === iRamai && !blend ? geser : 0);
     // Bayangan kota hanya di desktop (lembar look-dev: dimatikan di HP), dan hanya setelah kamera
     // jauh di atas gedung: peta bayangan dipas ulang sekali ke kota, lalu sekali lagi ke lantai.

@@ -191,6 +191,8 @@ export function buatKota({ bahanToon, hp }) {
   // bahan sendiri dengan sedikit cahaya diri: awan tetap putih saat senja menghangatkan kota
   const bahanAwan = bahanToon.clone();
   bahanAwan.emissive = new THREE.Color(0x4a4640);
+  // tanpa kabut: kabut kota bersenja membuat awan yang jauh ikut jingga
+  bahanAwan.fog = false;
   const awan = new THREE.Mesh(gAwan, bahanAwan);
   awan.name = "awan";
 

@@ -8,7 +8,7 @@
 import { hash } from "./kotaGeo.js";
 import { POSE_KOTA } from "./kota.js";
 
-export const AWAN = { gugus: 52, lubang: 380, lorong: 1300, jauh: 2300, alas: 1050, tebal: 650, bolaMin: 3, bolaMaks: 9 };
+export const AWAN = { gugus: 64, lubang: 380, lorong: 1300, jauh: 2000, alas: 1050, tebal: 650, bolaMin: 3, bolaMaks: 9 };
 // Warna bola: puncak krem, perut lilac (dicampur menurut normal di kota3d.js).
 export const WARNA_AWAN = { puncak: 0xfffaf0, perut: 0xe2d8f0 };
 
