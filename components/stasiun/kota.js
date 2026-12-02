@@ -1,8 +1,9 @@
 // Kota di luar gedung kantor cerita v5 (F4, babak ramai) sebagai data: pad blok, gedung, rumah beratap,
-// pohon, jalan berkelas, sungai berjembatan, tol layang, lalu lintas, dan aliran data ke kantor.
+// pohon, jalan berkelas, sungai berjembatan, tol layang, lalu lintas, distrik sektor dan antena atap
+// (kotaHidup.js, ADR 0042).
 // Tanpa three.js supaya jalur keluar jendela dan bidikan kota bisa dites di Node
 // (tests/stasiun-kota.test.mjs, stasiun-kota-tata.test.mjs); kota3d.js mengubahnya jadi satu mesh
-// gabungan plus dua InstancedMesh (mobil dan denyut data).
+// gabungan plus mesh yang bergerak (mobil, bilah turbin, drone, benang sinyal, jendela).
 //
 // Tata letaknya dibuat kotaTata.js (sungai, jalan berhierarki, blok, lot, tinggi gedung, jalur mobil
 // dan jalur data); berkas ini menerjemahkannya ke benda berwarna dan memegang API yang dipakai
@@ -15,6 +16,7 @@
 import { W } from "./lantai.js";
 import { buatTata, KELAS, KANTOR_TAPAK, PLAZA, SUNGAI, sungaiX, jarakTol, TINGGI_LANTAI } from "./kotaTata.js";
 import { hash } from "./kotaGeo.js";
+import { susunSektor, diTapakSektor, susunHub, BENANG } from "./kotaHidup.js";
 
 export { TINGGI_LANTAI };
 // Garis tengah jalan di depan fasad (kolektor 16 m) dan tinggi pitanya; naskah.js menaikkan kamera
@@ -135,10 +137,22 @@ export function susunKota() {
     if (b.atap) k.atap.push([cx, y0 + b.badan + b.atap / 2, cz, sx * 1.12, b.atap, sz * 1.12, P.kulit]);
     if (b.mahkota) kot(cx, y0 + b.badan + b.mahkota / 2, cz, sx * 0.6, b.mahkota, sz * 0.6, warna);
   }
-  for (const [x, z, d] of tata.pohon) pohon(x, z, d);
+  const sektor = susunSektor();
+  for (const [x, z, d] of tata.pohon) if (!diTapakSektor(sektor.tapak, x, z)) pohon(x, z, d);
   for (const [x, z, sx, sy, sz, w] of tata.rumahPinggir) {
+    if (diTapakSektor(sektor.tapak, x, z)) continue;
     kot(x, y0 + sy / 2, z, sx, sy, sz, WARNA_GEDUNG[w]);
     k.atap.push([x, y0 + sy + 3.5, z, sx * 1.5, 7, sz * 1.5, P.kulit]);
+  }
+
+  // distrik sektor (turbin, surya, pelabuhan, rumah sakit, pabrik) dan tiang antena di atap gedung
+  k.kotak.push(...sektor.kotak, ...sektor.kapal);
+  k.atap.push(...sektor.atap);
+  k.jangkar = sektor.jangkar;
+  k.hub = susunHub(tata);
+  for (const h of k.hub) {
+    kot(h.atap[0], h.atap[1] + BENANG.tiang / 2, h.atap[2], 1.2, BENANG.tiang, 1.2, P.putih);
+    kot(h.ujung[0], h.ujung[1], h.ujung[2], 2.6, 2.6, 2.6, P.biru);
   }
 
   // jalan, sungai, jembatan
@@ -205,35 +219,6 @@ export function posisiMobil(m, t) {
   return { posisi: [a[0] + (b[0] - a[0]) * u, MOBIL.y, a[1] + (b[1] - a[1]) * u], ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) };
 }
 export const jumlahTampak = (n, padat) => Math.round(n * (0.35 + 0.65 * Math.min(1, Math.max(0, padat))));
-
-// Denyut data: titik amber berjalan sepanjang jalan dari tepi kota ke pintu kantor (satu rute per
-// sektor sudut, delapan denyut per rute, selang rata). Tiap denyut mengecil di awal dan di pintu.
-export const PESAN = { jumlah: 128, jari: 3.2, kecepatan: 50, y: 3.9 - TINGGI_LANTAI };
-const faseDenyut = (j, t) => {
-  const { rute } = susunKota().tata;
-  const r = j % rute.length;
-  const per = Math.ceil(PESAN.jumlah / rute.length);
-  const f = (((Math.floor(j / rute.length) / per + hash(r, 9) * 0.37 + (t * PESAN.kecepatan) / rute[r].panjang) % 1) + 1) % 1;
-  return [rute[r], f];
-};
-export function posisiPesan(j, t) {
-  const [r, f] = faseDenyut(j, t);
-  let sisa = f * r.panjang;
-  for (let i = 0; i + 1 < r.titik.length; i++) {
-    const [a, b] = [r.titik[i], r.titik[i + 1]];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (sisa <= l || i + 2 === r.titik.length) {
-      const u = Math.min(1, sisa / l);
-      return [a[0] + (b[0] - a[0]) * u, PESAN.y, a[1] + (b[1] - a[1]) * u];
-    }
-    sisa -= l;
-  }
-}
-export const skalaPesan = (j, t) => {
-  const f = faseDenyut(j, t)[1];
-  return Math.min(1, f / 0.05, (1 - f) / 0.04);
-};
-export const pesanTampak = (n, padat) => Math.floor(n * Math.min(1, Math.max(0, padat)));
 
 // Kotak batas dunia semua benda padat kota (untuk tes: jalur kamera tidak menembus gedung kota).
 export function batasKota() {

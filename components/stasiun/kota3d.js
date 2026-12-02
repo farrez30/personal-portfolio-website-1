@@ -1,11 +1,14 @@
 // Kota cerita v5 (F4) sebagai mesh three.js. Data dari kota.js; di sini semua benda diam digabung
 // jadi satu geometri berindeks berwarna titik (satu draw call per pass, kota di bawah 100 ribu
-// verteks), plus dua InstancedMesh yang bergerak: mobil yang berkeliling blok dan denyut data amber
-// yang berjalan sepanjang jalan ke pintu kantor. Pohon memakai ikosahedron tanpa pembagian dengan
+// verteks), plus yang bergerak: mobil yang berkeliling blok, bilah turbin dan drone distrik sektor,
+// benang sinyal ala film Lucy dari tiap mobil, gedung, dan sektor ke antena atap lalu ke suar gedung
+// klien, dan pita jendela yang menyala saat senja (kotaHidup.js, ADR 0042). Pohon memakai ikosahedron tanpa pembagian dengan
 // normal halus: dari ratusan meter bentuknya tetap bulat dan garis tinta tidak muncul di sisi dalamnya.
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, posisiPesan, skalaPesan, pesanTampak, MOBIL, PESAN } from "./kota.js";
+import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, MOBIL } from "./kota.js";
+import { susunAwan, WARNA_AWAN } from "./awan.js";
+import { TURBIN, pusatRotor, susunJendela, sumberDiam, hubTerdekat, titikBenang, SUAR_KLIEN, BENANG, SENJA } from "./kotaHidup.js";
 
 // Geometri cetakan berindeks (ukuran 1), lalu digandakan per benda: digeser dan diskalakan, normal
 // ikut skala tak seragam (dibagi skala, lalu dinormalkan). `halus`: normal = arah titik dari pusat.
@@ -89,7 +92,7 @@ function pita({ titik, lebar, y, warna }) {
   return datar(pos, new Array(pos.length / 3).fill([w.r, w.g, w.b]).flat());
 }
 
-export function buatKota({ bahanToon, bahanPesan, hp }) {
+export function buatKota({ bahanToon, hp }) {
   const k = susunKota();
   const kotak = cetakan(new THREE.BoxGeometry(1, 1, 1));
   const limas = new THREE.ConeGeometry(0.72, 1, 4);
@@ -143,20 +146,115 @@ export function buatKota({ bahanToon, bahanPesan, hp }) {
   const dMobil = Array.from({ length: nMobil }, (_, j) => dataMobil(j));
   dMobil.forEach((m, j) => mobil.setColorAt(j, w.set(m.warna)));
 
-  const nPesan = hp ? PESAN.jumlah / 2 : PESAN.jumlah;
-  const pesan = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(PESAN.jari, 0), bahanPesan, nPesan);
-  pesan.name = "pesan";
-  pesan.frustumCulled = false;
+  // Bilah turbin angin: tiga bilah per rotor, berputar di bidang menghadap kota (sumbu z).
+  const gBilah = new THREE.BoxGeometry(TURBIN.lebarBilah, TURBIN.bilah, 0.8).translate(0, TURBIN.bilah / 2 + 1.2, 0);
+  gBilah.setAttribute("color", new THREE.Float32BufferAttribute(new Array(gBilah.attributes.position.count * 3).fill(1), 3));
+  const bilah = new THREE.InstancedMesh(gBilah, bahanToon, TURBIN.jumlah * 3);
+  bilah.name = "bilah-turbin";
+  bilah.frustumCulled = false;
+  // Drone antar-atap: berputar di lingkaran lebar di atas kota.
+  const nDrone = hp ? 6 : 12;
+  const gDrone = mergeGeometries([new THREE.BoxGeometry(3, 1.4, 3), ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.BoxGeometry(2.4, 0.3, 2.4).translate(sx * 2.6, 0.7, sz * 2.6)))]);
+  gDrone.setAttribute("color", new THREE.Float32BufferAttribute(new Array(gDrone.attributes.position.count * 3).fill(1), 3));
+  const drone = new THREE.InstancedMesh(gDrone, bahanToon, nDrone);
+  drone.name = "drone";
+  drone.frustumCulled = false;
+  for (let j = 0; j < nDrone; j++) drone.setColorAt(j, w.set([0x4b4a5c, 0xfffaf0, 0xa9c4ec][j % 3]));
+
+  // Awan kumulus di atas kota: bola gepeng digabung, puncak krem dan perut lilac menurut arah normal.
+  // Garis tinta pass akhir menggaris tepi luarnya dan lipatan antarbola.
+  const cBola = cetakan(new THREE.IcosahedronGeometry(1, 2), true);
+  const bolaAwan = susunAwan();
+  const nvB = cBola.pos.length / 3;
+  const posA = new Float32Array(cBola.pos.length * bolaAwan.length);
+  const norA = new Float32Array(posA.length);
+  const warA = new Float32Array(posA.length);
+  const idxA = new Uint32Array(cBola.idx.length * bolaAwan.length);
+  const [puncak, perut] = [new THREE.Color(WARNA_AWAN.puncak), new THREE.Color(WARNA_AWAN.perut)];
+  bolaAwan.forEach(([x, y, z, r, pipih], b) => {
+    const o = b * cBola.pos.length;
+    for (let i = 0; i < cBola.pos.length; i += 3) {
+      posA.set([x + cBola.pos[i] * r, y + cBola.pos[i + 1] * r * pipih, z + cBola.pos[i + 2] * r], o + i);
+      const [nx, ny, nz] = [cBola.nor[i], cBola.nor[i + 1] / pipih, cBola.nor[i + 2]];
+      const j = Math.hypot(nx, ny, nz);
+      norA.set([nx / j, ny / j, nz / j], o + i);
+      w.copy(perut).lerp(puncak, Math.min(1, Math.max(0, (ny / j + 0.15) / 0.55)));
+      warA.set([w.r, w.g, w.b], o + i);
+    }
+    for (let i = 0; i < cBola.idx.length; i++) idxA[b * cBola.idx.length + i] = cBola.idx[i] + b * nvB;
+  });
+  const gAwan = new THREE.BufferGeometry();
+  gAwan.setAttribute("position", new THREE.BufferAttribute(posA, 3));
+  gAwan.setAttribute("normal", new THREE.BufferAttribute(norA, 3));
+  gAwan.setAttribute("color", new THREE.BufferAttribute(warA, 3));
+  gAwan.setIndex(new THREE.BufferAttribute(idxA, 1));
+  // bahan sendiri dengan sedikit cahaya diri: awan tetap putih saat senja menghangatkan kota
+  const bahanAwan = bahanToon.clone();
+  bahanAwan.emissive = new THREE.Color(0x4a4640);
+  // tanpa kabut: kabut kota bersenja membuat awan yang jauh ikut jingga
+  bahanAwan.fog = false;
+  const awan = new THREE.Mesh(gAwan, bahanAwan);
+  awan.name = "awan";
+
+  // Pita jendela per dua lantai: biru pucat seperti kaca saat siang, kuning menyala saat senja.
+  const pitaJendela = susunJendela(k.tata);
+  const posJ = new Float32Array(pitaJendela.length * 12);
+  pitaJendela.forEach(([x, y, z, l, t, sumbu, arah], i) => {
+    const [hx, hy] = [l / 2, t / 2];
+    // urutan sudut dipilih supaya muka depan (CCW) menghadap ke luar gedung
+    const sudut = sumbu === "x" ? [[-hx * arah, -hy, 0], [hx * arah, -hy, 0], [-hx * arah, hy, 0], [hx * arah, hy, 0]] : [[0, -hy, hx * arah], [0, -hy, -hx * arah], [0, hy, hx * arah], [0, hy, -hx * arah]];
+    sudut.forEach(([dx, dy, dz], c) => posJ.set([x + dx, y + dy, z + dz], i * 12 + c * 3));
+  });
+  const gJendela = new THREE.BufferGeometry();
+  gJendela.setAttribute("position", new THREE.BufferAttribute(posJ, 3));
+  gJendela.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: pitaJendela.length * 6 }, (_, n) => Math.floor(n / 6) * 4 + [0, 1, 2, 2, 1, 3][n % 6]), 1));
+  const bahanJendela = new THREE.MeshBasicMaterial({ color: SENJA.jendelaSiang, fog: true });
+  const jendela = new THREE.Mesh(gJendela, bahanJendela);
+  jendela.name = "jendela";
+  const [siang, malam] = [new THREE.Color(SENJA.jendelaSiang), new THREE.Color(SENJA.jendelaMalam)];
+
+  // Benang sinyal: satu LineSegments. Bagian depan diam (antena ke suar klien dalam tiga helai,
+  // atap gedung dan jangkar sektor ke antena terdekat), bagian belakang ikut mobil tiap bingkai.
+  // Kilau putih mengalir dari pemilik ke antena lalu ke suar (atribut u, 0 di pemilik).
+  const S = BENANG.segmen;
+  const diamB = sumberDiam(k.tata, k.jangkar);
+  const nHelai = k.hub.length * 3 + diamB.length;
+  const nBenang = nHelai + nMobil;
+  const posB = new Float32Array(nBenang * S * 6);
+  const uB = new Float32Array(nBenang * S * 2);
+  const tulis = (n, a, b, u0, u1, angkat) => {
+    for (let s2 = 0; s2 < S; s2++) {
+      const [p, q2] = [titikBenang(a, b, s2 / S, angkat), titikBenang(a, b, (s2 + 1) / S, angkat)];
+      posB.set([...p, ...q2], (n * S + s2) * 6);
+      uB.set([u0 + ((u1 - u0) * s2) / S, u0 + ((u1 - u0) * (s2 + 1)) / S], (n * S + s2) * 2);
+    }
+  };
+  let n = 0;
+  for (const h of k.hub) for (const o of [-0.9, 0, 0.9]) tulis(n++, [h.ujung[0] + o, h.ujung[1], h.ujung[2] + o], SUAR_KLIEN, 0.5, 1, 0.18);
+  for (const p of diamB) tulis(n++, p, k.hub[hubTerdekat(k.hub, p)].ujung, 0, 0.5, 0.3);
+  const gBenang = new THREE.BufferGeometry();
+  gBenang.setAttribute("position", new THREE.BufferAttribute(posB, 3));
+  gBenang.setAttribute("u", new THREE.BufferAttribute(uB, 1));
+  const bahanBenang = new THREE.ShaderMaterial({
+    uniforms: { waktu: { value: 0 }, warna: { value: new THREE.Color(0x9fe0f5) }, kuat: { value: 1 } },
+    vertexShader: "attribute float u; varying float vu; void main() { vu = u; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "uniform float waktu, kuat; uniform vec3 warna; varying float vu; void main() { float p = fract(vu * 6. - waktu * .5); float k = smoothstep(0., .05, p) * (1. - smoothstep(.05, .2, p)); gl_FragColor = vec4(mix(warna, vec3(1.), k), (.7 + .3 * k) * kuat); }",
+    transparent: true,
+    depthWrite: false,
+  });
+  const benang = new THREE.LineSegments(gBenang, bahanBenang);
+  benang.name = "benang";
+  benang.frustumCulled = false;
 
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const sumbuY = new THREE.Vector3(0, 1, 0);
+  const sumbuZ = new THREE.Vector3(0, 0, 1);
   const v = new THREE.Vector3();
   const satu = new THREE.Vector3(1, 1, 1);
   const nol = new THREE.Vector3(0, 0, 0);
-  const sk = new THREE.Vector3();
-  // Lalu lintas dan denyut data pada waktu t detik dengan kepadatan 0..1.
-  const atur = (t, padat) => {
+  // Lalu lintas, turbin, drone, dan benang sinyal pada waktu t detik dengan kepadatan 0..1.
+  const atur = (t, padat, jaring = padat) => {
     const tampak = jumlahTampak(nMobil, padat);
     dMobil.forEach((m, j) => {
       const p = posisiMobil(m, t);
@@ -165,15 +263,40 @@ export function buatKota({ bahanToon, bahanPesan, hp }) {
       mobil.setMatrixAt(j, m4);
     });
     mobil.instanceMatrix.needsUpdate = true;
-    const np = pesanTampak(nPesan, padat);
-    q.identity();
-    for (let j = 0; j < nPesan; j++) {
-      const s = j < np ? skalaPesan(j, t) : 0;
-      m4.compose(v.set(...posisiPesan(j, t)), q, sk.set(s, s, s));
-      pesan.setMatrixAt(j, m4);
+    // bilah turbin
+    for (let i = 0; i < TURBIN.jumlah; i++)
+      for (let j = 0; j < 3; j++) {
+        q.setFromAxisAngle(sumbuZ, t * (0.9 + 0.07 * i) + i + (j * Math.PI * 2) / 3);
+        m4.compose(v.set(...pusatRotor(i)), q, satu);
+        bilah.setMatrixAt(i * 3 + j, m4);
+      }
+    bilah.instanceMatrix.needsUpdate = true;
+    for (let j = 0; j < nDrone; j++) {
+      const a2 = t * (0.12 + 0.01 * (j % 4)) + (j * Math.PI * 2) / nDrone;
+      const r = 260 + 45 * (j % 5);
+      q.setFromAxisAngle(sumbuY, -a2);
+      m4.compose(v.set(-70 + Math.cos(a2) * r, 95 + 9 * (j % 4) + 3 * Math.sin(t * 2 + j), -50 + Math.sin(a2) * r * 0.8), q, satu);
+      drone.setMatrixAt(j, m4);
     }
-    pesan.instanceMatrix.needsUpdate = true;
+    drone.instanceMatrix.needsUpdate = true;
+    // benang mobil ikut pemiliknya; jumlah helai mobil ikut kepadatan; semua benang tampak selama `jaring` > 0
+    benang.visible = jaring > 0;
+    if (benang.visible) {
+      dMobil.forEach((m, j) => {
+        const p = posisiMobil(m, t).posisi;
+        const a2 = [p[0], p[1] + 2.5, p[2]];
+        if (j < tampak) tulis(nHelai + j, a2, k.hub[hubTerdekat(k.hub, a2)].ujung, 0, 0.5, 0.3);
+      });
+      gBenang.attributes.position.needsUpdate = true;
+      gBenang.setDrawRange(0, (nHelai + tampak) * S * 2);
+      bahanBenang.uniforms.waktu.value = t;
+    }
+  };
+  // Senja 0..1 (kotaHidup.js nilaiSenja): jendela menyala, benang sedikit lebih terang.
+  const aturSenja = (senja) => {
+    bahanJendela.color.copy(siang).lerp(malam, senja);
+    bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
   atur(0, 0.35);
-  return { mesh: [diam, kulitAtas, mobil, pesan], diam, kulitAtas, mobil, pesan, atur };
+  return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan], diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan, tanpaTepi: [jendela, benang], atur, aturSenja };
 }

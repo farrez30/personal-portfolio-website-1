@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { buatTata } from "../components/stasiun/kotaTata.js";
-import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, PESAN, dataMobil, posisiMobil, posisiPesan, skalaPesan } from "../components/stasiun/kota.js";
+import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, dataMobil, posisiMobil } from "../components/stasiun/kota.js";
 import { buatKota } from "../components/stasiun/kota3d.js";
 import { selisihRona } from "../components/stasiun/kotaGeo.js";
 import { W } from "../components/stasiun/lantai.js";
@@ -152,57 +152,40 @@ test("mobil: badan tetap di pita jalan, tidak menembus gedung, melambat di tikun
   }
 });
 
-test("denyut data: tiap denyut di dalam setengah lebar jalan, mengalir ke pintu kantor", () => {
+test("kabel data: tiap rute berawal jauh dan berakhir di pintu kantor", () => {
   assert.equal(T.rute.length, 16);
-  assert.equal(PESAN.jumlah, 128);
   const pintu = T.kantor.pintu;
   for (const r of T.rute) {
     assert.deepEqual(r.titik.at(-1), pintu, "rute berakhir di pintu kantor");
     assert.ok(r.panjang > 250, "berawal jauh dari kantor");
-  }
-  for (let j = 0; j < PESAN.jumlah; j++) for (let t = 0; t < 40; t += 0.37) {
-    const p = posisiPesan(j, t);
-    assert.ok(A.diJalan(T, [p[0], p[2]], 0.01), `denyut ${j} t=${t} di luar jalan: ${p}`);
-    const s = skalaPesan(j, t);
-    assert.ok(s >= 0 && s <= 1);
-  }
-  // tiap rute dilewati denyut yang tiba di pintu, dan ukurannya mengecil di sana
-  for (let r = 0; r < T.rute.length; r++) {
-    let [terdekat, skala] = [Infinity, 1];
-    for (let t = 0; t < 40; t += 0.005) {
-      const p = posisiPesan(r, t);
-      const d = Math.hypot(p[0] - pintu[0], p[2] - pintu[1]);
-      if (d < terdekat) [terdekat, skala] = [d, skalaPesan(r, t)];
-    }
-    assert.ok(terdekat < 1.2, `rute ${r} tidak tiba di pintu (${terdekat} m)`);
-    assert.ok(skala < 0.2, `denyut ${r} masih besar di pintu (${skala})`);
+    for (const p of r.titik) assert.ok(A.diJalan(T, p, 0.01), `titik rute di luar jalan: ${p}`);
   }
   assert.equal(A.diJalan(T, [-40, -25]), false, "tengah blok kantor bukan jalan (pemeriksa tidak buta)");
 });
 
-test("anggaran: kota di bawah 30 draw call dan 100 ribu verteks; mobil dan denyut masing-masing satu draw call", () => {
+test("anggaran: kota di bawah 30 draw call dan 100 ribu verteks; mobil dan benang masing-masing satu draw call", () => {
   const bahan = new THREE.MeshBasicMaterial();
-  const kota = buatKota({ bahanToon: bahan, bahanPesan: bahan, hp: false });
+  const kota = buatKota({ bahanToon: bahan, hp: false });
   assert.ok(kota.mesh.length <= 30, `${kota.mesh.length} draw call`);
   const verteks = kota.diam.geometry.attributes.position.count + kota.kulitAtas.geometry.attributes.position.count;
   assert.ok(verteks < 100000, `${verteks} verteks`);
   assert.equal(kota.mobil.count, MOBIL.jumlah);
-  assert.equal(kota.pesan.count, PESAN.jumlah);
-  assert.equal(buatKota({ bahanToon: bahan, bahanPesan: bahan, hp: true }).mobil.count, MOBIL.jumlah / 2);
+  assert.ok(kota.benang.isLineSegments, "benang sinyal satu LineSegments");
+  assert.equal(buatKota({ bahanToon: bahan, hp: true }).mobil.count, MOBIL.jumlah / 2);
 });
 
-test("kepadatan babak: tanpa kepadatan tak ada denyut, dengan kepadatan denyut tampak dan matriks terhingga", () => {
+test("kepadatan babak: tanpa jaring benang sinyal tersembunyi, dengan jaring benang tampak dan titiknya terhingga", () => {
   const bahan = new THREE.MeshBasicMaterial();
-  const kota = buatKota({ bahanToon: bahan, bahanPesan: bahan, hp: false });
-  const m = new THREE.Matrix4();
-  const skala = (mesh, j) => {
-    mesh.getMatrixAt(j, m);
-    return m.elements[0] ** 2 + m.elements[1] ** 2 + m.elements[2] ** 2;
-  };
+  const kota = buatKota({ bahanToon: bahan, hp: false });
   kota.atur(0, 0);
-  assert.ok([...Array(PESAN.jumlah).keys()].every((j) => skala(kota.pesan, j) === 0));
+  assert.equal(kota.benang.visible, false);
   kota.atur(1.7, 1);
-  assert.ok([...Array(PESAN.jumlah).keys()].some((j) => skala(kota.pesan, j) > 0.5));
-  kota.pesan.getMatrixAt(5, m);
-  assert.ok(m.elements.every(Number.isFinite));
+  assert.equal(kota.benang.visible, true);
+  const pos = kota.benang.geometry.attributes.position.array;
+  const n = kota.benang.geometry.drawRange.count * 3;
+  assert.ok(n > 0 && n <= pos.length);
+  for (let i = 0; i < n; i++) assert.ok(Number.isFinite(pos[i]));
+  // saat serah terima ke peta kepadatan 0 tetapi jaring 1: benang tetap tampak
+  kota.atur(2, 0, 1);
+  assert.equal(kota.benang.visible, true);
 });

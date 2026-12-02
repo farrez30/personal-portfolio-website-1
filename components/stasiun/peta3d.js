@@ -22,8 +22,10 @@ import {
   varianSatelit,
   rangkaStasiun,
   JENDELA_STASIUN,
+  SKALA_STASIUN,
   SUMBU_MIRING,
 } from "./peta.js";
+import { susunLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS } from "./stasiunLuar.js";
 import {
   KOTA_DUNIA,
   BUSUR,
@@ -293,10 +295,37 @@ export function buatGlobe({ ramp, hp, siap }) {
     warnai(new THREE.TorusGeometry(JENDELA_STASIUN.r + 0.03, 0.07, 8, 32).translate(jx, jy, jz), 0x4b4a5c);
     warnai(new THREE.CircleGeometry(JENDELA_STASIUN.r + 0.01, 32).translate(jx, jy, jz + 0.012), 0x1c2440);
   }
+  // Bagian luar (ADR 0042): blok server bersirip radiator, lengan robot dan modul baru setengah jadi.
+  const bentukLuar = (p) => {
+    const [a, b2] = p.ukuran;
+    let g;
+    if (p.bentuk === "kotak") g = new THREE.BoxGeometry(...p.ukuran);
+    else if (p.bentuk === "bola") g = new THREE.SphereGeometry(a, 12, 8);
+    else if (p.bentuk === "cincin") g = new THREE.TorusGeometry(a, b2, 6, 28).rotateY(Math.PI / 2);
+    else {
+      g = new THREE.CylinderGeometry(a, a, b2, 10);
+      if (p.sumbu === "x") g.rotateZ(Math.PI / 2);
+      else if (p.sumbu === "z") g.rotateX(Math.PI / 2);
+    }
+    return g.translate(...p.pos);
+  };
+  for (const p of susunLuar()) warnai(bentukLuar(p), p.warna);
   const stasiun = new THREE.Mesh(mergeGeometries(bagian), toon({ vertexColors: true }));
   bagian.forEach((g) => g.dispose());
   stasiun.name = "stasiun";
-  stasiun.scale.setScalar(1.4);
+  stasiun.scale.setScalar(SKALA_STASIUN);
+  // Astronaut dan robot servis: anak stasiun, jadi ikut sikap dan skalanya; digerakkan di atur().
+  const gerakan = Object.fromEntries(
+    [["astronaut", ASTRONAUT], ["robot", ROBOT_SERVIS]].map(([nama, daftar]) => {
+      bagian.length = 0;
+      for (const p of daftar) warnai(bentukLuar(p), p.warna);
+      const m = new THREE.Mesh(mergeGeometries(bagian), stasiun.material);
+      bagian.forEach((g) => g.dispose());
+      m.name = nama;
+      stasiun.add(m);
+      return [nama, m];
+    }),
+  );
 
   // Jaringan kota dunia: 14 hub dengan busur utama, ratusan kota kecil di sekitarnya, garis putus-putus yang mengalir,
   // paket cahaya tipis yang cepat, dan kota yang berdenyut saat paket tiba (ADR 0030 dan 0031). Garis setinggi-tingginya
@@ -446,6 +475,10 @@ export function buatGlobe({ ramp, hp, siap }) {
     const R = rangkaStasiun(t);
     stasiun.position.set(...R.pusat);
     stasiun.quaternion.setFromRotationMatrix(m.makeBasis(v3(R.x), v3(R.y), v3(R.z)));
+    for (const [nama, g] of Object.entries(gerakLuar(t))) {
+      gerakan[nama].position.set(...g.pos);
+      gerakan[nama].rotation.set(0, 0, g.putar);
+    }
   };
   atur(0);
   // Pegangan tarikan pengguna (adegan.js meneruskan gerakan penunjuk dari seret.js, sudah dalam radian).
