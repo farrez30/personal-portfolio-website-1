@@ -1,7 +1,7 @@
 # 0034. Cheap depth and atmosphere layers for the story v5 world
 
 - Date: 2026-12-01
-- Status: Accepted. Extends ADR 0020 (toon skin). Does not change object layout.
+- Status: Accepted. Extends ADR 0020 (toon skin). Does not change object layout. Option 6 (AI textures) superseded by ADR 0041.
 
 ## Context
 

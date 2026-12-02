@@ -122,7 +122,7 @@ sampai 5 tangga dan selalu `NearestFilter`; debu paling banyak 300 titik; tidak 
 normal (garis tinta tidak menggarisi glow atau sinar); `hemat` (HP kelas bawah) hanya tinta, langit,
 vignette, kabut, dan bayangan kontak; gerak dikurangi menghapus debu saja.
 
-Belum dipakai: tekstur AI (Flow) 10 sampai 20% ke warna. Benda dunia ini satu mesh gabungan berwarna per
+Diganti ADR 0041 (3 Des 2026): atlas tekstur lukis dari Flow dipakai untuk permukaan yang diberi UV kotak per meter. Paragraf ini catatan lama: tekstur AI (Flow) 10 sampai 20% ke warna. Benda dunia ini satu mesh gabungan berwarna per
 titik tanpa kerapatan UV yang seragam, dan lembar ini menetapkan tanpa tekstur albedo; alasan lengkap di
 ADR 0034. Bloom penuh: bagian sesi HUD lab.
 
