@@ -127,3 +127,20 @@ test("kota3d: jendela menyala saat senja, bilah turbin berputar, benang tidak ik
   assert.notDeepEqual(m.elements, a, "bilah berputar");
   assert.ok(kota.tanpaTepi.includes(kota.benang) && kota.tanpaTepi.includes(kota.jendela));
 });
+
+test("benang: tiap helai punya fase dan laju kiriman sendiri, jadi kilaunya tidak serentak", () => {
+  const kota = buatKota({ bahanToon: new THREE.MeshBasicMaterial(), hp: false });
+  const k = kota.benang.geometry.attributes.kirim;
+  const S = kota.benang.geometry.attributes.position.count / k.count;
+  const titikPerHelai = 20; // 10 segmen x 2 titik
+  const fase = new Set();
+  const laju = new Set();
+  for (let i = 0; i < k.count; i += titikPerHelai) {
+    fase.add(k.getX(i).toFixed(3));
+    laju.add(k.getY(i).toFixed(3));
+    // satu helai satu jadwal
+    assert.equal(k.getX(i), k.getX(i + titikPerHelai - 1));
+  }
+  assert.ok(S === 1 && fase.size > 100 && laju.size > 50, `${fase.size} fase, ${laju.size} laju`);
+  assert.match(kota.benang.material.fragmentShader, /vk\.y/);
+});

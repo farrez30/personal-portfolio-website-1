@@ -7,7 +7,6 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, MOBIL } from "./kota.js";
-import { susunAwan, WARNA_AWAN } from "./awan.js";
 import { TURBIN, pusatRotor, susunJendela, sumberDiam, hubTerdekat, titikBenang, SUAR_KLIEN, BENANG, SENJA } from "./kotaHidup.js";
 
 // Geometri cetakan berindeks (ukuran 1), lalu digandakan per benda: digeser dan diskalakan, normal
@@ -161,41 +160,6 @@ export function buatKota({ bahanToon, hp }) {
   drone.frustumCulled = false;
   for (let j = 0; j < nDrone; j++) drone.setColorAt(j, w.set([0x4b4a5c, 0xfffaf0, 0xa9c4ec][j % 3]));
 
-  // Awan kumulus di atas kota: bola gepeng digabung, puncak krem dan perut lilac menurut arah normal.
-  // Garis tinta pass akhir menggaris tepi luarnya dan lipatan antarbola.
-  const cBola = cetakan(new THREE.IcosahedronGeometry(1, 2), true);
-  const bolaAwan = susunAwan();
-  const nvB = cBola.pos.length / 3;
-  const posA = new Float32Array(cBola.pos.length * bolaAwan.length);
-  const norA = new Float32Array(posA.length);
-  const warA = new Float32Array(posA.length);
-  const idxA = new Uint32Array(cBola.idx.length * bolaAwan.length);
-  const [puncak, perut] = [new THREE.Color(WARNA_AWAN.puncak), new THREE.Color(WARNA_AWAN.perut)];
-  bolaAwan.forEach(([x, y, z, r, pipih], b) => {
-    const o = b * cBola.pos.length;
-    for (let i = 0; i < cBola.pos.length; i += 3) {
-      posA.set([x + cBola.pos[i] * r, y + cBola.pos[i + 1] * r * pipih, z + cBola.pos[i + 2] * r], o + i);
-      const [nx, ny, nz] = [cBola.nor[i], cBola.nor[i + 1] / pipih, cBola.nor[i + 2]];
-      const j = Math.hypot(nx, ny, nz);
-      norA.set([nx / j, ny / j, nz / j], o + i);
-      w.copy(perut).lerp(puncak, Math.min(1, Math.max(0, (ny / j + 0.15) / 0.55)));
-      warA.set([w.r, w.g, w.b], o + i);
-    }
-    for (let i = 0; i < cBola.idx.length; i++) idxA[b * cBola.idx.length + i] = cBola.idx[i] + b * nvB;
-  });
-  const gAwan = new THREE.BufferGeometry();
-  gAwan.setAttribute("position", new THREE.BufferAttribute(posA, 3));
-  gAwan.setAttribute("normal", new THREE.BufferAttribute(norA, 3));
-  gAwan.setAttribute("color", new THREE.BufferAttribute(warA, 3));
-  gAwan.setIndex(new THREE.BufferAttribute(idxA, 1));
-  // bahan sendiri dengan sedikit cahaya diri: awan tetap putih saat senja menghangatkan kota
-  const bahanAwan = bahanToon.clone();
-  bahanAwan.emissive = new THREE.Color(0x4a4640);
-  // tanpa kabut: kabut kota bersenja membuat awan yang jauh ikut jingga
-  bahanAwan.fog = false;
-  const awan = new THREE.Mesh(gAwan, bahanAwan);
-  awan.name = "awan";
-
   // Pita jendela per dua lantai: biru pucat seperti kaca saat siang, kuning menyala saat senja.
   const pitaJendela = susunJendela(k.tata);
   const posJ = new Float32Array(pitaJendela.length * 12);
@@ -222,6 +186,12 @@ export function buatKota({ bahanToon, hp }) {
   const nBenang = nHelai + nMobil;
   const posB = new Float32Array(nBenang * S * 6);
   const uB = new Float32Array(nBenang * S * 2);
+  // fase dan laju kiriman per helai (dua nilai per titik, sama di sepanjang helai)
+  const fB = new Float32Array(nBenang * S * 4);
+  for (let h = 0; h < nBenang; h++) {
+    const [fase, laju] = [(h * 0.6180339) % 1, 0.25 + ((h * 0.3819661) % 1) * 0.5];
+    for (let j = 0; j < S * 2; j++) fB.set([fase, laju], (h * S * 2 + j) * 2);
+  }
   const tulis = (n, a, b, u0, u1, angkat) => {
     for (let s2 = 0; s2 < S; s2++) {
       const [p, q2] = [titikBenang(a, b, s2 / S, angkat), titikBenang(a, b, (s2 + 1) / S, angkat)];
@@ -235,10 +205,12 @@ export function buatKota({ bahanToon, hp }) {
   const gBenang = new THREE.BufferGeometry();
   gBenang.setAttribute("position", new THREE.BufferAttribute(posB, 3));
   gBenang.setAttribute("u", new THREE.BufferAttribute(uB, 1));
+  gBenang.setAttribute("kirim", new THREE.BufferAttribute(fB, 2));
   const bahanBenang = new THREE.ShaderMaterial({
     uniforms: { waktu: { value: 0 }, warna: { value: new THREE.Color(0x9fe0f5) }, kuat: { value: 1 } },
-    vertexShader: "attribute float u; varying float vu; void main() { vu = u; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: "uniform float waktu, kuat; uniform vec3 warna; varying float vu; void main() { float p = fract(vu * 6. - waktu * .5); float k = smoothstep(0., .05, p) * (1. - smoothstep(.05, .2, p)); gl_FragColor = vec4(mix(warna, vec3(1.), k), (.7 + .3 * k) * kuat); }",
+    vertexShader: "attribute float u; attribute vec2 kirim; varying float vu; varying vec2 vk; void main() { vu = u; vk = kirim; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    // satu paket per helai berjalan dari pemilik (u 0) ke ujung (u 1) lalu jeda; tiap helai punya fase dan lajunya sendiri
+    fragmentShader: "uniform float waktu, kuat; uniform vec3 warna; varying float vu; varying vec2 vk; void main() { float p = fract(waktu * vk.y * .35 + vk.x) * 1.8; float k = 1. - smoothstep(0., .06, abs(vu - p)); gl_FragColor = vec4(mix(warna, vec3(1.), k), (.62 + .38 * k) * kuat); }",
     transparent: true,
     depthWrite: false,
   });
@@ -298,5 +270,5 @@ export function buatKota({ bahanToon, hp }) {
     bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
   atur(0, 0.35);
-  return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan], diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan, tanpaTepi: [jendela, benang], atur, aturSenja };
+  return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang], diam, kulitAtas, mobil, bilah, drone, jendela, benang, tanpaTepi: [jendela, benang], atur, aturSenja };
 }

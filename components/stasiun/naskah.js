@@ -531,6 +531,9 @@ export function efekSerahPeta(V, S) {
   return {
     kabut: KABUT_SERAH * seg(x, ...TUTUP_SERAH) * (1 - seg(x, ...BUKA_SERAH)),
     kabutJari: (0.65 * SERAH_PETA.inti) / V,
+    // lapisan awan di pass akhir: jejak bingkai (km) dan tinggi bingkai per km jarak kamera
+    awanV: V,
+    awanK: S.kmJarak,
     // atap merah (41 m) lebih kecil dari penanda saat jejak bingkai di atas sekitar 4 km
     penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0] + 0.1, (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2 + 0.1)),
   };
@@ -595,7 +598,7 @@ export function poseJalur(i, a, b, e, bingkai) {
   if (q.silang) hasil.silang = q.silang;
   if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
   // kabut layar dan penanda merah serah terima kota ke peta (adegan.js menggambarnya di pass akhir)
-  if (q.kabut || q.penanda) Object.assign(hasil, { kabut: q.kabut, kabutJari: q.kabutJari, penanda: q.penanda, fokus: q.fokus });
+  if (q.kabut || q.penanda) Object.assign(hasil, { kabut: q.kabut, kabutJari: q.kabutJari, awanV: q.awanV, awanK: q.awanK, penanda: q.penanda, fokus: q.fokus });
   return hasil;
 }
 

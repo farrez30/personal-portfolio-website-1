@@ -38,3 +38,10 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   lalu diukur dengan `ukur-stasiun.mjs`.
 - **`ukur-stasiun.mjs` berhenti dengan ENOSPC saat disk D penuh** (sesi lain memakai ruang yang sama).
   Lain kali, cek `df -h /d` sebelum pengukuran penuh (sekitar 40 MB potret) dan hapus folder ukur lama.
+- **Lingkaran layar yang menutup dicampur gumpalan awan 3D terbaca aneh** (masukan Farrez 4 Des 2026), dan
+  gumpalan yang sedikit tidak memberi rasa menembus awan. Yang berhasil: lapis awan di pass akhir dengan pola
+  diikat ke dunia lewat jejak bingkai, jadi saat kamera naik menghadap ke bawah lapis yang dilewati tampak
+  raksasa lalu mengecil. Lain kali, efek transisi yang mewakili benda dunia dihitung di koordinat dunia,
+  bukan di koordinat layar.
+- **Kilau garis yang memakai satu jam untuk semua garis terbaca serentak dan buatan.** Lain kali, tiap garis
+  diberi fase dan laju sendiri (atribut per titik) dan jeda antarkiriman.

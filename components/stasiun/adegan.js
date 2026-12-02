@@ -23,7 +23,6 @@ import { rangkaStasiun } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
-import { WARNA_AWAN } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
@@ -436,12 +435,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         // dan penanda merah (x, y di uv, jari-jari piksel, kuat), keduanya berpusat di titik fokus
         kabut: { value: new THREE.Vector4(0, 0, 0, 0) },
         kabutJari: { value: 0 },
+        // lapisan awan: jejak bingkai di titik fokus (km) dan tinggi bingkai per km jarak
+        awan: { value: new THREE.Vector2(1, 1) },
         penanda: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
         merah: { value: new THREE.Color(MERAH_PETA) },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir, kabutJari; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 kabut, penanda; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir, kabutJari; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 kabut, penanda; uniform vec2 awan; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
         float awanAcak(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -461,14 +462,33 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
           if (kabut.w > 0.) {
-            // tirai awan toon (ADR 0042): batasnya bergerak dari luar layar ke lingkaran bening sekitar fokus,
-            // tepinya bergumpal (noise), isinya dua nada krem dan lilac, digaris tinta
+            // Tiga lapis awan di 1,9, 2,6, dan 3,4 km (ADR 0042, masukan Farrez 4 Des 2026): pola diikat ke
+            // dunia, jadi saat kamera naik menghadap ke bawah, lapis yang sedang dilewati tampak raksasa
+            // memenuhi layar, lalu mengecil di bawah kamera. Celah di atas fokus juga diikat ke dunia
+            // (jari-jari kabutJari kali jejak bingkai), jadi mengecil sendiri seperti lubang awan sungguhan.
             vec2 q = (vUv - penanda.xy) * vec2(res.x / res.y, 1.);
-            float r = length(q);
-            float batas = mix(1.3, kabutJari * 1.7, kabut.w) * (.8 + .4 * awanFbm(q * 3.1));
-            vec3 awan = mix(vec3(.78, .72, .89), kabut.rgb, step(.47, awanFbm(q * 3.1 + vec2(0., -.1))));
-            c = mix(c, awan, smoothstep(batas - .003, batas + .003, r));
-            c = mix(c, tinta, (1. - smoothstep(.002, .006, abs(r - batas))) * smoothstep(0., .05, kabut.w));
+            float amb = mix(.97, .43, min(1., kabut.w * 1.6));
+            // saat awan menipis (sisi peta) seluruh lapis memudar, bukan pecah jadi serpihan
+            float alfa = smoothstep(0., .45, kabut.w);
+            for (int i = 0; i < 3; i++) {
+              float fi = float(i);
+              float F = awan.x - (1.9 + .75 * fi) * awan.y;
+              if (F <= .01) continue;
+              // jauh di atas lapis, polanya berhenti mengecil: gumpalan tetap terbaca, tidak jadi bintik
+              vec2 w = q * min(F, 4. + 1.5 * fi);
+              float uk = .7 + .35 * fi;
+              vec2 o = vec2(fi * 17.3, -fi * 9.1);
+              float n = awanFbm(w / uk + o);
+              float d = length(q * F);
+              // tepi celah bergumpal di skala tanah (0,35 km), supaya tidak terbaca sebagai lingkaran
+              float lubang = kabutJari * awan.x * (.7 + .6 * awanFbm(q * F / .35 + o));
+              float s = min((n - amb) / max(fwidth(n), 1e-5), (d - lubang) / max(fwidth(d), 1e-5));
+              if (s <= 0.) continue;
+              // inti tebal krem, tepi lilac, garis tinta di batas
+              vec3 awanC = mix(vec3(.78, .72, .89), kabut.rgb, step(amb + .05, n));
+              if (s < 1.2) awanC = mix(awanC, tinta, .55);
+              c = mix(c, awanC, alfa);
+            }
           }
           if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
           if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
@@ -546,7 +566,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // pose utama yang diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di
   // kedua tahap.
   const fokusLayar = new THREE.Vector3();
-  const warnaKabut = new THREE.Color(WARNA_AWAN.puncak);
+  const warnaKabut = new THREE.Color(0xfffaf0);
   const efekSerah = (p, akhir) => {
     if (!p.kabut && !p.penanda) return akhir;
     const u = quad.material.uniforms;
@@ -554,6 +574,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     u.penanda.value.set((fokusLayar.x + 1) / 2, (fokusLayar.y + 1) / 2, PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height)), 0);
     u.kabut.value.set(warnaKabut.r, warnaKabut.g, warnaKabut.b, 0);
     u.kabutJari.value = p.kabutJari ?? 0;
+    u.awan.value.set(p.awanV ?? 1, p.awanK ?? 1);
     return { ...akhir, kabut: p.kabut ?? 0, penanda: p.penanda ?? 0 };
   };
   const gambar = (p) => {
@@ -871,9 +892,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const dariBawah = blend && blend.lalu > iRamai;
     terapkanSenja(!tampak ? 0 : kurangiGerak ? (relatif > 0 || dariBawah ? 1 : 0) : dariBawah ? 1 : nilaiSenja(relatif, blend ? 0 : geser));
     if (!tampak) return;
-    // awan hanya digambar saat kamera sudah di atas kota (serah terima ke peta): di babak lain ia di atas
-    // bingkai dan hanya menambah segitiga
-    kota.awan.visible = camera.position.y > 700;
     kota.atur(kurangiGerak ? 0 : jamGerak(t) / 1000, ramai && indeks === iRamai && !blend ? geser : 0, relatif > 0 ? 1 : ramai && indeks === iRamai && !blend ? geser : 0);
     // Bayangan kota hanya di desktop (lembar look-dev: dimatikan di HP), dan hanya setelah kamera
     // jauh di atas gedung: peta bayangan dipas ulang sekali ke kota, lalu sekali lagi ke lantai.
