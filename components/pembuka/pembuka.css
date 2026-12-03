@@ -36,8 +36,10 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   inset: 0;
   pointer-events: auto;
   background: rgb(14 13 12 / 0.38);
+  /* Hanya bentuk baku: dengan pasangan -webkit- di sebelahnya, minifier produksi membuang yang baku
+     dan menyisakan -webkit- saja, yang tidak dibaca Chrome (tirai tidak kabur di build Vercel,
+     3 Des 2026). Awalan yang perlu ditambahkan minifier sendiri. */
   backdrop-filter: blur(9px) saturate(0.85) brightness(0.62);
-  -webkit-backdrop-filter: blur(9px) saturate(0.85) brightness(0.62);
   animation: pembuka-pudar 600ms var(--pembuka-masuk) both;
 }
 
