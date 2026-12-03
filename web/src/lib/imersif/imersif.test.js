@@ -49,7 +49,7 @@ describe('modul bersama yang dipakai lewat path (ADR 0050)', () => {
 
 describe('komponen Svelte', () => {
 	test('setiap ikon yang diimpor dari #lib/ikon.js ada di sana', () => {
-		const rute = readFileSync(join(folder, '../../routes/imersif/+page.svelte'), 'utf8');
+		const rute = readFileSync(join(folder, '../../routes/+page.svelte'), 'utf8');
 		const dipakai = [...svelte.map(([, s]) => s), rute].flatMap((s) =>
 			[...s.matchAll(/import \{([^}]+)\} from '#lib\/ikon\.js'/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()))
 		);

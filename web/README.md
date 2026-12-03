@@ -39,14 +39,15 @@ npm run build    # see the Windows note below
 - **Shared 3D modules** in `../components/stasiun/` and the plain modules of `pembuka/` and `musik/` are
   imported by path; `tests/modul-bersama.test.mjs` at the repo root keeps them free of React and Next.
 
-- **Immersive (slice 4)** lives in `src/lib/imersif/` and, until the bar has a mode switch
-  exist, on its own route `/en/imersif`. Every shared module it uses goes through
-  `src/lib/imersif/bersama.js` (one place to change at cut-over); `adegan.js` and three.js load
-  with `import()` after the page renders. The Svelte files are ports of `DuniaV5`, `CeritaV5` +
-  `KartuBabak` + `ZoomGlobe`, `ModulLab`, `Gerbang` + `HeadlineGulir`, `PemutarMusik` and `Pembuka`;
-  a behaviour change in one goes into the other too. `three` is pinned to the old site's version and
-  deduped (`resolve.dedupe`) so the shared modules resolve it from `web/node_modules`, the only
-  folder the Vercel build installs. Static files come from `../public` (`files.assets`).
+- **Immersive (slice 4)** lives in `src/lib/imersif/`; the home renders both layouts and
+  `html[data-mode]` picks one (`src/lib/mode.svelte.js`, pre-paint script in the layout, same rules as
+  `components/mode/pilihMode.js`). Every shared module it uses goes through
+  `src/lib/imersif/bersama.js` (one place to change at cut-over); `adegan.js` and three.js load with
+  `import()` after the page renders. The Svelte files are ports of `DuniaV5`, `CeritaV5` + `KartuBabak` +
+  `ZoomGlobe`, `ModulLab`, `Gerbang` + `HeadlineGulir`, `Klien`, `PemutarMusik` and `Pembuka`, plus the
+  bar's `ModeSwitch`, `TombolJeda`, `TombolSuara` and `TombolBantuan`; a behaviour change in one goes into
+  the other too. `three` is pinned to the old site's version and deduped (`resolve.dedupe`) so the shared
+  modules resolve it from `web/node_modules`, the only folder the Vercel build installs.
 
 On Windows without Developer Mode, `npm run build` finishes the Vite build and then stops at the
 adapter with `EPERM ... symlink`: adapter-vercel links function folders. Use `npx vite preview` for a

@@ -51,7 +51,19 @@ const LAIN = [
 	'PiCoffeeBold',
 	'PiLightningBold',
 	'PiMoonStarsBold',
-	'PiShuffleBold'
+	'PiShuffleBold',
+	// Bilah versi Immersive: jeda gerak, suara, tombol bantuan.
+	'PiPauseBold',
+	'PiPlayBold',
+	'PiSpeakerHighBold',
+	'PiSpeakerSlashBold',
+	'PiQuestionBold',
+	'PiArrowUpBold',
+	'PiSquaresFourBold',
+	'PiChatCircleDotsBold',
+	'PiLightbulbBold',
+	// Seksi klien versi Immersive.
+	'PiHandSwipeLeftBold'
 ];
 
 /** @type {Record<string, {viewBox: string, jalur: string[]}>} */

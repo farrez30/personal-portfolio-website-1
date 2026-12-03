@@ -9,10 +9,20 @@
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import Lenis from 'lenis';
 	import { m } from '#lib/paraglide/messages.js';
+	import { page } from '$app/state';
+	import { deLocalizeHref, getLocale } from '#lib/paraglide/runtime.js';
 	import Bilah from '#lib/komponen/Bilah.svelte';
+	import PemutarMusik from '#lib/imersif/PemutarMusik.svelte';
+	import Pembuka from '#lib/imersif/Pembuka.svelte';
+	import { SKRIP_PRA_GAMBAR, modeKini, pasangMode, setMode } from '#lib/mode.svelte.js';
 
 	/** @type {{children: import('svelte').Snippet}} */
 	let { children } = $props();
+
+	const lokal = /** @type {'id' | 'en'} */ (getLocale());
+	// Mode dipilih sesudah terpasang (ModeProvider di situs lama); skrip pra-gambar di head sudah
+	// mengisi html[data-mode] dengan aturan yang sama.
+	$effect(pasangMode);
 
 	// Lenis dipasang sekali untuk seluruh situs dan berdetak di ticker GSAP, seperti GulirHalus
 	// di situs lama. Gerak dikurangi: gulir bawaan peramban.
@@ -34,11 +44,14 @@
 
 <svelte:head>
 	<link rel="icon" href="/icon.svg" />
+	{@html SKRIP_PRA_GAMBAR}
 </svelte:head>
 
 <a class="lewati" href="#isi">{m.umum_lewati()}</a>
 <Bilah />
 <main id="isi">{@render children()}</main>
+<PemutarMusik locale={lokal} mode={modeKini()} />
+<Pembuka locale={lokal} jalur={deLocalizeHref(page.url.pathname)} mode={modeKini()} keRingan={() => setMode('ringan')} />
 
 <style>
 	:global(:root) {

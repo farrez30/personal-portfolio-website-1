@@ -18,6 +18,8 @@ import * as pengecil from '../../../../components/musik/pengecil.js';
 import * as coretan from '../../../../components/pembuka/coretan.js';
 import * as tata from '../../../../components/pembuka/tata.js';
 import * as skenario from '../../../../components/pembuka/skenario.js';
+import * as klien from '../../../../content/klien.js';
+import * as cincin from '../../../../components/klien/cincin.js';
 
 /** @type {any} */ const N = naskahV5;
 /** @type {any} */ const NL = naskahLama;
@@ -64,7 +66,10 @@ export const { antrianSuasana, laguBerikutnya, formatDurasi, suasanaOtomatis } =
 export const buatPengecil = PK.buatPengecil;
 export const VARIAN = /** @type {any} */ (coretan).VARIAN;
 export const tataCatatan = /** @type {any} */ (tata).tataCatatan;
-export const { skenarioHalaman, seksiAktif, kunciLihat } = SK;
+export const { skenarioHalaman, seksiAktif, kunciLihat, skenarioAktif, tujuanHalaman } = SK;
+
+export const { KELOMPOK, KLIEN, klienKelompok, cakramDepan } = /** @type {any} */ (klien);
+export const { kemajuanSeksi, bentukCincin } = /** @type {any} */ (cincin);
 
 // Adegan three.js dimuat terpisah, sesudah halaman tampil (sama dengan import() di DuniaV5.jsx).
 /** @returns {Promise<any>} */
