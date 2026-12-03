@@ -112,6 +112,82 @@ export function susunKabut() {
   return kabut;
 }
 
+// Penutup celah (masukan Farrez 4 Des 2026: celah tengah harus perlahan tertutup). Gumpal di dalam celah
+// dek 2,8 dan 5 km yang mulai di tepi celah dan hanyut ke tengah saat kamera naik: dek 2,8 km menutup
+// sebagian, dek 5 km menutup penuh sebelum kota ditukar ke peta. Penanda merah tetap tampak di atasnya.
+// tutupDi: tinggi kamera (km di atas atap) saat hanyut mulai; selesai PENUTUP.panjang km sesudahnya.
+export const PENUTUP = { panjang: 2.3, hanyut: 1.0, lapis: [{ tinggi: 2.8, tutupDi: 3.1, isi: 0.55 }, { tinggi: 5.0, tutupDi: 5.3, isi: 1 }] };
+const celahLebar = 0.62 * 1.35 + 0.15;
+let cachePenutup = null;
+/** Penutup: [x, y, z, r, pipih, urut, tutupDi, dx, dz] dalam km; (dx, dz) posisi awal relatif ke akhir. */
+export function susunPenutup() {
+  if (cachePenutup) return cachePenutup;
+  const hasil = [];
+  PENUTUP.lapis.forEach((P, l) => {
+    const L = LAPIS_AWAN.find((x) => x.tinggi === P.tinggi);
+    for (let d = 0, c = 0; d < celahLebar + CELAH.lorong; d += 0.26, c++) {
+      const n = Math.max(1, Math.floor((2 * Math.PI * d) / 0.3));
+      for (let k = 0; k < n; k++) {
+        const id = 90000 + l * 5000 + c * 100 + k;
+        const a = ((k + hash(id, 1) * 0.6) / n) * 2 * Math.PI + c;
+        const [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+        if (jarakLorong(x, z) > celahDi(Math.atan2(z, x), l + 1) + 0.12 || hash(id, 2) > P.isi) continue;
+        const r = 0.2 + 0.09 * hash(id, 3);
+        // hanyut dari luar celah ke arah titik terdekat di lorong
+        const u = Math.min(CELAH.lorong, Math.max(0, x * ARAH[0] + z * ARAH[1]));
+        const [ox, oz] = [x - ARAH[0] * u, z - ARAH[1] * u];
+        const j = Math.hypot(ox, oz);
+        const arah = j > 0.05 ? [ox / j, oz / j] : [Math.cos(a), Math.sin(a)];
+        hasil.push([x, P.tinggi + (hash(id, 4) - 0.5) * 0.1, z, r, L.pipih, 0.1 * hash(id, 5), P.tutupDi + 0.5 * hash(id, 6), arah[0] * PENUTUP.hanyut, arah[1] * PENUTUP.hanyut]);
+      }
+    }
+  });
+  cachePenutup = hasil;
+  return hasil;
+}
+const halus = (u) => {
+  const v = Math.min(1, Math.max(0, u));
+  return v * v * (3 - 2 * v);
+};
+/** Seberapa jauh penutup sudah hanyut (0 di tepi, 1 di tempatnya) pada tinggi kamera `tinggi` km. Sama dengan shader. */
+export const tutupPada = (tinggi, tutupDi) => halus((tinggi - tutupDi) / PENUTUP.panjang);
+/** Posisi penutup pada tinggi kamera itu. */
+export const posisiPenutup = (g, tinggi) => {
+  const w = 1 - tutupPada(tinggi, g[6]);
+  return [g[0] + g[7] * w, g[1], g[2] + g[8] * w, g[3], g[4]];
+};
+
+// Cincin lensa: gumpal yang mengelilingi jalur kamera, jadi saat kamera naik melewati lubangnya gumpal
+// lewat tepat di depan lensa dan memenuhi tepi layar. Sesudah kamera 0,9 sampai 2 km di atasnya gumpal
+// kempis, supaya tidak menutup kota. pusat: titik jalur kamera (km) di ketinggian cincin, rata-rata layar
+// lebar dan tegak (tests/stasiun-awan.test.mjs memeriksa kamera tidak menyentuhnya di kedua layar).
+// lubang: jari-jari lubang cincin; layar lebar dan tegak lewat sampai 0,14 km terpisah di cincin teratas.
+export const LENSA = { runtuh: [0.9, 2.0], cincin: [
+  { tinggi: 1.25, pusat: [0.384, 0.851], lubang: 0.17 },
+  { tinggi: 2.3, pusat: [0.19, 0.808], lubang: 0.2 },
+  { tinggi: 3.9, pusat: [0.025, 0.376], lubang: 0.27 },
+] };
+let cacheLensa = null;
+/** Lensa: [x, y, z, r, pipih] dalam km. */
+export function susunLensa() {
+  if (cacheLensa) return cacheLensa;
+  const hasil = [];
+  LENSA.cincin.forEach((C, l) => {
+    const n = 8;
+    for (let k = 0; k < n; k++) {
+      const id = 80000 + l * 100 + k;
+      const r = 0.18 + 0.1 * hash(id, 1);
+      const a = ((k + 0.4 * hash(id, 2)) / n) * 2 * Math.PI;
+      const d = C.lubang + r * (1.05 + 0.3 * hash(id, 3));
+      hasil.push([C.pusat[0] + Math.cos(a) * d, C.tinggi + (hash(id, 4) - 0.5) * 0.12, C.pusat[1] + Math.sin(a) * d, r, 0.6]);
+    }
+  });
+  cacheLensa = hasil;
+  return hasil;
+}
+/** Besar gumpal lensa (0..1) menurut tinggi kamera di atasnya (km). Sama dengan shader. */
+export const besarLensa = (diAtas) => 1 - halus((diAtas - LENSA.runtuh[0]) / (LENSA.runtuh[1] - LENSA.runtuh[0]));
+
 /** Jarak terdekat titik p (km) ke permukaan gumpal (negatif: di dalam). */
 export function jarakAwan(p, gumpal = susunAwan()) {
   let min = Infinity;
@@ -119,11 +195,9 @@ export function jarakAwan(p, gumpal = susunAwan()) {
   return min;
 }
 
-/** Besar gumpal saat awan di peta melebur (lebur 0 utuh, 1 habis): menurut urutnya, tepi lapis dulu. */
-export const besarLebur = (lebur, acak) => {
-  const u = Math.min(1, Math.max(0, (lebur - acak * 0.6) / 0.4));
-  return 1 - u * u * (3 - 2 * u);
-};
+/** Tahap kikisan gumpal saat awan di peta melebur (lebur 0 utuh, 1 habis; 0 utuh, 1 hilang), menurut
+ * urutnya: penutup celah dulu, lalu tepi lapis, lalu ke dalam. Sama dengan shader awan3d.js. */
+export const tahapLebur = (lebur, urut) => Math.min(1, Math.max(0, (lebur - urut * 0.6) / 0.4));
 
 /** Kuat kabut tipis (0..1) menurut tinggi kamera di atasnya (km). */
 export function kuatKabut(diAtas) {

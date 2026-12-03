@@ -486,6 +486,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       const selisih = (hex) => new THREE.Vector3(...(cfg && dasar?.isColor ? selisihLangit(hex, dasar) : [0, 0, 0]));
       return cfg ? { atas: selisih(cfg.atas), bawah: selisih(cfg.bawah) } : { atas: new THREE.Vector3(), bawah: new THREE.Vector3() };
     })());
+  // Awan membawa bahan pass normalnya sendiri (awan3d.js): ditukar dengan bahan warnanya, lalu dikembalikan.
+  const tukarNormal = (awan) => {
+    for (const o of awan.children) [o.material, o.userData.normal] = [o.userData.normal, o.material];
+  };
   // `akhir` = { vignette, butir } hanya untuk pass yang tampil di layar; pass lapisan silang tanpa itu.
   const gambarTahap = (nama, keluar, lapis, akhir = null) => {
     const sc = tahap[nama].scene;
@@ -518,11 +522,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const awan = sc.userData.awan?.visible ? sc.userData.awan : null;
     if (awan) {
       renderer.autoClear = false;
-      awan.overrideMaterial = awan.userData.normal;
-      awan.userData.tanpaTepi.forEach((o) => (o.visible = false));
+      tukarNormal(awan);
       renderer.render(awan, camera);
-      awan.overrideMaterial = null;
-      awan.userData.tanpaTepi.forEach((o) => (o.visible = true));
+      tukarNormal(awan);
       renderer.autoClear = true;
     }
     renderer.setRenderTarget(rtWarna);
@@ -911,10 +913,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!awan) return;
     const tampak = awan.visible;
     awan.visible = true;
-    awan.overrideMaterial = awan.userData.normal;
+    tukarNormal(awan);
     renderer.setRenderTarget(rtNormal);
     await renderer.compileAsync(awan, camera);
-    awan.overrideMaterial = null;
+    tukarNormal(awan);
     renderer.setRenderTarget(rtWarna);
     await renderer.compileAsync(awan, camera);
     renderer.setRenderTarget(null);
