@@ -75,10 +75,10 @@ test("pemutar memuat berkas hanya setelah ditekan, lalu lanjut ke lagu berikutny
   assert.match(src, /const putar = useCallback\(\(\) => \{\s*mauPutar\.current = true;\s*const a = elemen\(\);/);
   // Ganti lagu hanya memutar bila pengunjung memang sedang memutar.
   assert.match(src, /if \(mauPutar\.current\) a\.play\(\)/);
-  assert.match(src, /a\.addEventListener\("ended", berikutnya\);/);
-  assert.match(src, /\(i \+ 1\) % LAGU\.length/);
+  assert.match(src, /a\.addEventListener\("ended", \(\) => berikutnyaRef\.current\(\)\);/);
+  assert.match(src, /setIndeks\(\(i\) => laguBerikutnya\(i, antrian\)\)/);
   // Berkas rusak dilewati, tapi tidak berputar tanpa akhir saat semuanya gagal.
-  assert.match(src, /if \(mauPutar\.current && gagalBeruntun\.current < LAGU\.length\) berikutnya\(\);/);
+  assert.match(src, /if \(mauPutar\.current && gagalBeruntun\.current < LAGU\.length\) berikutnyaRef\.current\(\);/);
   // Atribusi terlihat selama lagu diputar.
   assert.match(src, /<span className="vinyl-meta__artist" title=\{lagu\.artis\}>\{lagu\.artis\}<\/span>/);
   assert.match(src, /<a className="vinyl-meta__lisensi" href=\{lagu\.urlLisensi\}[^>]*>\s*\{lagu\.lisensi === "Public domain" \? t\("domainPublik"\) : lagu\.lisensi\}\s*<\/a>/);
@@ -102,4 +102,38 @@ test("tidak ada lagi kode atau kunci Spotify", () => {
     assert.ok(m.domainPublik?.trim(), `${lang}: label domain publik`);
     assert.doesNotMatch(JSON.stringify(m), /spotify/i, lang);
   }
+});
+
+test("daftar lagu: tiap lagu punya suasana yang dikenal, tiap suasana punya lagu dan teks dua bahasa", async () => {
+  const { SUASANA, SUASANA_LAGU, SEMUA_SUASANA } = await import("../content/musik.js");
+  const ids = new Set(SUASANA.map((s) => s.id));
+  for (const l of LAGU) assert.ok(ids.has(SUASANA_LAGU[l.berkas]), `${l.judul} tanpa suasana`);
+  assert.equal(Object.keys(SUASANA_LAGU).length, LAGU.length, "suasana untuk berkas yang tidak ada");
+  for (const s of [...SUASANA, SEMUA_SUASANA]) {
+    assert.ok(s.label.id && s.label.en && s.vibe.id && s.vibe.en);
+  }
+  for (const s of SUASANA) assert.ok(LAGU.filter((l) => SUASANA_LAGU[l.berkas] === s.id).length >= 3, `${s.id} kurang dari 3 lagu`);
+});
+
+test("antrean suasana: berikutnya tetap di suasana itu, berputar, dan lagu di luar suasana pindah ke awalnya", async () => {
+  const { antrianSuasana, laguBerikutnya } = await import("../components/musik/daftarLagu.js");
+  const { SUASANA_LAGU } = await import("../content/musik.js");
+  const semua = antrianSuasana(LAGU, SUASANA_LAGU, null);
+  assert.equal(semua.length, LAGU.length);
+  assert.equal(laguBerikutnya(LAGU.length - 1, semua), 0);
+  assert.equal(laguBerikutnya(0, semua, -1), LAGU.length - 1);
+  const fokus = antrianSuasana(LAGU, SUASANA_LAGU, "fokus");
+  for (const i of fokus) assert.equal(SUASANA_LAGU[LAGU[i].berkas], "fokus");
+  assert.equal(laguBerikutnya(fokus.at(-1), fokus), fokus[0]);
+  const luar = semua.find((i) => !fokus.includes(i));
+  assert.equal(laguBerikutnya(luar, fokus), fokus[0]);
+  assert.deepEqual(antrianSuasana(LAGU, SUASANA_LAGU, "tidak-ada"), semua);
+});
+
+test("pemutar mengecil ke cakram dengan alur ease-in-out dan membesar dengan pegas", () => {
+  const css = readFileSync(new URL("../components/musik/pemutar.css", import.meta.url), "utf8");
+  assert.match(css, /--pegas: linear\(0,/);
+  assert.match(css, /\.vinyl-player\.is-hidden \{[^}]*transform: scale\(0\.14\);[^}]*border-radius: 50%;/s);
+  assert.match(css, /\.vinyl-reopen\.is-shown \{[^}]*transition: transform var\(--pegas-durasi\) var\(--pegas\) 300ms/s);
+  assert.match(css, /\.vinyl-daftar\[data-buka\] \{\s*grid-template-rows: 1fr;/);
 });
