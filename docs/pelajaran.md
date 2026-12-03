@@ -3,6 +3,18 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 4 Des 2026, bilah atas melar di HP (Imersif)
+
+- **Bilah atas di mode Imersif lebih lebar dari layar 375 px, sehingga viewport layout melar ke 413 px.**
+  Tombol jeda gerak menambah kendali (enam kendali, 351 px alamiah) dan aturan HP lama hanya
+  menghitung lima. Akibatnya semua elemen `fixed` di kanan (peluncur Coret) separuh keluar layar.
+  Gejalanya hanya terlihat di mode Imersif dan hanya sesudah dunia terpasang (tombol jeda baru muncul
+  saat itu), jadi ukur bilah di mode ringan atau sebelum hidrasi tampak bersih. Perbaikan: di `<= 480px`
+  `.bilah__isi:has([data-jeda])` membungkus dan alat turun ke baris kedua, tanpa menyembunyikan tombol.
+  Lain kali, `node scripts/ukur-bilah.mjs http://localhost:<port>/en` (320, 375, 390, kedua mode); skrip
+  itu membandingkan `scrollWidth` dengan lebar yang diminta, bukan dengan `innerWidth`, karena
+  `innerWidth` ikut melar. Setiap kendali baru di bilah wajib lolos skrip itu.
+
 ## 2 Des 2026, gulir cepat (ADR 0058)
 
 - **Potongan kamera datang dari gulir yang menyela perpindahan, bukan hanya dari hentakan cepat.**

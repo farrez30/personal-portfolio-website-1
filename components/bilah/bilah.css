@@ -131,14 +131,17 @@
 }
 
 /* Halaman arsip di HP: "Versi terbaru" tidak muat satu baris bersama kendali, jadi nama dan tautan
-   di baris atas, kendali di baris bawah (terukur 418 px di layar 360 sebelum diperbaiki). */
+   di baris atas, kendali di baris bawah (terukur 418 px di layar 360 sebelum diperbaiki).
+   Mode Imersif punya enam kendali (tombol jeda gerak hanya ada di sana): lebar alamiahnya 351 px,
+   lebih lebar dari bilah di 375 px, jadi viewport layout melar ke 413 px dan semua elemen fixed di
+   kanan separuh keluar layar. Tanpa menyembunyikan tombol, alat turun ke baris kedua (4 Des 2026). */
 @media (max-width: 480px) {
-  .bilah__isi:has(.bilah__terbaru) {
+  .bilah__isi:is(:has(.bilah__terbaru), :has([data-jeda])) {
     flex-wrap: wrap;
     row-gap: 0;
   }
 
-  .bilah__isi:has(.bilah__terbaru) .bilah__alat {
+  .bilah__isi:is(:has(.bilah__terbaru), :has([data-jeda])) .bilah__alat {
     width: 100%;
     justify-content: space-between;
   }
