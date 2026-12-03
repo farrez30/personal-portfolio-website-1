@@ -193,3 +193,26 @@ test("langit: pusat Bima Sakti di bidang galaksi dan di belakang bumi dari kamer
   const keBumi = P.posisi.map((v) => -v / Math.hypot(...P.posisi));
   assert.ok(titik(LANGIT.pusatGalaksi, keBumi) > 0.999);
 });
+
+// Masukan Farrez 4 Des 2026: belahan bumi yang kena matahari harus siang, bukan malam.
+// Matahari di pose penutup sedikit di belakang tepi bumi, jadi kamera ada di bayangan bumi: tepi yang tampak ke arah
+// matahari tepat di garis fajar (siangnya belum tampak, fajar atmosfernya yang menyala), seperti matahari terbit
+// dari orbit. Begitu matahari keluar dari balik bumi (selama mundur atau saat ditarik), sabit siang tampak.
+test("bumi: siang di belahan yang menghadap matahari, pose penutup tepat di garis fajar", async () => {
+  const { LANGIT, POSE_GLOBE: P, R_BUMI: R } = await import("../components/stasiun/peta.js");
+  const titik = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const kamera = P.posisi.map((v) => v / Math.hypot(...P.posisi));
+  assert.ok(titik(kamera, LANGIT.matahari) < -0.95, "titik bumi terdekat ke kamera adalah malam");
+  // di tepi bumi yang tampak (garis singgung dari kamera), ke arah matahari, ada titik siang
+  const d = Math.hypot(...P.posisi);
+  const sinTepi = R / d;
+  const samping = LANGIT.matahari.map((v, i) => v - titik(LANGIT.matahari, kamera) * kamera[i]);
+  const s = samping.map((v) => v / Math.hypot(...samping));
+  const tepi = kamera.map((v, i) => v * sinTepi + s[i] * Math.sqrt(1 - sinTepi * sinTepi));
+  const f = titik(tepi, LANGIT.matahari);
+  assert.ok(f < 0 && f > -0.02, `tepi bumi ke arah matahari di garis fajar: ${f}`);
+  const kode = readFileSync(new URL("../components/stasiun/peta3d.js", import.meta.url), "utf8");
+  assert.match(kode, /bumi-siang-\$\{hp \? 2048 : 4096\}\.webp/);
+  assert.match(kode, /float s = dot\(normalize\(vArahDunia\), matahari\);/);
+  for (const n of [2048, 4096]) assert.ok(readFileSync(new URL(`../public/assets/stasiun/bumi-siang-${n}.webp`, import.meta.url)).length > 50000);
+});

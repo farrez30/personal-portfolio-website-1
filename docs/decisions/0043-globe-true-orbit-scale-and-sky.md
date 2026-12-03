@@ -38,3 +38,8 @@ exaggerated.
 ## Consequences
 - Earth and the city network read smaller in the closing frame; that is the cost of true heights.
 - Revisit if the network is no longer legible on phones, or if the station zoom ever needs a larger model.
+- Update 2026-12-04: Farrez pointed out that the sunlit side should not be night. Earth now mixes a day texture
+  (`bumi-siang-*.webp`, the same palette as the Nusantara map) and the night texture by the sun direction, with a
+  hard toon terminator and a thin orange dusk band. From the closing pose the camera sits in Earth's shadow (the
+  Sun is just behind the limb), so the visible limb is exactly at dawn; the day side shows once the Sun leaves the
+  disc during the pull-back or when the globe is dragged (`ukur-stasiun.mjs --seret`).
