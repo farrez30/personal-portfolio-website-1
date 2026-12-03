@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { ANCHOR_V5, SERAH_PETA, skemaSerahPeta, poseAnchor } from "../components/stasiun/naskah.js";
 import { ATAP_KLIEN } from "../components/stasiun/kota.js";
 import { JAKARTA_PETA, KM_PETA } from "../components/stasiun/peta.js";
-import { susunAwan, susunKabut, jarakAwan, besarLebur, kuatKabut, LAPIS_AWAN, AWAN_TAMPAK, KABUT_AWAN } from "../components/stasiun/awan.js";
+import { susunAwan, susunKabut, susunPenutup, susunLensa, posisiPenutup, tutupPada, besarLensa, jarakAwan, tahapLebur, kuatKabut, LAPIS_AWAN, AWAN_TAMPAK, KABUT_AWAN, PENUTUP } from "../components/stasiun/awan.js";
 import { ukurSerah, BINGKAI_UKUR, kamera } from "./ukur-skala-alat.mjs";
 
 const iKota = ANCHOR_V5.findIndex((a) => a.id === "ramai");
@@ -96,10 +96,12 @@ test("awan: awan peta berimpit di layar dengan awan kota selama silang", () => {
 });
 
 test("awan: lebur di peta tidak serentak, kabut tipis hanya tampak dekat di atasnya", () => {
-  assert.equal(besarLebur(0, 0.9), 1);
-  assert.equal(besarLebur(1, 0), 0);
-  const tengah = gumpal.map((g) => besarLebur(0.5, g[5]));
-  assert.ok(tengah.some((v) => v === 1) && tengah.some((v) => v === 0), "setengah lebur: sebagian utuh, sebagian habis");
+  assert.equal(tahapLebur(0, 0.9), 0);
+  assert.equal(tahapLebur(1, 1), 1);
+  const tengah = gumpal.map((g) => tahapLebur(0.5, g[5]));
+  assert.ok(tengah.some((v) => v === 0) && tengah.some((v) => v === 1), "setengah lebur: sebagian utuh, sebagian habis");
+  // penutup celah melebur paling awal, jadi titik Jakarta terbuka lebih dulu
+  assert.ok(susunPenutup().every((g) => g[5] <= 0.1));
   assert.equal(kuatKabut(0), 0);
   assert.equal(kuatKabut(KABUT_AWAN.hilang[1] + 0.1), 0);
   assert.ok(kuatKabut(0.6) > 0.9, `kabut ${kuatKabut(0.6)} di 0,6 km`);
@@ -118,11 +120,51 @@ test("awan: dipasang di kota dan peta, kabut tipis di luar pass normal, awan lay
   assert.match(adegan, /scene\.userData\.awan = kota\.awan\.adegan/);
   assert.match(peta3d, /scene\.userData\.awan = awan\.adegan/);
   // pass normal: awan menulis depth dengan normal nol, pass akhir tidak menggaris antardua piksel awan
-  assert.match(adegan, /awan\.overrideMaterial = awan\.userData\.normal/);
+  assert.match(adegan, /\[o\.material, o\.userData\.normal\] = \[o\.userData\.normal, o\.material\]/);
   assert.match(adegan, /if \(awan0 && texture2D\(tNormal, vUv \+ arah\[i\]\)\.b < \.1\) continue;/);
   assert.match(peta3d, /buatAwan\(\{ satuan: SERAH_PETA\.kelipatan \/ KM_PETA, pusat: JAKARTA_PETA \}\)/);
-  assert.match(awan3d, /adegan\.userData\.tanpaTepi\.push\(k\)/);
+  // kabut tipis pekat dan ikut pass normal, jadi garis benda di bawahnya tidak tembus
+  assert.match(awan3d, /k\.userData\.normal = new THREE\.ShaderMaterial/);
+  assert.doesNotMatch(awan3d, /transparent: true/);
   assert.match(adegan, /tahap\.peta\?\.awan\(\{ tampak: true, lebur: pose\.awanLebur \?\? 1 \}\)/);
   assert.match(adegan, /kota\.awan\.atur\(\{ tampak: tampak && camera\.position\.y - ATAP_KLIEN\.pusat\[1\] > AWAN_TAMPAK \* 1000 \}\)/);
   assert.doesNotMatch(adegan, /awanFbm|kabutJari/);
+});
+
+test("awan: kamera tidak menyentuh cincin lensa dan penutup yang bergerak, dan cincin lensa lewat dekat lensa", () => {
+  const lensa = susunLensa();
+  for (const [b, u] of UKUR) {
+    let terdekat = Infinity;
+    for (const { p } of u.sampel) {
+      const q = kotaDari(p);
+      if (!q) continue;
+      const c = km(q);
+      const hidup = lensa.filter((g) => besarLensa(c[1] - g[1]) > 0).map((g) => {
+        const s = besarLensa(c[1] - g[1]);
+        return [g[0], g[1], g[2], g[3] * s, g[4]];
+      });
+      const tutup = susunPenutup().map((g) => posisiPenutup(g, c[1]));
+      terdekat = Math.min(terdekat, jarakAwan(c, hidup));
+      assert.ok(jarakAwan(c, tutup) > 0.03, `${b[0]}: kamera ${c.map((v) => v.toFixed(2))} masuk penutup`);
+    }
+    // cukup dekat untuk memenuhi tepi layar, tidak sampai masuk
+    assert.ok(terdekat > 0.02 && terdekat < 0.25, `${b[0]}: jarak terdekat ke cincin lensa ${terdekat} km`);
+  }
+});
+
+test("awan: celah tengah tertutup perlahan dan penuh sebelum kota ditukar, cincin lensa sudah kempis", () => {
+  const atas = PENUTUP.lapis.at(-1);
+  for (const [b, u] of UKUR) {
+    const S = skemaSerahPeta(poseAnchor(iKota, b[1].tegak), poseAnchor(iKota + 1, b[1].tegak));
+    const di = u.sampel.reduce((x, s) => (Math.abs(s.e - S.e0) < Math.abs(x.e - S.e0) ? s : x));
+    const c = km(kotaDari(di.p));
+    assert.ok(tutupPada(c[1], atas.tutupDi + 0.5) > 0.999, `${b[0]}: penutup belum di tempat saat tukar (kamera ${c[1].toFixed(2)} km)`);
+    const tutup = susunPenutup().map((g) => posisiPenutup(g, c[1]));
+    assert.ok(tutup.some((g) => memotong(c, [0, 0, 0], g)), `${b[0]}: pusat kota masih terbuka saat tukar`);
+    for (const g of susunLensa()) assert.equal(besarLensa(c[1] - g[1]), 0, `${b[0]}: cincin lensa ${g[1]} km belum kempis saat tukar`);
+    // perlahan: dari mulai hanyut sampai penuh paling sedikit 0,3 detik gulir
+    const mulai = u.sampel.find((s) => kotaDari(s.p) && km(kotaDari(s.p))[1] > PENUTUP.lapis[0].tutupDi);
+    const penuh = u.sampel.find((s) => kotaDari(s.p) && tutupPada(km(kotaDari(s.p))[1], atas.tutupDi + 0.5) > 0.999);
+    assert.ok((penuh.e - mulai.e) * 3.4 > 0.3, `${b[0]}: celah menutup dalam ${((penuh.e - mulai.e) * 3.4).toFixed(2)} s`);
+  }
 });

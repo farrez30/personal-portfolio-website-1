@@ -56,3 +56,8 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Benda yang tampil di dua adegan saat silang harus berimpit di layar,** dan itu perlu skala kamera yang
   persis. Kamera kota diukur ke titik lihat lama, bukan ke atap, jadi selisih 2,4% dengan kamera peta. Lain
   kali, uji berimpitnya dengan memproyeksikan titik yang sama di kedua kamera, bukan hanya inti kota.
+- **Benda tembus pandang di luar pass normal membuat garis benda di bawahnya tembus** (kabut tipis
+  4 Des 2026: titik pohon tampak di atas kabut). Lain kali, lapisan yang menutupi dunia dibuat pekat dengan
+  tepi tajam dan ikut pass normal dengan bahan normalnya sendiri, bukan disembunyikan dari pass itu.
+- **Celah yang terbuka terus di tengah awan tidak terbaca naik menembus** (masukan Farrez 4 Des 2026: celah
+  tengah harus perlahan tertutup). Pegangan mata saat tertutup cukup penanda kecil di atas awan.
