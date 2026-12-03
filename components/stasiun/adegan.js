@@ -450,8 +450,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           arah[4] = px * .7; arah[5] = -px * .7; arah[6] = vec2(px.x, -px.y) * .7; arah[7] = vec2(-px.x, px.y) * .7;
           // awan menulis normal nol (awan3d.js): antara dua piksel awan tidak ada garis tinta
           bool awan0 = texture2D(tNormal, vUv).b < .1;
+          // kulit peta yang memudar menulis alfa 0,5 (peta3d.js): tidak ada garis tinta di tepi yang sudah pudar
+          bool pudar0 = abs(texture2D(tNormal, vUv).a - .5) < .2;
           for (int i = 0; i < 8; i++) { float d = jarak(vUv + arah[i]); vec3 n = nor(vUv + arah[i]); dm = min(dm, d);
             if (awan0 && texture2D(tNormal, vUv + arah[i]).b < .1) continue;
+            if (pudar0 || abs(texture2D(tNormal, vUv + arah[i]).a - .5) < .2) continue;
             tepi = max(tepi, smoothstep(0.006, 0.02, abs(d - d0) / min(d, d0)));
             tepi = max(tepi, smoothstep(0.25, 0.45, 1. - dot(n, n0))); }
           vec4 w = texture2D(tWarna, vUv);
