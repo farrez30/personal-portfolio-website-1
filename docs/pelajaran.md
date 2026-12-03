@@ -135,3 +135,35 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   diberi `max-width: none`.
 - **Wadah bergulir di dalam halaman yang memakai Lenis butuh `data-lenis-prevent`.** `overscroll-behavior`
   saja tidak cukup: Lenis menangkap roda untuk seluruh halaman (daftar lagu, PR #187).
+
+## 4 Des 2026, slice 0 tulis ulang (`web/`)
+
+- **`npm run build` di `web/` berhenti di adapter-vercel dengan `EPERM ... symlink`** di Windows tanpa
+  Developer Mode: adapter menautkan folder fungsi. Build Vite-nya sendiri sudah selesai. Lain kali, cek
+  lokal dengan `npx vite preview` di `web/`, dan build penuh dibuktikan oleh deployment Vercel (Linux).
+- **Paraglide 3.2.2 mengalihkan `/` ke `/en/` walau `trailingSlash: "never"`.** Jalur cepat pola URL-nya
+  (`localizeUrlFastPath`) melewati normalisasi, jadi SvelteKit mengalihkan sekali lagi ke `/en`. Pola
+  `/en{/:path(.*)}?` bukan jalan keluar: `fillPattern` melempar "Missing value for path" untuk `/en`.
+  Yang jalan: opsi `onRedirect` middleware merapikan header `Location` (`web/src/hooks.server.js`).
+  Lain kali, setelah memperbarui Paraglide, cek apakah tes "akar tanpa bahasa dialihkan ke /en" masih
+  butuh penambal itu.
+- **`sequence()` dari `@sveltejs/kit/hooks` tidak bisa dipanggil di Vitest** ("Could not get the request
+  store"). Lain kali, ekspor daftar handle-nya dan rangkai sendiri di tes; urutan di server sungguhan
+  dibuktikan dengan curl ke preview.
+- **Project Vercel yang dibuat lewat API memakai bawaan yang berbeda dari project lama:** Vercel
+  Authentication untuk semua domain kecuali domain kustom (jadi `*.vercel.app` menjawab 401) dan
+  `gitProviderOptions.createDeployments: "disabled"` (push tidak men-deploy). `nodeVersion` juga ditolak
+  saat POST dan harus dipasang lewat PATCH. Lain kali, baca balik setelan project baru dan bandingkan
+  dengan `GET /v9/projects/farrez-cstz` sebelum menunggu deployment.
+- **Project Vercel kedua di repo yang sama ikut membangun setiap branch, termasuk branch sesi lain.**
+  Dengan Root Directory `web`, semua branch yang belum punya `web/` gagal ("The specified Root Directory
+  does not exist") dan memasang cek merah "Vercel – farrez-web" di PR mereka. Ignored Build Step tidak
+  menolong, karena Vercel memeriksa Root Directory lebih dulu. Yang jalan: build dari akar repo dengan
+  Ignored Build Step `[ -d web ]` dan `--prefix web` (rinciannya di `docs/tulis-ulang.md`), lalu redeploy
+  deployment yang terlanjur gagal supaya status GitHub-nya berganti hijau. Lain kali, sebelum
+  menyambungkan project baru ke repo yang dipakai banyak sesi, pastikan branch tanpa foldernya dilewati.
+- **Heredoc di alat Bash memadatkan `\\` jadi `\`** (sudah tercatat di aturan global) dan merusak regex
+  `/[/\\]/` di `vite.config.js`. Lain kali, berkas yang memuat garis miring terbalik ditulis dengan Write
+  atau Edit.
+- **`Set-Content` PowerShell 5.1 menambah BOM dan CRLF.** Satu berkas tes sempat begitu; dibersihkan dengan
+  `sed`. Lain kali, sunting berkas kode dengan Edit, bukan `Set-Content`.
