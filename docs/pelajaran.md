@@ -182,3 +182,20 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   atau Edit.
 - **`Set-Content` PowerShell 5.1 menambah BOM dan CRLF.** Satu berkas tes sempat begitu; dibersihkan dengan
   `sed`. Lain kali, sunting berkas kode dengan Edit, bukan `Set-Content`.
+- **Awan 3D serah terima kota yang diskalakan ke peta jadi gugus lokal.** Dek awan berjari-jari 11 km dikali
+  kelipatan 135 menjadi gugus sekitar 13 derajat di sekeliling Jakarta, dan di luar itu peta tanpa awan, jadi
+  terbaca "awan hanya di Indonesia". Lain kali, benda yang ikut diskalakan antartahap dicek ukurannya di tahap
+  tujuan (berapa derajat di peta), bukan hanya di tahap asal.
+- **Campuran posisi datar ke bola yang seragam membuat bagian terjauh paling akhir sampai.** Kutub dan sisi
+  belakang kulit peta mencuat di atas bola sebagai lipatan kertas bertepi tinta. Bagian di luar 29 derajat dari
+  titik lihat sekarang melengkung lebih cepat sebanding jaraknya. Lain kali, morf datar ke bola yang memakai
+  lembar lebih lebar dari bingkai dicek per bingkai di tengah lengkung, bukan hanya di awal dan akhir.
+- **Tekstur dengan ClampToEdge mengulang baris tepinya.** Baris paling bawah `bumi-siang` dan `peta` adalah
+  garis tinta penuh, jadi baris kulit yang melewati kutub tergambar sebagai garis gelap. Garis itu sempat
+  dikira tinta pass normal karena warnanya mirip (dicek dengan mengukur warna piksel dan mencari isi bundel
+  yang tayang). Lain kali, cek isi baris dan kolom tepi tekstur sebelum mengambil koordinat di luar 0..1.
+- **Kuota deploy Vercel akun gratis bisa habis di tengah hari** ("Deployment rate limited, retry in 24 hours"),
+  karena banyak sesi men-deploy project yang sama. Preview dan produksi sama-sama berhenti. Lain kali, cek
+  deskripsi status (`gh api .../statuses`) sebelum menunggu preview, dan pakai server dev lokal untuk cek
+  visual. Server dev lama milik worktree yang sama bisa rusak ("Jest worker encountered 2 child process
+  exceptions"); hentikan lewat PID dari pesan "Another next dev server is already running", lalu mulai ulang.
