@@ -40,7 +40,7 @@ const KELUAR = {
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
-  ramai: ["serah-peta", 2.6, "kamera naik dari atap klien sampai kota jadi titik merah, kabut, lalu peta Nusantara"],
+  ramai: ["serah-peta", 3.4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
   "langkah-kecil": ["serah-globe", 2, "peta terus menjauh dan melengkung jadi bumi"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
 };
@@ -368,17 +368,22 @@ const JALUR = {
   },
   // Serah terima kota ke peta (ADR 0037). Satu zoom keluar dengan laju tetap dalam skala log: kamera
   // menegak di atas atap klien lalu naik sampai inti kota tinggal seukuran titik Jakarta di peta, baru
-  // ditukar ke peta di tengah gerak (silang 0,36 s), lalu peta terus menjauh ke pose babak. Saat tukar,
-  // sekeliling titik fokus tertutup kabut warna kertas peta, dan penanda merah selebar tetap di layar
-  // jadi pegangan mata dari atap merah sampai titik Jakarta.
+  // ditukar ke peta di tengah gerak (silang 0,36 s), lalu peta terus menjauh ke pose babak. Sebelum tukar
+  // kamera menembus tiga lapis awan 3D (awan.js) yang menutup sekeliling kota; awan yang sama ada di
+  // peta dan melebur sesudah tukar. Penanda merah selebar tetap di layar jadi pegangan mata dari atap
+  // merah sampai titik Jakarta.
   "serah-peta"(a, b, e) {
     const S = skemaSerahPeta(a, b);
     const l = rampa(e);
     const V = S.v0 * Math.pow(S.v1 / S.v0, l); // jejak bingkai setara kota (km)
-    // jarak tiap lapis tumbuh dengan rasio yang sama dengan jejak bingkai
-    const kota = poseFokus(a, ATAP_KLIEN.pusat, (arahPandang(a).jarak * V) / S.v0, seg(l, 0, 0.45), seg(l, 0, 0.3));
+    // jarak tiap lapis tumbuh dengan rasio yang sama dengan jejak bingkai; begitu titik lihat sampai di
+    // atap, jarak kota diukur ke atap (sama dengan jejak bingkai per kmJarak), jadi skala kota dan peta
+    // saat tukar persis kelipatan (awan di kedua adegan berimpit, awan.js)
+    const uLihat = seg(l, 0, 0.3);
+    const jarakKota = arahPandang(a).jarak + (Math.hypot(...a.posisi.map((v, i) => v - ATAP_KLIEN.pusat[i])) - arahPandang(a).jarak) * uLihat;
+    const kota = poseFokus(a, ATAP_KLIEN.pusat, (jarakKota * V) / S.v0, seg(l, 0, 0.45), uLihat);
     const atas = poseFokus(b, JAKARTA_PETA, (arahPandang(b).jarak * V) / S.v1, 1, 1);
-    // begitu kabut mulai menipis peta pelan-pelan bergeser dan miring ke pose babak, sepanjang sisa jalan
+    // begitu awan mulai melebur peta pelan-pelan bergeser dan miring ke pose babak, sepanjang sisa jalan
     const peta = poseAntaraArah(atas, b, seg(e, S.eGeser, 1));
     const efek = efekSerahPeta(V, S);
     if (e >= 1) return { ...b, tahap: "peta" };
@@ -503,12 +508,9 @@ function balikRampa(l) {
 // dalam km. Dengan jejak geografis yang sama, peta harus didekati sampai 11 km dan di sana tidak
 // ada detail; dengan titik merah yang sama besar (rancangan ADR 0036) lompatannya 5.000 kali.
 export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.36 };
-// Kabut dalam log jejak bingkai, relatif ke titik tukar: mulai di jejak 1,2 km dan penuh di 2,6 km,
-// sebelum tepi tanah kota (6 km) masuk bingkai lebar, jauh sebelum silang;
-// mulai menipis sesudah silang selesai (saat itu peta mulai bergeser ke pose babak), lalu habis.
-export const TUTUP_SERAH = [-2.2, -1.45];
+// Awan peta melebur dalam log jejak bingkai, relatif ke titik tukar: mulai sesudah silang selesai
+// (saat itu peta mulai bergeser ke pose babak), lalu habis.
 export const BUKA_SERAH = [0.35, 1.1];
-export const KABUT_SERAH = 1;
 const skema = new Map();
 export function skemaSerahPeta(a, b) {
   const kunci = `${a.posisi}|${b.posisi}|${a.fov}`;
@@ -523,17 +525,12 @@ export function skemaSerahPeta(a, b) {
   skema.set(kunci, S);
   return S;
 }
-// Kabut layar (0..1, warna kertas peta) di luar lingkaran bening sekitar titik fokus (jari-jari
-// sebagai bagian tinggi bingkai), dan penanda merah selebar tetap di layar (0..1). Penanda muncul
-// saat atap merah lebih kecil darinya dan pergi saat kabut membuka titik Jakarta.
+// Leburnya awan peta (0 utuh, 1 habis; awan3d.js), dan penanda merah selebar tetap di layar (0..1).
+// Penanda muncul saat atap merah lebih kecil darinya dan pergi saat awan membuka titik Jakarta.
 export function efekSerahPeta(V, S) {
   const x = Math.log(V / S.tukar);
   return {
-    kabut: KABUT_SERAH * seg(x, ...TUTUP_SERAH) * (1 - seg(x, ...BUKA_SERAH)),
-    kabutJari: (0.65 * SERAH_PETA.inti) / V,
-    // lapisan awan di pass akhir: jejak bingkai (km) dan tinggi bingkai per km jarak kamera
-    awanV: V,
-    awanK: S.kmJarak,
+    awanLebur: seg(x, ...BUKA_SERAH),
     // atap merah (41 m) lebih kecil dari penanda saat jejak bingkai di atas sekitar 4 km
     penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0] + 0.1, (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2 + 0.1)),
   };
@@ -597,8 +594,8 @@ export function poseJalur(i, a, b, e, bingkai) {
   const hasil = { posisi: q.posisi, lihat: q.lihat, fov: q.fov ?? a.fov + (b.fov - a.fov) * x, nota: q.nota ?? null, tahap: q.tahap ?? a.tahap };
   if (q.silang) hasil.silang = q.silang;
   if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
-  // kabut layar dan penanda merah serah terima kota ke peta (adegan.js menggambarnya di pass akhir)
-  if (q.kabut || q.penanda) Object.assign(hasil, { kabut: q.kabut, kabutJari: q.kabutJari, awanV: q.awanV, awanK: q.awanK, penanda: q.penanda, fokus: q.fokus });
+  // awan peta dan penanda merah serah terima kota ke peta (adegan.js)
+  if (q.awanLebur !== undefined) Object.assign(hasil, { awanLebur: q.awanLebur, penanda: q.penanda, fokus: q.fokus });
   return hasil;
 }
 

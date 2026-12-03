@@ -24,7 +24,11 @@ import {
   JENDELA_STASIUN,
   SKALA_STASIUN,
   SUMBU_MIRING,
+  JAKARTA_PETA,
+  KM_PETA,
 } from "./peta.js";
+import { SERAH_PETA } from "./naskah.js";
+import { buatAwan } from "./awan3d.js";
 import { susunLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS } from "./stasiunLuar.js";
 import {
   KOTA_DUNIA,
@@ -143,10 +147,16 @@ export function buatPeta({ ramp, hp, siap }) {
   });
   scene.add(jakarta, cincin, kota, ...rute);
   const sampai = new Array(SUSUNAN_RUTE.length).fill(false);
+  // Awan serah terima dari kota (awan.js) dengan skala tukar: kamera peta sejauh kamera kota kali
+  // SERAH_PETA.kelipatan dalam km, jadi 1 km kota = kelipatan / KM_PETA satuan peta. Saat tukar kedua
+  // awan berimpit di layar; sesudahnya awan peta melebur (naskah.js efekSerahPeta).
+  const awan = buatAwan({ satuan: SERAH_PETA.kelipatan / KM_PETA, pusat: JAKARTA_PETA });
+  scene.userData.awan = awan.adegan;
 
   return {
     scene,
     janji,
+    awan: awan.atur,
     // Jaringan tumbuh sejalan gulir babak (k 0..1): satu cabang dulu, lalu melebar. Kota menyala merah begitu
     // rutenya sampai.
     atur(k) {
