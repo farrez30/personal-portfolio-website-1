@@ -1,0 +1,15 @@
+[Unit]
+Description=API portofolio (bank gerak, peristiwa pengunjung), hanya localhost
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/.config/portofolio-api/env
+Environment=ALAMAT_DENGAR=127.0.0.1:8787 RUST_LOG=info,sqlx=warn
+ExecStart=%h/portofolio-api/portofolio-api layani
+Restart=on-failure
+RestartSec=3
+MemoryMax=120M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

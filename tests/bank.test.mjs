@@ -7,6 +7,7 @@ import {
 } from "../lib/bank/akses.js";
 import { aturanBank } from "../content/bank.js";
 import { KodeBank } from "../cms/koleksi/KodeBank.js";
+import { asalApi, cookieTamu, ipKlien, lokasiAman, tanyaSesi, teruskanMasuk } from "../lib/bank/api.js";
 
 const akar = new URL("../", import.meta.url);
 const baca = (p) => readFileSync(new URL(p, akar), "utf8");
@@ -145,4 +146,71 @@ test("cookie tamu httpOnly dan route menolak asal lain", () => {
   const sesi = baca("app/(payload)/api/bank/sesi/route.js");
   assert.match(sesi, /no-store/);
   assert.doesNotMatch(sesi, /jawab\(\{[^}]*user/);
+});
+
+// ---- penerus ke API Rust (slice 2 tulis ulang) ---------------------------------------------
+
+const env = { BANK_API_ASAL: "https://api.contoh.test/", BANK_API_KUNCI: "kunci-proxy" };
+const reqMasuk = (h = {}) => new Request("https://farrez.vercel.app/api/bank/masuk", {
+  method: "POST",
+  headers: { "content-type": "application/x-www-form-urlencoded", ...h },
+  body: "kode=abcd-efgh-jkmn",
+});
+function ambilPalsu(jawab) {
+  const panggilan = [];
+  const f = async (url, opsi) => { panggilan.push({ url, opsi }); return jawab; };
+  f.panggilan = panggilan;
+  return f;
+}
+
+test("API dipakai hanya bila BANK_API_ASAL diisi, garis miring di ujung dibuang", () => {
+  assert.equal(asalApi({}), null);
+  assert.equal(asalApi({ BANK_API_ASAL: "  " }), null);
+  assert.equal(asalApi(env), "https://api.contoh.test");
+});
+
+test("masuk diteruskan dengan kunci proxy, IP pengunjung, isi form, tanpa mengikuti pengalihan", async () => {
+  const ambil = ambilPalsu(new Response(null, { status: 303, headers: { location: "/bank", "set-cookie": "bank-tamu=t; HttpOnly" } }));
+  const r = await teruskanMasuk(reqMasuk({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }), { env, ambil });
+  const [{ url, opsi }] = ambil.panggilan;
+  assert.equal(url, "https://api.contoh.test/bank/masuk");
+  assert.equal(opsi.redirect, "manual");
+  assert.equal(opsi.headers["x-portofolio-proxy"], "kunci-proxy");
+  assert.equal(opsi.headers["x-klien-ip"], "9.9.9.9");
+  assert.equal(opsi.body, "kode=abcd-efgh-jkmn");
+  assert.deepEqual([r.status, r.lokasi, r.cookie], [303, "/bank", "bank-tamu=t; HttpOnly"]);
+});
+
+test("IP pengunjung dari x-real-ip lebih dulu, tanpa IP tidak dikirim header kosong", async () => {
+  assert.equal(ipKlien(reqMasuk({ "x-real-ip": "1.2.3.4", "x-forwarded-for": "5.6.7.8" })), "1.2.3.4");
+  const ambil = ambilPalsu(new Response(null, { status: 303, headers: { location: "/bank" } }));
+  await teruskanMasuk(reqMasuk(), { env, ambil });
+  assert.equal("x-klien-ip" in ambil.panggilan[0].opsi.headers, false);
+});
+
+test("sesi hanya mengirim cookie tamu ke API", async () => {
+  const req = new Request("https://farrez.vercel.app/api/bank/sesi", { headers: { cookie: "payload-token=rahasia; bank-tamu=a.b; lain=1" } });
+  assert.equal(cookieTamu(req), "bank-tamu=a.b");
+  const ambil = ambilPalsu(Response.json({ peran: "tamu", nama: "Zidni" }));
+  const r = await tanyaSesi(req, { env, ambil });
+  assert.equal(ambil.panggilan[0].opsi.headers.cookie, "bank-tamu=a.b");
+  assert.doesNotMatch(JSON.stringify(ambil.panggilan[0].opsi.headers), /payload-token/);
+  assert.deepEqual(r, { status: 200, isi: { peran: "tamu", nama: "Zidni" } });
+});
+
+test("lokasi dari API hanya jalur /bank di situs sendiri", () => {
+  assert.equal(lokasiAman("/bank", "https://farrez.vercel.app"), "https://farrez.vercel.app/bank");
+  assert.equal(lokasiAman("/bank/masuk?galat=salah", "https://x.test"), "https://x.test/bank/masuk?galat=salah");
+  for (const buruk of ["https://jahat.example/bank", "//jahat.example/bank", "/lain", null, undefined]) {
+    assert.equal(lokasiAman(buruk, "https://x.test"), null, String(buruk));
+  }
+});
+
+test("route masuk dan sesi memakai API bila diisi, pemilik tetap dari sesi CMS", () => {
+  const masuk = baca("app/(payload)/api/bank/masuk/route.js");
+  assert.match(masuk, /if \(asalApi\(\)\) return lewatApi\(req, url\)/);
+  assert.ok(masuk.indexOf("asalSama(req)") < masuk.indexOf("lewatApi(req, url)"), "asal dicek sebelum diteruskan");
+  assert.match(masuk, /lokasiAman\(/);
+  const sesi = baca("app/(payload)/api/bank/sesi/route.js");
+  assert.ok(sesi.indexOf('peran: "pemilik"') < sesi.indexOf("tanyaSesi(req)"), "pemilik dicek dulu");
 });
