@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { susunLuar, kotakLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS, SERVER, MODUL_BARU } from "../components/stasiun/stasiunLuar.js";
-import { JENDELA_STASIUN, SKALA_STASIUN, rangkaStasiun, lajuOrbit, ORBIT_STASIUN } from "../components/stasiun/peta.js";
+import { JENDELA_STASIUN, SKALA_STASIUN, rangkaStasiun, lajuOrbit, ORBIT_STASIUN, R_BUMI } from "../components/stasiun/peta.js";
 import { ANCHOR_V5, poseJalur } from "../components/stasiun/naskah.js";
 
 const luar = susunLuar();
@@ -70,4 +70,24 @@ test("luar: kamera zoom-satelit tidak pernah masuk ke bagian luar stasiun, di fa
     }
   }
   assert.ok(dicek > 1000, `${dicek} pose globe diperiksa`);
+});
+
+// Stasiun setinggi ISS (6,6 satuan di atas permukaan) tetapi modelnya dilebih-lebihkan: panel surya di sisi bumi
+// (rangka z -2,6, peta3d.js) dan blok server tidak boleh masuk pendar atmosfer di fase orbit mana pun.
+test("luar: stasiun utuh di atas atmosfer selama satu putaran orbit", () => {
+  const sudut = (k) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => [0, 1, 2].map((i) => ((n >> i) & 1 ? k.max[i] : k.min[i])));
+  const panel = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const p = [sx * 10.5, 0, -2.6 + sy * 1.4];
+    panel.push({ min: [p[0] - 2.1, -0.05, p[2] - 1.2], max: [p[0] + 2.1, 0.05, p[2] + 1.2] });
+  }
+  const modul = [-5.2, 5.2].map((x) => ({ min: [x - 3.5, -2.15, -2.15], max: [x + 3.5, 2.15, 2.15] }));
+  const titik = [...luar.map(kotakLuar), ...panel, ...modul].flatMap(sudut);
+  const PUTARAN = (2 * Math.PI) / lajuOrbit(ORBIT_STASIUN.r);
+  let terendah = Infinity;
+  for (let f = 0; f < 48; f++) {
+    const R = rangkaStasiun((f / 48) * PUTARAN);
+    for (const l of titik) terendah = Math.min(terendah, Math.hypot(...R.pusat.map((p, i) => p + SKALA_STASIUN * (l[0] * R.x[i] + l[1] * R.y[i] + l[2] * R.z[i]))));
+  }
+  assert.ok(terendah > R_BUMI * 1.035, `bagian terendah stasiun di jari-jari ${terendah.toFixed(2)}`);
 });

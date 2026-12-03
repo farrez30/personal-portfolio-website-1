@@ -39,10 +39,10 @@ export const JUMLAH_HUB = Object.keys(KOTA_DUNIA).length;
 
 // ---- Busur: tinggi, kendali, dan paket cahaya --------------------------------------------------
 // Garis jaringan tidak boleh menyentuh garis orbit satelit: busur setinggi-tingginya TINGGI_MAKS di atas
-// permukaan, orbit terendah (LEO klien) jauh di atasnya (peta.js LAPISAN).
-export const TINGGI_MAKS = 12;
+// permukaan, orbit terendah (stasiun setinggi ISS, 6,6 satuan) di atasnya (peta.js ORBIT_STASIUN).
+export const TINGGI_MAKS = 3;
 /** Tinggi puncak busur menurut panjang talinya (satuan globe): makin jauh makin tinggi, dibatasi. */
-export const tinggiBusur = (jarak) => Math.min(TINGGI_MAKS, Math.max(0.8, jarak * 0.1));
+export const tinggiBusur = (jarak) => Math.min(TINGGI_MAKS, Math.max(0.8, jarak * 0.02));
 
 const norm = (v) => Math.hypot(...v);
 

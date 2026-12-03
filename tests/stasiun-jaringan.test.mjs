@@ -10,7 +10,7 @@ import {
   OMEGA, PERIODE_PUTAR, TANJAK_PUTAR, TAU_KEMBALI, MIRING_MAKS, V_MAKS, TAU_INERSIA,
 } from "../components/stasiun/jaringan.js";
 import { KOTA_KECIL } from "../components/stasiun/kotaDunia.js";
-import { ORBIT_KLIEN, R_BUMI } from "../components/stasiun/peta.js";
+import { ORBIT_KLIEN, ORBIT_STASIUN, R_BUMI } from "../components/stasiun/peta.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const DUA_PI = 2 * Math.PI;
@@ -108,7 +108,7 @@ test("tinggi busur: makin jauh makin tinggi, dibatasi, dan jauh di bawah orbit s
   assert.ok(tinggiBusur(10) < tinggiBusur(60) && tinggiBusur(60) < tinggiBusur(150));
   assert.equal(tinggiBusur(400), TINGGI_MAKS);
   assert.ok(tinggiBusur(0.5) > 0);
-  const orbitTerendah = Math.min(...ORBIT_KLIEN.map((o) => o.r));
+  const orbitTerendah = Math.min(...ORBIT_KLIEN.map((o) => o.r), ORBIT_STASIUN.r);
   assert.ok(R_BUMI + TINGGI_MAKS <= orbitTerendah - 3, "ada jarak aman antara jaringan dan orbit terendah");
 });
 
@@ -119,7 +119,7 @@ function semuaBusur() {
 }
 
 test("setiap busur (utama dan cabang) melengkung di atas permukaan dan tidak menyentuh orbit", () => {
-  const orbitTerendah = Math.min(...ORBIT_KLIEN.map((o) => o.r));
+  const orbitTerendah = Math.min(...ORBIT_KLIEN.map((o) => o.r), ORBIT_STASIUN.r);
   const semua = semuaBusur();
   assert.equal(semua.length, BUSUR.length + CABANG.length);
   for (const [n, k] of semua.entries()) {
@@ -324,7 +324,7 @@ test("pasangan di adegan: satu grup dunia berputar (termasuk stasiun dan lintasa
   const peta3d = baca("components/stasiun/peta3d.js");
   assert.match(peta3d, /dunia\.add\(bumi, kutub, lingkar, lingkarStasiun, stasiun,/);
   assert.match(peta3d, /dunia\.quaternion\.copy\(/);
-  assert.match(peta3d, /scene\.add\(dunia, halo, bintang\);/);
+  assert.match(peta3d, /scene\.add\(dunia, halo, langit\);/);
   const adegan = baca("components/stasiun/adegan.js");
   assert.match(adegan, /rangkaBeku = tahap\.globe\?\.rangkaDunia\(jamGlobe\(t\)\) \?\? rangkaStasiun\(jamGlobe\(t\)\);/);
   assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt \}\);/);
@@ -346,5 +346,7 @@ test("langit ikut tarikan dan lontarannya, tidak ikut putaran otomatis, lalu kem
   for (let t = 0; t < 30; t += 1 / 60) langkahBumi(s, 1 / 60, false);
   assert.equal(s.langit % (2 * Math.PI), 0, "langit kembali ke arah dasar saat kamera pergi");
   const kode = readFileSync("components/stasiun/peta3d.js", "utf8");
-  assert.match(kode, /bintang\.quaternion\.copy\(qMiring\)\.multiply\(qSudut\.setFromAxisAngle\(sumbuY, putaran\.langit\)\)/);
+  assert.match(kode, /langit\.quaternion\.copy\(qMiring\)\.multiply\(qSudut\.setFromAxisAngle\(sumbuY, putaran\.langit\)\)/);
+  // matahari ikut langit, jadi fajar di tepi atmosfer ikut berpindah
+  assert.match(kode, /seragamHalo\.matahari\.value\.set\(\.\.\.LANGIT\.matahari\)\.applyQuaternion\(langit\.quaternion\)/);
 });

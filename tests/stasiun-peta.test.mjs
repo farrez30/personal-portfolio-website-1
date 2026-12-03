@@ -122,7 +122,7 @@ test("orbit di luar bumi dan tidak bertabrakan selama satu putaran stasiun penuh
 });
 
 test("orbit dalam lebih cepat (Kepler), satelit di satu orbit berjarak rata", () => {
-  // LEO klien lebih cepat daripada stasiun (132), stasiun lebih cepat daripada MEO dan GEO
+  // stasiun (setinggi ISS) paling cepat, lalu LEO klien, MEO, dan GEO
   const urut = [...ORBIT_KLIEN.map((o) => o.r), ORBIT_STASIUN.r].sort((a, b) => a - b);
   for (let i = 1; i < urut.length; i++) assert.ok(lajuOrbit(urut[i - 1]) > lajuOrbit(urut[i]));
   for (const o of ORBIT_KLIEN) {
@@ -160,4 +160,28 @@ test("jaringan peta dan globe: biru sinyal, titik dan rute lebih kecil, tanpa me
   const merah = (w) => ((w >> 16) & 255) > 180 && ((w >> 8) & 255) < 140;
   for (const w of [...Object.values(JARINGAN), ...WARNA_PAKET, titikGlowPeta()[0].warna]) assert.ok(!merah(w), `warna ${w.toString(16)} merah`);
   assert.ok(TITIK_PETA.cabang <= 1.3 && TITIK_BOLA.jakarta <= 1.2 && titikGlowPeta()[0].ukuran <= 40);
+});
+
+// Langit globe (masukan Farrez 4 Des 2026): dari pose babak penutup matahari tepat di belakang tepi bumi (fajar di
+// orbit: pusatnya tertutup, tepi cakramnya mengintip), dan Bulan tampak di bingkai desktop dan HP tanpa tertutup bumi.
+test("langit: matahari di belakang tepi bumi, Bulan sabit di bingkai desktop dan HP", async () => {
+  const { LANGIT, SUDUT_BUMI, POSE_GLOBE: P } = await import("../components/stasiun/peta.js");
+  const { GESER } = await import("../components/stasiun/naskah.js");
+  const sudut = (a, b) => Math.acos(Math.min(1, a.reduce((s, v, i) => s + v * b[i], 0) / Math.hypot(...a) / Math.hypot(...b)));
+  const keBumi = P.posisi.map((v) => -v);
+  const m = sudut(LANGIT.matahari, keBumi);
+  assert.ok(m < SUDUT_BUMI && m > SUDUT_BUMI * 0.9, `matahari ${m} dari pusat bumi`);
+  // Bulan hampir searah matahari (sabit), tidak tertutup bumi
+  assert.ok(sudut(LANGIT.bulan, LANGIT.matahari) < 0.3);
+  for (const [pose, [w, h], tegak] of [[P, [1440, 900], false], [P.tegak, [390, 844], true]]) {
+    assert.ok(sudut(LANGIT.bulan, pose.posisi.map((v) => -v)) > Math.asin(100 / Math.hypot(...pose.posisi)) + LANGIT.jariBulan);
+    const cam = new THREE.PerspectiveCamera(pose.fov, w / h, 1, 1e5);
+    if (tegak) cam.setViewOffset(w, h, 0, h * GESER.tegak, w, h);
+    else cam.setViewOffset(w, h, -w * GESER.lebar, 0, w, h);
+    cam.position.set(...pose.posisi);
+    cam.lookAt(...pose.lihat);
+    cam.updateMatrixWorld();
+    const q = new THREE.Vector3(...pose.posisi).addScaledVector(new THREE.Vector3(...LANGIT.bulan), 1e4).project(cam);
+    assert.ok(Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9 && q.z < 1, `${tegak ? "HP" : "desktop"}: Bulan di ${q.x.toFixed(2)}, ${q.y.toFixed(2)}`);
+  }
 });

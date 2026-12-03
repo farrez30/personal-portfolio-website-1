@@ -1,7 +1,7 @@
 # 0031. Globe: hundreds of small cities, satellite models, orbit scale, and a draggable Earth
 
 - Date: 2026-12-01
-- Status: Accepted (extends 0030; replaces its 14-city, 19-arc numbers)
+- Status: Accepted (extends 0030; replaces its 14-city, 19-arc numbers). Orbit scale superseded by 0043.
 
 ## Context
 Farrez asked for four things after the first network shipped (0030): a network that reaches hundreds of
