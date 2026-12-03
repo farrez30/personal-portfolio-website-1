@@ -32,7 +32,38 @@ const LAIN = [
 	'PiMoonBold',
 	'PiEnvelopeSimpleBold',
 	'PiWhatsappLogoBold',
-	'PiLinkedinLogoBold'
+	'PiLinkedinLogoBold',
+	// Versi Immersive (slice 4): modul lab, zoom bumi, pemutar musik.
+	'PiCaretDownBold',
+	'PiCaretLeftBold',
+	'PiCaretRightBold',
+	'PiCaretUpBold',
+	'PiXBold',
+	'PiMagnifyingGlassBold',
+	'PiMinusBold',
+	'PiPlusBold',
+	'PiPlayFill',
+	'PiPauseFill',
+	'PiMusicNotesBold',
+	'PiSkipForwardFill',
+	'PiPlaylistBold',
+	'PiBrainBold',
+	'PiCoffeeBold',
+	'PiLightningBold',
+	'PiMoonStarsBold',
+	'PiShuffleBold',
+	// Bilah versi Immersive: jeda gerak, suara, tombol bantuan.
+	'PiPauseBold',
+	'PiPlayBold',
+	'PiSpeakerHighBold',
+	'PiSpeakerSlashBold',
+	'PiQuestionBold',
+	'PiArrowUpBold',
+	'PiSquaresFourBold',
+	'PiChatCircleDotsBold',
+	'PiLightbulbBold',
+	// Seksi klien versi Immersive.
+	'PiHandSwipeLeftBold'
 ];
 
 /** @type {Record<string, {viewBox: string, jalur: string[]}>} */

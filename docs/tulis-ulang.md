@@ -88,6 +88,43 @@ Known gaps after slice 1:
 - `npm run check` reports 43 errors, all in old-site files imported by path (`content/`, `components/`),
   none in `web/src`.
 
+**Slice 4: done in code 4 Dec 2026** (PR #208). `web/src/lib/imersif/` ports DuniaV5, CeritaV5 +
+KartuBabak + ZoomGlobe, ModulLab, Gerbang + HeadlineGulir, Klien, PemutarMusik and Pembuka; the bar gets
+the mode switch, motion pause, sound toggle and hints button (`web/src/lib/komponen/`). The world modules
+are imported by path through `bersama.js` and were not changed. The home `/` now holds both layouts and
+`html[data-mode]` picks one, as on the old site: the mode lives in `web/src/lib/mode.svelte.js` (same
+`pilihModeAwal`, pre-paint script in the layout), and the player and hints sit in the layout.
+
+World ready, the baseline's `ukur.mjs` world part unchanged but with old and new alternated in one Chrome
+session (median of 3; both built locally because Vercel hit the Hobby limit of 100 deployments a day:
+old = `next build --webpack` + `next start`, gzip; new = `vite build` + `vite preview`, no compression):
+
+| | stasiun:modul | stasiun:siap | KB until ready |
+|---|---|---|---|
+| Baseline 3 Dec (production) desktop / phone | 1,245 / 16,220 | 1,810 / 29,639 | 1,708 / 2,761 |
+| Old home, first run (vs the route), local, desktop / phone | 2,031 / 13,031 | 2,913 / 19,035 | 510 / 740 |
+| New `/en/imersif` route (first run), local, desktop / phone | 884 / 7,938 | 1,792 / 15,827 | 484 / 484 |
+| Old home `/en`, second run, local, desktop / phone | 1,519 / 15,219 | 2,036 / 22,661 | 741 / 509 |
+| **New home `/en`, second run, local, desktop / phone** | **768 / 8,216** | **1,348 / 14,383** | **334 / 332** |
+
+The phone runs spread widely (new home: 7,842 / 14,383 / 21,839 ms; old home: 20,771 / 22,661 /
+22,905 ms), so the phone medians say "not slower, under the baseline", not "twice as fast".
+
+No audio loaded before ready in either local run (the baseline counted 1.2 to 2 MB of music), so compare
+the local rows with each other; the production measurement is still due once deployments run again.
+Frame checks (CDP screencast, no reduced motion) of seven camera moves and their text cards matched the
+old site, including ADR 0059 (straight to the closing scene: card at 5,096 ms old, 5,146 ms new). The
+client ring was compared at 17 scroll positions (same front disc at each). Scripted checks of the hints,
+project panel, bar controls, mode switch both ways and client dialog give identical results on both sites.
+
+Known gaps after slice 4:
+- Not measured on Vercel yet (deployment limit); the Kontak helix (3D) is still missing.
+- Found in both versions, not changed: the project panel measures the locker position before
+  `showModal()`, so `--dx/--dy` are relative to the window corner (about 876 px on 1280x800); short chains
+  inside the office (e.g. to "kebiasaan" or "ramai") let the card in after about 150 ms while the camera
+  still moves (not traced; likely the chain flag is set after the card has settled); and one move inside the
+  office passes through a full-screen red frame (about 1.9 s into the straight jump to the closing scene).
+
 ## Slice 2 status (4 Dec 2026)
 
 Done. `crates/api` runs on ayam-pod as `portofolio-api.service` (127.0.0.1:8787), reached only through
