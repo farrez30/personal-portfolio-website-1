@@ -1,7 +1,7 @@
 # 0049. Mascot: Coret, a 1930s rubber-hose chalk creature drawn from one sprite atlas
 
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Superseded in part by ADR 0057 (form and animation technology)
 
 ## Context
 The chat agent gets a mascot in the spirit of Miss Minutes from Loki, but original. The board is in
