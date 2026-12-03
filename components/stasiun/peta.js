@@ -264,6 +264,9 @@ export function rangkaStasiun(t) {
 // Stasiun di ketinggian ISS (6,6 satuan): pada skala 0,5 panel surya yang menghadap bumi tetap di atas pendar
 // atmosfer (R 103,5) di seluruh orbit. Panjangnya masih sekitar 1.100 km (ISS nyata 109 m).
 export const SKALA_STASIUN = 0.5;
+// Zoom globe di babak penutup (adegan.js): kamera paling dekat 260 satuan dari pusat bumi (10.200 km di atas permukaan,
+// bumi hampir memenuhi bingkai; lebih dekat lagi tekstur 4096 px mulai kabur), paling jauh 1,8 kali jarak pose babak.
+export const ZOOM_GLOBE = { dekat: 260, jauh: 1.8 };
 // Jendela modul lab A (lambung merah di x -5,2) di sisi +z, segaris dengan JENDELA_LAB di dalam.
 export const JENDELA_STASIUN = { lokal: [-6.74, 0, 2.17], r: 0.43 };
 export const keRangka = (R, lokal) => R.pusat.map((p, i) => p + SKALA_STASIUN * (lokal[0] * R.x[i] + lokal[1] * R.y[i] + lokal[2] * R.z[i]));

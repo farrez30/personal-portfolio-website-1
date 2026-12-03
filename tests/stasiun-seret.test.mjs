@@ -114,3 +114,48 @@ test("tambalan shader: pada ShaderLib toon three asli, warna instance hanya dika
   assert.ok(baru.includes(TAMBALAN_WARNA[1]) && !baru.includes(TAMBALAN_WARNA[0]), "baris pengali instanceColor diganti, bukan ditambah");
   assert.ok(!baru.includes("#include <color_vertex>"));
 });
+
+// Masukan Farrez 4 Des 2026: bumi bisa di-zoom. Cubit dua jari di zona putar memanggil zoom(faktor): jari merenggang
+// mendekat (faktor < 1), merapat menjauh; jari kedua menghentikan tarikan satu jari.
+test("sentuh: cubit dua jari memanggil zoom dengan rasio jarak jari, dan melepas tarikan yang sedang jalan", () => {
+  const z = zonaPalsu(), a = adegan();
+  const f = [];
+  pasangSeret(z, a, { sekarang, zoom: (x) => (f.push(+x.toFixed(3)), true) });
+  const sentuh = (n, id, x, y) => z.kirim(n, { pointerId: id, pointerType: "touch", isPrimary: id === 1, clientX: x, clientY: y });
+  jam = 0;
+  sentuh("pointerdown", 1, 100, 300);
+  sentuh("pointermove", 1, 120, 300); // tarikan mendatar dimulai
+  assert.deepEqual(a.log[0], ["mulai"]);
+  sentuh("pointerdown", 2, 200, 300); // jari kedua: jarak 80
+  assert.equal(a.log.at(-1)[0], "lepas", "tarikan dilepas saat cubit mulai");
+  sentuh("pointermove", 2, 280, 300); // jarak 160: merenggang, mendekat
+  sentuh("pointermove", 1, 200, 300); // jarak 80: merapat, menjauh
+  assert.deepEqual(f, [0.5, 2]);
+  const geser = a.log.filter((x) => x[0] === "geser").length;
+  sentuh("pointerup", 2, 280, 300);
+  sentuh("pointermove", 1, 260, 300);
+  assert.equal(a.log.filter((x) => x[0] === "geser").length, geser, "jari yang tersisa tidak menarik lagi");
+  assert.equal(f.length, 2, "cubit selesai saat satu jari terangkat");
+});
+
+test("adegan.js dan DuniaV5: zoom hanya di babak penutup, Ctrl atau Cmd + gulir, tombol lewat peristiwa globe-zoom", () => {
+  const adegan = readFileSync("components/stasiun/adegan.js", "utf8");
+  assert.match(adegan, /zoom\(faktor\) \{\s*if \(!\(indeks === iPenutup && !blend && tahap\.globe\)\) return false;/);
+  assert.match(adegan, /if \(indeks !== iPenutup && !blend\) zoomTujuan = 1;/);
+  assert.match(adegan, /if \(!tj\.rel\) return zoomPose\(poseDalam\(tj, geser\)\);/);
+  const dunia = readFileSync("components/stasiun/DuniaV5.jsx", "utf8");
+  assert.match(dunia, /\(e\.ctrlKey \|\| e\.metaKey\) && zoom\(/);
+  assert.match(dunia, /addEventListener\("wheel", rodaZoom, \{ passive: false \}\)/);
+  assert.match(dunia, /addEventListener\("globe-zoom", tombolZoom\)/);
+  const tombol = readFileSync("components/stasiun/ZoomGlobe.jsx", "utf8");
+  assert.match(tombol, /new CustomEvent\("globe-zoom"/);
+  assert.match(tombol, /aria-label=\{t\.dekat\}/);
+});
+
+test("satelit seukuran di layar: skala dari jarak kamera globe, tidak pernah lebih besar dari pose babak", () => {
+  const peta3d = readFileSync("components/stasiun/peta3d.js", "utf8");
+  assert.match(peta3d, /const k = jar\.skalaSatelit \?\? 1;/);
+  assert.match(peta3d, /vx\.set\(\.\.\.R\.x\)\.multiplyScalar\(k\)/);
+  const adegan = readFileSync("components/stasiun/adegan.js", "utf8");
+  assert.match(adegan, /const skalaSatelit = poseGlobe \? Math\.min\(1, Math\.hypot\(\.\.\.poseGlobe\.posisi\) \/ jarakPenutup\(\)\) : 1;/);
+});
