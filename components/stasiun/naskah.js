@@ -95,7 +95,7 @@ export function durasiAntara(dari, ke, kurangiGerak = false) {
   return lintasTahap(dari, ke) ? 0 : 1.2;
 }
 
-// Gulir cepat tidak pernah memotong kamera (masukan Farrez 1 dan 2 Des 2026, ADR 0040). Kamera menjalani tiap
+// Gulir cepat tidak pernah memotong kamera (masukan Farrez 1 dan 2 Des 2026, ADR 0058). Kamera menjalani tiap
 // anchor di antaranya satu per satu, dipadatkan, dan gulir yang menyela perpindahan yang sedang jalan hanya
 // menambah anchor di ujung antrean: ruas yang berjalan diselesaikan dulu (dipercepat), tidak dibuang.
 // Potongan hanya untuk gerak dikurangi dan untuk anchor tanpa pose.

@@ -3,7 +3,7 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
-## 2 Des 2026, gulir cepat (ADR 0040)
+## 2 Des 2026, gulir cepat (ADR 0058)
 
 - **Potongan kamera datang dari gulir yang menyela perpindahan, bukan hanya dari hentakan cepat.**
   `keAnchor` memotong (`dur = 0`) tiap anchor baru yang tiba saat gerak makro masih jalan; di

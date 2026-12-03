@@ -1,4 +1,4 @@
-// Ukur gulir cepat dunia cerita v5 di Chrome headless lewat CDP (ADR 0040): gulir disimulasikan dengan
+// Ukur gulir cepat dunia cerita v5 di Chrome headless lewat CDP (ADR 0058): gulir disimulasikan dengan
 // jam dunia dibekukan, satu langkah 50 ms, lalu tiap langkah dicatat posisi dan arah pandang kamera.
 // Potongan (kamera melompat tanpa transisi) dihitung dua cara:
 //   - `potong`: langkah tanpa blend di mana tahap berganti tanpa silang, atau arah pandang atau posisi melompat;
@@ -23,7 +23,7 @@ const foto = arg.includes("--foto");
 const hanya = nilai("--hanya", "") ? nilai("--hanya", "").split(",") : null;
 const hp = W < 768;
 const LANGKAH = 50;
-// Batas satu langkah 50 ms tanpa blend: di atas ini kamera melompat (ADR 0040).
+// Batas satu langkah 50 ms tanpa blend: di atas ini kamera melompat (ADR 0058).
 const BATAS_PUTAR = Number(nilai("--batas-putar", 10));
 const BATAS_REL = Number(nilai("--batas-rel", 0.1));
 mkdirSync(keluar, { recursive: true });

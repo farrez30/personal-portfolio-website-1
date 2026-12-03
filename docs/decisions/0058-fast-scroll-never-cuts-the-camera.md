@@ -1,4 +1,4 @@
-# 0040. Fast or interrupted scroll never cuts the camera
+# 0058. Fast or interrupted scroll never cuts the camera
 
 - Date: 2026-12-02
 - Status: Accepted (extends the chain in PR #156 and the handoffs in 0037)
