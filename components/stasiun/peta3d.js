@@ -300,26 +300,11 @@ export function buatGlobe({ ramp, hp, siap }) {
     const k = new THREE.Mesh(g, m);
     k.name = "kulit-peta";
     k.frustumCulled = false;
-    // Pass normal dan depth (tinta, warna langit) memakai bahan pengganti untuk seluruh adegan, jadi kulit di sana
-    // tergambar sebagai bola: bagian datar di luar piringan bumi terbaca latar dan ikut diwarnai langit. Kulit
-    // karena itu digambar sebagai lapisan sesudah adegan (slot awan, adegan.js gambarTahap) dengan bahan normal
-    // yang melengkung sama.
-    k.userData.normal = new THREE.ShaderMaterial({
-      uniforms: seragamKulit,
-      side: THREE.DoubleSide,
-      vertexShader: `
-        attribute vec2 aPeta;
-        uniform float lengkung, sS;
-        uniform vec3 sL, sE, sN;
-        uniform vec2 sLihat;
-        varying vec3 vN;
-        void main() {
-          vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);
-          vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
-          gl_Position = projectionMatrix * viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
-        }`,
-      fragmentShader: "varying vec3 vN; void main() { gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.); }",
-    });
+    // Pass normal dan depth (tinta) memakai bahan pengganti untuk seluruh adegan, jadi kulit di sana tergambar sebagai
+    // bola. Kulit karena itu digambar sebagai lapisan sesudah adegan (slot awan, adegan.js gambarTahap) yang tidak
+    // menulis apa pun di pass normal: tepi bidang datar tidak digaris tinta (di layar tegak tepi selatannya masuk
+    // bingkai sebelum melengkung, dan garis lurusnya terbaca potongan). Garis pantai sudah ada di teksturnya.
+    k.userData.normal = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     return k;
   })();
   const lapisKulit = new THREE.Scene();

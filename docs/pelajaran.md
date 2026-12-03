@@ -122,11 +122,10 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   `camera.updateMatrixWorld()` sebelum memproyeksikan.
 - **`poseJalur` hanya menyalin bidang yang disebut** (posisi, lihat, silang, awan, penanda). Bidang baru di pose
   jalur (di sini `portal`) harus ditambahkan di sana, atau diam-diam hilang. Ketahuan lewat angka uji per bingkai.
-- **Benda yang bentuknya diubah shader harus punya bahan pass normal yang sama bentuknya** (4 Des 2026, kulit peta
-  ADR 0059). Pass normal dan depth memakai `overrideMaterial` untuk seluruh adegan, jadi kulit datar tergambar
-  sebagai bola di sana. Akibatnya bagian datar di luar piringan bumi terbaca latar dan diwarnai langit (biru gelap
-  dan hitam). Lain kali, benda seperti itu digambar sebagai lapisan sesudah adegan (slot `userData.awan`) dengan
-  `userData.normal` yang memakai rumus posisi yang sama.
+- **Benda yang bentuknya diubah shader tidak ikut `overrideMaterial` pass normal apa adanya** (4 Des 2026, kulit peta
+  ADR 0059). Pass normal dan depth memakai bahan pengganti untuk seluruh adegan, jadi kulit datar tergambar sebagai
+  bola di sana. Yang jalan: gambar benda itu sebagai lapisan sesudah adegan (slot `userData.awan`), dengan
+  `userData.normal` yang tidak menulis warna maupun depth, supaya tepinya juga tidak digaris tinta.
 - **Nilai yang disimpan sekali dari keadaan adegan jadi salah saat keadaan itu mulai bergerak.** Selisih warna langit
   globe diukur dari latar adegan pada bingkai pertama; sejak globe pertama kali tampil di tengah serah terima (latar
   masih siang), angkasa jadi hitam. Lain kali, ukur dari nilai dasar yang tetap (`scene.userData.latar`).

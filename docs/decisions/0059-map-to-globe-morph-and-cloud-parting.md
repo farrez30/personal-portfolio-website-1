@@ -27,9 +27,8 @@ interpolated in log space.
 ## Decision
 - `peta3d.js` adds a map sheet (`kulit-peta`) to the globe scene. Every vertex has a flat position on the tangent
   plane of the map's look-at point (`peta.js bidangSinggung`, the same plane the camera mapping uses) and a sphere
-  position, and the shader mixes them by `lengkung`. The sheet is drawn as an overlay scene with its own
-  normal-pass material, because the scene-wide normal override would draw it as a sphere and the sky tint would
-  paint the flat part.
+  position, and the shader mixes them by `lengkung`. The sheet is drawn as an overlay scene that writes nothing in the normal pass,
+  because the scene-wide normal override would draw it as a sphere, and its flat edge would get an ink line.
 - `naskah.js serah-globe`: swap to the sheet in the first 5% (the pictures match to under 0.01 NDC, and the
   camera's up vector follows the tangent plane), then climb at a steady rate in log altitude while the sheet
   bends, the sky goes day to blue to space, rings and satellites grow, and the Sun moves from over Jakarta to

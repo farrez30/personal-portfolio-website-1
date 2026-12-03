@@ -100,7 +100,9 @@ test("globe: serah terima dari peta memakai kulit peta di lapisan sendiri, latar
   const kulit = lapis.getObjectByName("kulit-peta");
   // kulit bukan anak adegan: pass normal (bahan pengganti) tidak boleh menggambarnya sebagai bola
   assert.equal(scene.getObjectByName("kulit-peta"), undefined);
-  assert.ok(kulit.userData.normal?.isShaderMaterial, "kulit punya bahan pass normal yang melengkung sama");
+  // di pass normal kulit tidak menulis apa pun: tepi bidang datarnya tidak boleh digaris tinta
+  assert.equal(kulit.userData.normal?.colorWrite, false);
+  assert.equal(kulit.userData.normal?.depthWrite, false);
   // latar dasar untuk warna langit tetap angkasa walau latar adegan sedang siang
   assert.equal(scene.userData.latar.getHex(), LATAR_GLOBE);
   const { readFileSync } = await import("node:fs");
