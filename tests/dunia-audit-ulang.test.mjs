@@ -40,7 +40,7 @@ test("setiap pow() di shader memakai basis yang pasti tidak negatif", () => {
 });
 
 test("kerucut berkas lampu mengikuti anchor tujuan, juga selama terbang", () => {
-  const s = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const s = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(s, /nyala\.kerucut\(!a\.cerita\);/);
   assert.doesNotMatch(s, /nyala\.kerucut\(true\)/, "kerucut dinyalakan paksa di tengah perpindahan babak");
 });
@@ -79,7 +79,7 @@ test("stempel: masuk dari belakang atau gerak dikurangi langsung tercap", async 
 });
 
 test("props babak tujuan dipasang selama kamera terbang, dengan progres babak yang dimulai ulang", () => {
-  const s = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const s = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(s, /if \(i !== indeks\) uBabak = null;/);
   assert.match(s, /terbang: !!blend/);
   assert.match(s, /if \(a\.cerita && blend && props\) props\.perbarui\(a\.id, uBabak/);
@@ -112,7 +112,7 @@ test("sorot bab bentuk memakai lampu kunci, bukan bidang additive", () => {
   assert.doesNotMatch(bentuk, /AdditiveBlending/);
   assert.doesNotMatch(p, /teksturSorot/);
   assert.match(bentuk, /sorot\.bentuk = \(\) =>/);
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(d, /const sasaran = props\.sorot\(a\.id\);\s*sorotKunci\(sasaran\);/);
   // Highlight = outline, bukan cahaya (masukan Farrez 19 Nov): lampu kunci hanya pindah posisi
   // untuk bayangan, sudut dan kekuatannya biasa.
@@ -126,7 +126,7 @@ test("sorot bab bentuk memakai lampu kunci, bukan bidang additive", () => {
 
 // Butir 4: kaca vitrin terbaca seperti jeli, dimensinya tidak terbaca; kaca pintu memudarkan jalan.
 test("kaca: muka hampir tak terlihat, tepi panel hijau, vitrin dari panel tipis", () => {
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   const kaca = d.slice(d.indexOf("function bahanKaca()"), d.indexOf("function bahanTepiKaca()"));
   const [, batas] = kaca.match(/diffuseColor\.a = clamp\(diffuseColor\.a \+ frKaca \* [^;]*, 0\.0, ([\d.]+)\);/);
   assert.ok(Number(batas) <= 0.25, `penutupan kaca maksimum ${batas}, kotak terbaca terisi`);
@@ -141,7 +141,7 @@ test("kaca: muka hampir tak terlihat, tepi panel hijau, vitrin dari panel tipis"
 
 // Butir 2 (koreksi Farrez): benda terangkat ditandai outline menyala mengikuti siluetnya.
 test("outline benda terangkat: topeng siluet di lapis sendiri, tepi dilasi di lintasan layar", () => {
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(d, /pasangGaris\(sasaran\);/);
   // Topeng digambar sesudah adegan utama dan AO, dengan bahan putih dan hanya lapis garis.
   assert.match(d, /if \(aoAktif\) ao\.render\(renderer, hasilAO\);\s*blur\.uniforms\.uGarisKuat\.value = garisKuat;\s*if \(garisKuat > 0\.001\) gambarTopeng\(\);/);
@@ -193,7 +193,7 @@ test("mug keramik menggantikan silinder kopi; lonceng ulir, lampu kaca susu, jal
   assert.match(kopi, /new THREE\.Mesh\(geoMug, glasir\)/);
   assert.match(kopi, /new THREE\.Mesh\(geoGagang, glasir\)/);
   assert.doesNotMatch(p, /tabung\(0\.034, 0\.09, b\.keramik/);
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   // Pegas ulir lurus: tidak ada lengkung turun di titik pegas, panjang 19 cm ke dalam ruangan.
   assert.match(d, /titikPegas\.push\(new THREE\.Vector3\(Math\.sin\(sudut\) \* 0\.009, Math\.cos\(sudut\) \* 0\.009, -0\.006 - t \* 0\.19\)\);/);
   assert.doesNotMatch(d, /titikPegas\.push\(new THREE\.Vector3\(0, -0\.11/);
@@ -252,7 +252,7 @@ test("gulir: nomor babak ditulis saat berganti saja, kabel punya batas gabungan"
 // Butir 13: bola nyala lampu gantung menonjol 3,4 cm di bawah kap kaca model (terbukti dari
 // batas mesh kaca y 2,243..2,453 lawan bola di 2,244 berjari-jari 3,5 cm).
 test("bola nyala lampu gantung ada di dalam kap kaca", () => {
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   const [, naik] = d.match(/b\.position\.set\(x, y \+ ([\d.]+), z\);/);
   const SKALA = 0.72;
   const bawahKaca = 3.2 - 1.3 * SKALA - 0.021; // tepi bawah kaca model, terukur 2,243
@@ -262,7 +262,7 @@ test("bola nyala lampu gantung ada di dalam kap kaca", () => {
 
 // Butir 17: kaset model CC0 duduk di luar badan pemutar; dimasukkan ke dalam badannya.
 test("kaset dimasukkan ke dalam badan pemutar saat model dimuat", () => {
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(d, /masukkanKaset\(kaset\);/);
   assert.match(d, /if \(minX\.get\(cari\(akar\[i\]\)\) >= 0\.25\) pos\.setXYZ\(i, pos\.getX\(i\) - 0\.899/);
 });
@@ -275,7 +275,7 @@ test("lonceng pintu bisa diketuk: tombol berlabel minimal 44 px, bunyi, ayunan d
   // Tidak merebut ketukan dari tautan atau kolom isian di bawahnya (HP: baris WhatsApp).
   assert.match(j, /const lonceng = posLonceng \? muatLonceng\(posLonceng\) : null;/);
   assert.match(j, /u = Math.max\(44, u - 6\)/);
-  const d = tanpaKomentar(baca("components/dunia/dunia.js"));
+  const d = tanpaKomentar(baca("components/dunia/mesin.js"));
   assert.match(d, /ukuran: Math\.round\(Math\.max\(44, r \* 1\.6\)\)/);
   assert.match(d, /ketukLonceng\(\) \{\s*if \(kurangiGerak\) return;/);
   assert.match(d, /ampAyun = Math\.min\(0\.34, sisa \+ 0\.14\);/);

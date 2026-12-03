@@ -278,14 +278,14 @@ const BUNYI_TITIK = {
 // Babak andal di meja kasir, menurut progres u (0..1): listrik padam di u 0,42..0,72 dan selama
 // itu transaksi tertunda bertambah 1, 2, lalu 3. Begitu listrik kembali ada jeda singkat
 // "mengirim" sebelum semuanya terkirim. Dipakai props.js untuk layar kasir, lampu darurat, dan
-// modem, dan dunia.js untuk meredupkan lampu toko, supaya rentangnya satu.
+// modem, dan mesin.js untuk meredupkan lampu toko, supaya rentangnya satu.
 export function keadaanAndal(u) {
   if (!(u > 0.42)) return { keadaan: "normal", tertunda: 0 };
   const tertunda = Math.min(3, 1 + Math.floor(Math.max(0, u - 0.46) / 0.08));
   if (u < 0.72) return { keadaan: "padam", tertunda };
   return { keadaan: u < 0.77 ? "kirim" : "pulih", tertunda };
 }
-// Jumlah lampu status rak hi-fi yang menyala di babak fondasi (0..3). Dipakai dunia.js untuk
+// Jumlah lampu status rak hi-fi yang menyala di babak fondasi (0..3). Dipakai mesin.js untuk
 // lampunya dan bunyiCerita untuk relay-nya, supaya bunyi jatuh tepat saat lampu menyala.
 export function nyalaFondasi(u) {
   const x = jepit((u - 0.08) / 0.55);

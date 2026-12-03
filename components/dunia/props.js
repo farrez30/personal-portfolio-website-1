@@ -6,7 +6,7 @@ import { keadaanAndal, pemicuSekali } from "./naskah";
 // toko musik yang membawa pesan babaknya (desain/cerita-v4/usulan-revisi-1.md bagian 3).
 // Layar produk tampil sebagai tekstur di permukaan benda, bukan ditempel ke foto. Bahan
 // mengikuti lembar look-dev toko (docs/look-dev.md): kayu PBR CC0, tepi dibulatkan, bayangan
-// dari satu lampu kunci yang pindah ke babak aktif (dunia.js). `perbarui(id, u)` menggerakkan
+// dari satu lampu kunci yang pindah ke babak aktif (mesin.js). `perbarui(id, u)` menggerakkan
 // momen tiap babak dari progres gulir di dalam babak itu (0..1).
 
 const LAYAR = "/assets/dunia/layar/";
@@ -32,7 +32,7 @@ function uvDunia(geo, perMeter = 1) {
   return geo;
 }
 
-// Dibuat sesudah dunia siap (muatCerita di dunia.js), supaya loader tidak menunggu aset cerita.
+// Dibuat sesudah dunia siap (muatCerita di mesin.js), supaya loader tidak menunggu aset cerita.
 // Lampu yang dipakai props (`lampuMeja`, `lampuDarurat`) sudah ada di adegan sejak awal: lampu
 // baru di tengah jalan memaksa semua shader dikompilasi ulang.
 export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lampuMeja, lampuDarurat, bahasa = "id" }) {
@@ -166,7 +166,7 @@ export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lam
 
   // ---- 01 ide: papan titipan pelanggan, laptop dengan rapat Meet -----------------------------
   {
-    // Papan triplek berbingkai di belakang kartu catatan (kartu dibuat dunia.js).
+    // Papan triplek berbingkai di belakang kartu catatan (kartu dibuat mesin.js).
     kotak(3.3, 1.95, 0.025, b.triplek, 1.65, 1.55, -3.985, grup, 0.006);
     for (const [w, h, x, y] of [
       [3.4, 0.05, 1.65, 2.55],
@@ -315,7 +315,7 @@ export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lam
       o.position.set(x, alas, z);
       g.add(o);
       o.updateMatrixWorld(true);
-      // Titik tengah benda: sasaran lampu kunci saat benda terangkat (dunia.js, sorotKunci).
+      // Titik tengah benda: sasaran lampu kunci saat benda terangkat (mesin.js, sorotKunci).
       const titik = new THREE.Object3D();
       titik.position.copy(o.worldToLocal(new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())));
       o.add(titik);
@@ -878,7 +878,7 @@ export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lam
   // transaksi tertunda terkirim. Pola layar mengikuti POS nyata (banner offline, "Transaksi
   // Tertunda" majoo, sinkron otomatis); riset di desain/cerita-v4/riset-audit-ulang.md.
   {
-    const ATAS = 1.01; // permukaan meja kasir (dunia.js: papan atas y 0,985, tebal 5 cm)
+    const ATAS = 1.01; // permukaan meja kasir (mesin.js: papan atas y 0,985, tebal 5 cm)
     const plastik = new THREE.MeshStandardMaterial({ color: 0xeae7e0, roughness: 0.45 });
     const hitam = new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.5, metalness: 0.2 });
     const lampuLed = (warna) => new THREE.MeshBasicMaterial({ color: warna, fog: false });
@@ -1104,7 +1104,7 @@ export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lam
     });
     const punggung = new THREE.MeshStandardMaterial({ color: WARNA_PUNGGUNG[i], roughness: 0.4 });
     const belakang = new THREE.MeshStandardMaterial({ color: 0x9a968e, roughness: 0.5 });
-    // Ukuran dan arah sama dengan CD di rak (dunia.js buatRakCD): dalam 12,5 cm ke arah dinding,
+    // Ukuran dan arah sama dengan CD di rak (mesin.js buatRakCD): dalam 12,5 cm ke arah dinding,
     // tebal 1,04 cm sepanjang rak, punggung menghadap ruangan (-x), sampul di muka +z.
     const k = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.142, 0.0104), [belakang, punggung, belakang, belakang, sampul, belakang]);
     k.userData.awal = new THREE.Vector3(4.8, 1.12 + 0.071, -0.433 + i * 0.0116);
@@ -1153,8 +1153,8 @@ export function buatPropsCerita({ bahan, tekstur: muatTekstur, tambahBayang, lam
     grup,
     tunggu: () => Promise.all(tunggu),
     modelDibutuhkan: tungguModel.map(([n]) => n),
-    // Model CC0 yang sudah dimuat dunia.js dipasang di sini. `headphone` dipakai ulang di stasiun
-    // dengar. Tanda bayangan dipasang dunia.js untuk seluruh adegan sekaligus.
+    // Model CC0 yang sudah dimuat mesin.js dipasang di sini. `headphone` dipakai ulang di stasiun
+    // dengar. Tanda bayangan dipasang mesin.js untuk seluruh adegan sekaligus.
     pasangModel(peta) {
       for (const [n, fn] of tungguModel) if (peta[n]) fn(peta[n]);
       if (peta.headphone && hpStasiun) hpStasiun.add(peta.headphone.clone());

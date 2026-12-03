@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
-const dunia = baca("components/dunia/dunia.js");
+const dunia = baca("components/dunia/mesin.js");
 const kode = dunia.replace(/\/\/.*$/gm, "");
 const lembar = baca("docs/look-dev.md");
 
