@@ -4,7 +4,7 @@
 # Buka vault sekali per terminal:   $env:BW_SESSION = bw unlock --raw
 #
 # Produksi (bawaan):                npm run bank:kode -- -Nama Zidni
-#   Sejak slice 2 tulis ulang (ADR 0058) kode tamu tinggal di API Rust di ayam-pod. Kode dikirim
+#   Sejak slice 2 tulis ulang (ADR 0060) kode tamu tinggal di API Rust di ayam-pod. Kode dikirim
 #   dari Bitwarden lewat stdin SSH ke `pasang.sh kode-bank buat`, tidak lewat argumen atau layar.
 # Lokal (DB uji Payload di .env.local): npm run bank:kode -- -Nama Zidni -Lokal
 #
@@ -22,7 +22,7 @@ $asal = if ($Lokal) { "http://localhost:3000" } else { "https://farrez.vercel.ap
 
 $item = & $kit -Nama "Bank gerak: $Nama ($label)" -Username $Nama -Url "$asal/bank/masuk" `
   -Folder "Pribadi/Portofolio/Bank gerak" -Panjang 16 -TanpaSimbol `
-  -Catatan "Kode tamu katalog bank gerak di farrez.vercel.app/bank (ADR 0028 dan 0058 portofolio). Kode ini dibagikan ke $Nama. Disimpan di API portofolio di ayam-pod. Mencabut: ssh ayam-pod '~/portofolio-api/pasang.sh kode-bank cabut --id <id>' (id dari kode-bank daftar)."
+  -Catatan "Kode tamu katalog bank gerak di farrez.vercel.app/bank (ADR 0028 dan 0060 portofolio). Kode ini dibagikan ke $Nama. Disimpan di API portofolio di ayam-pod. Mencabut: ssh ayam-pod '~/portofolio-api/pasang.sh kode-bank cabut --id <id>' (id dari kode-bank daftar)."
 
 if ($Lokal) {
   $env:NODE_OPTIONS = ""
