@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
+import { readFileSync } from "node:fs";
 import { susunLantai, susun, batas, LANTAI, TABLET, notaTerbang, FASAD, PINTU, TERAS, bukaPintu, daunPintu, SENSOR_PINTU } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE } from "../components/stasiun/naskah.js";
 import { kulitGedung, batasKota, JALAN_DEPAN, ATAP_KLIEN } from "../components/stasiun/kota.js";
@@ -624,4 +625,32 @@ test("zoom-satelit: gulir mundur memakai rangka beku yang sama, bingkainya persi
     maju.posisi.forEach((v, k) => assert.ok(Math.abs(v - mundur.posisi[k]) < 1e-9));
     assert.equal(maju.silang?.w ?? 0, mundur.silang?.w ?? 0);
   }
+});
+
+// Masukan Farrez 4 Des 2026: kaca jendela stasiun tembus pandang. Sejak 0,3 isi modul tampak di dalam lingkar kaca,
+// makin kuat sampai kaca memenuhi layar, dan kamera modul di kaca tepat L0 saat silang mulai (tanpa loncatan).
+test("zoom-satelit: kaca tembus pandang menguat sampai silang, kamera modulnya bersambung dengan silang", async () => {
+  const { PORTAL } = await import("../components/stasiun/naskah.js");
+  const { poseMasuk } = await import("../components/stasiun/lab.js");
+  for (const j of ZOOM) for (const R of FASE.slice(0, 6)) {
+    let w = 0;
+    for (const e of ES) {
+      const q = zoom(j, R, e);
+      if (e < PORTAL[0]) assert.ok(!q.portal, `${zNama(j)} e=${e} kaca tampak terlalu awal`);
+      if (!q.portal) continue;
+      assert.ok(q.portal.w >= w - 1e-9 && q.portal.w <= 0.55 + 1e-9, `${zNama(j)} e=${e}`);
+      w = q.portal.w;
+      if (!q.silang) assert.ok(q.portal.pose.near > 0.15, "bidang dekat di belakang kaca");
+    }
+    assert.ok(Math.abs(w - 0.55) < 1e-6, "sekuat 0,55 saat kaca memenuhi layar");
+    // tepat sebelum silang, kamera modul di kaca sudah di L0
+    const L0 = poseMasuk(j.bingkai.tegak);
+    const q = zoom(j, R, AKHIR_GLOBE - 1e-4);
+    assert.ok(Math.hypot(...q.portal.pose.posisi.map((v, k) => v - L0.posisi[k])) < 0.02, `${zNama(j)} loncatan kamera modul`);
+  }
+  const peta3d = readFileSync("components/stasiun/peta3d.js", "utf8");
+  assert.match(peta3d, /qArah\.setFromUnitVectors\(p, v3\(arahKamera\)\.normalize\(\)\)/);
+  const adegan = readFileSync("components/stasiun/adegan.js", "utf8");
+  assert.match(adegan, /const lapisPose = p\.silang \?\? p\.portal\?\.pose;/);
+  assert.match(adegan, /portal: \{ value: new THREE\.Vector4\(0, 0, 0, 0\) \}/);
 });

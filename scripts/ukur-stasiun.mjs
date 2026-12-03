@@ -183,7 +183,7 @@ if (kontak) {
       maks = Math.max(maks, s.calls);
       const nama = `t${String(k).padStart(3, "0")}.jpg`;
       await foto(join(map, nama));
-      bingkai.push({ t: +((k * LANGKAH) / 1000).toFixed(2), calls: s.calls, blend: s.blend, tahap: s.tahap, silang: s.silang, periksa: s.periksa, berkas: nama });
+      bingkai.push({ t: +((k * LANGKAH) / 1000).toFixed(2), calls: s.calls, blend: s.blend, tahap: s.tahap, silang: s.silang, portal: s.portal, periksa: s.periksa, berkas: nama });
       if (!s.blend && k > 2) break;
     }
     await js(`window.__stasiunUji.waktu(null); true`);
