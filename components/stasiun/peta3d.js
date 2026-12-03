@@ -272,10 +272,11 @@ export function buatGlobe({ ramp, hp, siap }) {
     b.name = "bintang";
     langit.add(b);
   }
-  // Bima Sakti: 2.600 bintang redup berkumpul di sekitar bidang galaksi, lebih rapat ke arah pusatnya.
+  // Bima Sakti: 2.600 bintang redup berkumpul di sekitar bidang galaksi, lebih rapat ke arah pusatnya (di belakang
+  // bumi dari kamera desktop, jadi pitanya membelah bingkai).
   {
     const kutub = new THREE.Vector3(...LANGIT.kutubGalaksi);
-    const u = new THREE.Vector3().crossVectors(kutub, new THREE.Vector3(0, 1, 0)).normalize();
+    const u = new THREE.Vector3(...LANGIT.pusatGalaksi);
     const w = new THREE.Vector3().crossVectors(kutub, u);
     const arah = [];
     const terang = [];
@@ -287,9 +288,9 @@ export function buatGlobe({ ramp, hp, siap }) {
       const lebar = ((acak(i, 5) + acak(i, 6) + acak(i, 7) - 1.5) / 1.5) * (0.16 + 0.1 * Math.cos(a));
       v.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)).multiplyScalar(Math.cos(lebar)).addScaledVector(kutub, Math.sin(lebar));
       arah.push(v.x, v.y, v.z);
-      terang.push(0.12 + 0.3 * acak(i, 8));
+      terang.push(0.3 + 0.45 * acak(i, 8));
     }
-    const b = titikLangit(arah, terang, 1.8, 0xd6dcff);
+    const b = titikLangit(arah, terang, 2, 0xd6dcff);
     b.name = "bima-sakti";
     langit.add(b);
   }
@@ -302,6 +303,7 @@ export function buatGlobe({ ramp, hp, siap }) {
         bulan: { value: new THREE.Vector3(...LANGIT.bulan) },
         jariBulan: { value: LANGIT.jariBulan },
         kutub: { value: new THREE.Vector3(...LANGIT.kutubGalaksi) },
+        pusat: { value: new THREE.Vector3(...LANGIT.pusatGalaksi) },
       },
       side: THREE.BackSide,
       transparent: true,
@@ -311,7 +313,7 @@ export function buatGlobe({ ramp, hp, siap }) {
         varying vec3 vD;
         void main() { vD = position; gl_Position = diLangit(position); }`,
       fragmentShader: `
-        uniform vec3 matahari, bulan, kutub;
+        uniform vec3 matahari, bulan, kutub, pusat;
         uniform float jariBulan;
         varying vec3 vD;
         void main() {
@@ -323,7 +325,8 @@ export function buatGlobe({ ramp, hp, siap }) {
           c += vec3(1., .82, .55) * (exp(-a * 70.) * .75 + exp(-a * 18.) * .07);
           // Bima Sakti: rona pita yang sangat tipis di bawah bintang-bintangnya
           float g = dot(d, kutub);
-          c += vec3(.33, .36, .55) * exp(-g * g / .02) * .05;
+          // pita lebih terang ke arah pusat galaksi
+          c += vec3(.33, .36, .55) * exp(-g * g / .02) * (.05 + .07 * max(0., dot(d, pusat)));
           // Bulan: bola yang diterangi matahari, batas terang dan gelap tegas seperti toon, sisi gelap kena cahaya bumi.
           // Bulan yang tampak di bingkai hampir searah matahari, jadi sabit aslinya setipis rambut; cahayanya
           // dicondongkan ke samping (33 derajat dari arah pandang ke Bulan) supaya sabitnya terbaca, sama seperti
