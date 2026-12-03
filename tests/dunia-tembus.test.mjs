@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
-const dunia = baca("components/dunia/dunia.js");
+const dunia = baca("components/dunia/mesin.js");
 const props = baca("components/dunia/props.js");
 
 test("pemutar kaset didudukkan di permukaan menurut kotak batasnya", () => {

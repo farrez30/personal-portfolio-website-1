@@ -5,7 +5,7 @@ import { readFileSync, statSync } from "node:fs";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const tanpaKomentar = (s) => s.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
-const dunia = tanpaKomentar(baca("components/dunia/dunia.js"));
+const dunia = tanpaKomentar(baca("components/dunia/mesin.js"));
 const css = tanpaKomentar(baca("components/dunia/dunia.css"));
 
 test("padam babak andal mengikuti gulir, bukan waktu, dan lampu memudar", () => {

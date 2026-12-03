@@ -214,7 +214,7 @@ function DuniaImersif({ aktif }) {
 
     (async () => {
       try {
-        const { buatDunia } = await import("./dunia");
+        const { buatDunia } = await import("./mesin");
         if (batal) return;
         keadaan.modul = true;
         // Tanda waktu tiap tahap, dibaca skrip ukur (scripts/ukur-dunia.mjs).
@@ -243,7 +243,7 @@ function DuniaImersif({ aktif }) {
         addEventListener("scroll", saatGulir, { passive: true });
         saatGulir();
         // Props cerita dimuat sesudah hero tampil, saat peramban senggang, supaya loader tidak
-        // menunggu aset sepuluh babak (dunia.js muatCerita).
+        // menunggu aset sepuluh babak (mesin.js muatCerita).
         const muatCerita = () => {
           if (batal) return;
           d.muatCerita()

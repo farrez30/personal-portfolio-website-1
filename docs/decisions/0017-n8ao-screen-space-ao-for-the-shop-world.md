@@ -28,7 +28,7 @@ In Farrez's words: "Hasil cepat, kerja kecil".
 
 ## Consequences
 
-- `components/dunia/dunia.js` renders the scene into its own target, N8AO reads that target
+- `components/dunia/mesin.js` renders the scene into its own target, N8AO reads that target
   (`autoRenderBeauty: false`) and writes into `hasilAO`, which the existing post shader samples.
   Our own SSAO code and `uAo` are gone.
 - Half-resolution mode is off: with a borrowed beauty target it threw on phones. The quality guard
