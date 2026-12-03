@@ -84,8 +84,8 @@ export function lintasTahap(dari, ke) {
 // keluar anchor asalnya; mundur satu langkah memakai durasi yang sama (jalur yang sama dibalik);
 // di dalam gedung paling lama BATAS_DALAM, serah terima makro boleh lebih lama. Lompatan jauh
 // (tautan, muat ulang di tengah) dibatasi supaya kamera tidak terbang lama; lompatan yang
-// melewati serah terima antarskala jadi potongan, karena blend lurus dari dalam gedung ke atas
-// kota menembus dinding. Gerak dikurangi: potongan. Ke anchor tanpa pose juga potongan.
+// melewati serah terima antarskala bernilai 0 di sini karena blend lurus dari dalam gedung ke atas kota
+// menembus dinding; pemanggil merantainya (rencanaPindah). Gerak dikurangi: potongan. Ke anchor tanpa pose juga potongan.
 export function durasiAntara(dari, ke, kurangiGerak = false) {
   if (kurangiGerak || dari === ke || dari < 0 || !ANCHOR_V5[ke]?.pose || !ANCHOR_V5[dari]?.pose) return 0;
   if (Math.abs(ke - dari) === 1) {
@@ -95,12 +95,21 @@ export function durasiAntara(dari, ke, kurangiGerak = false) {
   return lintasTahap(dari, ke) ? 0 : 1.2;
 }
 
-// Gulir cepat yang melompati serah terima antarskala (satelit ke peta, kota ke gedung, dan seterusnya)
-// tidak lagi dipotong: kamera menjalani tiap anchor di antaranya, dipadatkan, supaya tiap serah terima
-// tetap berupa gerak yang sama dengan gulir pelan (masukan Farrez 1 Des 2026). Potongan hanya untuk gerak dikurangi.
+// Gulir cepat tidak pernah memotong kamera (masukan Farrez 1 dan 2 Des 2026, ADR 0040). Kamera menjalani tiap
+// anchor di antaranya satu per satu, dipadatkan, dan gulir yang menyela perpindahan yang sedang jalan hanya
+// menambah anchor di ujung antrean: ruas yang berjalan diselesaikan dulu (dipercepat), tidak dibuang.
+// Potongan hanya untuk gerak dikurangi dan untuk anchor tanpa pose.
 export const FAKTOR_RANTAI = 0.45;
-export const RUAS_MIN = 0.35;
+export const RUAS_MIN = 0.3;
 export const RUAS_MAKS = 1.2;
+// Makin banyak ruas yang menunggu (gulir lebih cepat dari kamera), makin pendek tiap ruas. Satu ruas: tanpa tekanan.
+export const TEKANAN_LANTAI = 0.35;
+export const TEKANAN_LAJU = 0.5;
+
+// Pengali durasi untuk `sisa` ruas yang belum selesai (termasuk yang sedang jalan): 1 bila hanya satu.
+export function skalaTekanan(sisa) {
+  return Math.max(TEKANAN_LANTAI, 1 / (1 + TEKANAN_LAJU * Math.max(0, sisa - 1)));
+}
 
 // Lompatan dari anchor `dari` ke `ke` perlu dirantai: lebih dari satu langkah dan melewati serah terima.
 export function perluRantai(dari, ke) {
@@ -119,10 +128,29 @@ export function jalurAnchor(dari, ke, tegak = false) {
   return hasil;
 }
 
-// Lama satu ruas rantai (detik): durasi perpindahan biasa dipadatkan, tetap terbaca sebagai gerak.
-export function durasiRuas(dari, ke) {
+// Lama satu ruas rantai (detik): durasi perpindahan biasa dipadatkan, tetap terbaca sebagai gerak, dan makin
+// pendek bila masih banyak ruas menunggu di belakangnya (`sisa` termasuk ruas ini).
+export function durasiRuas(dari, ke, sisa = 1) {
   const d = durasiAntara(dari, ke, false);
-  return Math.min(RUAS_MAKS, Math.max(RUAS_MIN, d * FAKTOR_RANTAI));
+  return Math.min(RUAS_MAKS, Math.max(RUAS_MIN, d * FAKTOR_RANTAI * skalaTekanan(sisa)));
+}
+
+// Keputusan saat anchor tujuan berganti (satu-satunya tempat potongan diputuskan). `sedang` = perpindahan
+// yang sedang berjalan { lalu, ke, rantai, makro } atau null.
+//   potong: gerak dikurangi atau anchor tanpa pose;
+//   balik : disela lalu digulir kembali ke asal satu langkah, putar jalur yang sama mundur dari titik sekarang;
+//   rantai: jalani anchor satu per satu dari `dari`; ruas yang sedang jalan diselesaikan dulu;
+//   lurus : disela di dalam gedung, blend dari pose sekarang ke tujuan;
+//   blend : dari diam, satu perpindahan biasa.
+export function rencanaPindah({ lalu, ke, sedang = null, kurangiGerak = false }) {
+  if (kurangiGerak || !ANCHOR_V5[ke]?.pose) return { mode: "potong" };
+  if (sedang) {
+    if (sedang.lalu >= 0 && sedang.lalu === ke && Math.abs(sedang.ke - ke) === 1) return { mode: "balik" };
+    if (sedang.rantai || sedang.makro || lintasTahap(lalu, ke) || perluRantai(sedang.ke, ke)) return { mode: "rantai", dari: sedang.ke };
+    return { mode: "lurus" };
+  }
+  if (perluRantai(lalu, ke)) return { mode: "rantai", dari: lalu };
+  return { mode: lalu >= 0 && ANCHOR_V5[lalu]?.pose ? "blend" : "potong" };
 }
 
 // Dorongan pelan selama satu babak dibaca: kamera mulai 5% lebih jauh dan mendekat ke posenya
