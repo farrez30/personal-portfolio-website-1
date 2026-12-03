@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import * as NASKAH from "../components/stasiun/naskah.js";
 import { ATAP_KLIEN } from "../components/stasiun/kota.js";
-import { JAKARTA_PETA, JAKARTA_BOLA, TITIK_PETA, KM_PETA, KM_GLOBE, KOTA_PETA, keLokal, keBola } from "../components/stasiun/peta.js";
+import { JAKARTA_PETA, JAKARTA_BOLA, TITIK_PETA, KM_PETA, KM_GLOBE, KOTA_PETA, R_BUMI, keLokal, keBola, bidangSinggung } from "../components/stasiun/peta.js";
 
 export const BINGKAI_UKUR = [
   ["lebar", { aspek: 1440 / 900, tegak: false }],
@@ -24,6 +24,8 @@ export function kamera(q, [, bingkai]) {
   if (bingkai.tegak) cam.setViewOffset(w, h, 0, h * G.tegak, w, h);
   else cam.setViewOffset(w, h, -w * G.lebar, 0, w, h);
   cam.position.set(...q.posisi);
+  // arah atas seperti adegan.js pasang()
+  cam.up.set(...NASKAH.naikPose(q));
   cam.lookAt(...q.lihat);
   cam.updateMatrixWorld();
   cam.updateProjectionMatrix();
@@ -69,12 +71,18 @@ export function ukurSerah(i, b, N = NASKAH, fps = 60) {
       rasio = rasio ? [Math.min(rasio[0], r), Math.max(rasio[1], r)] : [r, r];
     }
     if (p.silang && p.tahap === "peta") {
-      // semua kota peta yang ada di bingkai, bukan hanya Jakarta: gambar kedua lapis harus berimpit
+      // semua kota peta yang ada di bingkai, bukan hanya Jakarta: peta datar dan kulit peta di globe (ADR 0057, posisi
+      // datar di bidang singgung dicampur posisi bola sebesar lengkung, sama dengan shader peta3d.js) harus berimpit
       const [cp, cg] = [kamera(p, b), kamera(p.silang, b)];
+      const { lengkung, lihat } = p.silang.serahGlobe;
+      const B = bidangSinggung(lihat[0], lihat[2]);
       for (const [lon, lat] of Object.values(KOTA_PETA)) {
         const f = new THREE.Vector3(...keLokal(lon, lat)).project(cp);
         if (Math.abs(f.x) > 1 || Math.abs(f.y) > 1) continue;
-        const g = new THREE.Vector3(...keBola(lon, lat)).project(cg);
+        const l = keLokal(lon, lat);
+        const datar = B.L.map((v, i) => v * 1.002 + B.s * ((l[0] - lihat[0]) * B.E[i] - (l[2] - lihat[2]) * B.N[i]));
+        const bola = keBola(lon, lat, R_BUMI * 1.002);
+        const g = new THREE.Vector3(...datar.map((v, i) => v + (bola[i] - v) * lengkung)).project(cg);
         geser = Math.max(geser ?? 0, Math.hypot(f.x - g.x, f.y - g.y));
       }
     }

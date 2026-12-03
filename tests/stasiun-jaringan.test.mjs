@@ -322,12 +322,12 @@ test("radPerPiksel: satu piksel menggeser sebesar kebalikan jari-jari bumi di la
 
 test("pasangan di adegan: satu grup dunia berputar (termasuk stasiun dan lintasannya), kamera zoom memakai rangka terputar, jeda menahan sudut", () => {
   const peta3d = baca("components/stasiun/peta3d.js");
-  assert.match(peta3d, /dunia\.add\(bumi, kutub, lingkar, lingkarStasiun, stasiun,/);
+  assert.match(peta3d, /dunia\.add\(bumi, kulit, kutub, lingkar, lingkarStasiun, stasiun,/);
   assert.match(peta3d, /dunia\.quaternion\.copy\(/);
   assert.match(peta3d, /scene\.add\(dunia, halo, langit\);/);
   const adegan = baca("components/stasiun/adegan.js");
   assert.match(adegan, /rangkaBeku = tahap\.globe\?\.arahkanStasiun\(jamGlobe\(t\), camera\.position\.toArray\(\)\) \?\? rangkaStasiun\(jamGlobe\(t\)\);/);
-  assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun\(\) \}\);/);
+  assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun\(\), serah: poseGlobe\?\.serahGlobe \?\? null \}\);/);
 });
 
 // Masukan Farrez 4 Des 2026: saat bumi ditarik, langit di belakangnya harus ikut bergeser. Menarik = kamera
@@ -348,5 +348,5 @@ test("langit ikut tarikan dan lontarannya, tidak ikut putaran otomatis, lalu kem
   const kode = readFileSync("components/stasiun/peta3d.js", "utf8");
   assert.match(kode, /langit\.quaternion\.copy\(qMiring\)\.multiply\(qSudut\.setFromAxisAngle\(sumbuY, putaran\.langit\)\)/);
   // matahari ikut langit, jadi fajar di tepi atmosfer ikut berpindah
-  assert.match(kode, /seragamHalo\.matahari\.value\.set\(\.\.\.LANGIT\.matahari\)\.applyQuaternion\(langit\.quaternion\)/);
+  assert.match(kode, /seragamHalo\.matahari\.value\.copy\(seragamLangit\.matahari\.value\)\.applyQuaternion\(langit\.quaternion\)/);
 });

@@ -411,6 +411,10 @@ const JALUR = {
       fov: a.fov + (b.fov - a.fov) * uArah,
       tahap: "globe",
       serahGlobe: { ...serahGlobePada(l), lihat: [...a.lihat] },
+      // arah atas kamera peta adalah normal bidang peta; di globe padanannya arah atas bidang singgung, yang berbeda
+      // dari sumbu kutub bumi (y). Tanpa ini gambar berputar 1 sampai 2 derajat saat ditukar.
+      naik: S.atas,
+      naikBobot: 1 - uArah,
     };
     // tukar peta ke kulit peta: kedua gambar sama kecuali jaringan rute, jadi cukup pudar sekejap
     return silang({ ...a, posisi: [...a.posisi], lihat: [...a.lihat] }, globe, seg(e, ...SILANG_GLOBE), a.fov, "peta");
@@ -533,7 +537,7 @@ export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.
 // Awan peta melebur sepanjang sisa jalan sesudah tukar, sebagai bagian dari log jejak bingkai titik tukar sampai
 // pose babak: mulai sesudah silang selesai (saat itu peta mulai bergeser ke pose babak) dan habis menjelang akhir.
 // Dulu rentangnya tetap dalam satuan log (0,35 sampai 1,1), jadi di layar lebar awan habis dalam 0,45 s.
-export const BUKA_SERAH = [0.2, 0.97];
+export const BUKA_SERAH = [0.28, 0.97];
 const skema = new Map();
 export function skemaSerahPeta(a, b) {
   const kunci = `${a.posisi}|${b.posisi}|${a.fov}`;
@@ -588,7 +592,7 @@ export function serahGlobePada(l) {
 }
 function skemaSerahGlobe(G, b) {
   const [r0, r1] = [Math.hypot(...G.posisi), Math.hypot(...b.posisi)];
-  return { h0: r0 - R_BUMI, h1: r1 - R_BUMI, d0: G.posisi.map((v) => v / r0), d1: b.posisi.map((v) => v / r1) };
+  return { h0: r0 - R_BUMI, h1: r1 - R_BUMI, d0: G.posisi.map((v) => v / r0), d1: b.posisi.map((v) => v / r1), atas: satuan(G.lihat) };
 }
 // Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
 // (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
