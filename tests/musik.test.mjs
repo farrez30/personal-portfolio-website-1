@@ -137,3 +137,33 @@ test("pemutar mengecil ke cakram dengan alur ease-in-out dan membesar dengan peg
   assert.match(css, /\.vinyl-reopen\.is-shown \{[^}]*transition: transform var\(--pegas-durasi\) var\(--pegas\) 300ms/s);
   assert.match(css, /\.vinyl-daftar\[data-buka\] \{\s*grid-template-rows: 1fr;/);
 });
+
+test("suasana otomatis menurut hari dan jam", async () => {
+  const { suasanaOtomatis } = await import("../components/musik/daftarLagu.js");
+  const pada = (hari, jam) => suasanaOtomatis(new Date(2026, 11, 6 + hari, jam, 30)); // 6 Des 2026 = Minggu
+  assert.equal(pada(4, 10).suasana, "fokus"); // Kamis pagi kerja
+  assert.equal(pada(4, 12).suasana, "santai"); // makan siang
+  assert.equal(pada(4, 15).suasana, "semangat"); // lepas makan siang
+  assert.equal(pada(4, 22).suasana, "melamun");
+  assert.equal(pada(4, 7).suasana, "santai");
+  assert.equal(pada(6, 10).suasana, "santai"); // Sabtu pagi
+  assert.equal(pada(0, 14).suasana, "semangat"); // Minggu siang
+  assert.equal(pada(4, 14).bagian, "siang");
+  assert.equal(pada(4, 16).bagian, "sore");
+  for (let h = 0; h < 7; h++) for (let j = 0; j < 24; j++) assert.ok(["fokus", "santai", "semangat", "melamun"].includes(pada(h, j).suasana));
+});
+
+test("roda tetikus di daftar lagu menggulir daftarnya, bukan halaman (Lenis)", () => {
+  const src = readFileSync(new URL("../components/musik/PemutarMusik.jsx", import.meta.url), "utf8");
+  assert.match(src, /<ol className="vinyl-lagu" data-lenis-prevent="">/);
+});
+
+test("cakram saat lagu jalan: piringan berputar, melambat saat dijeda, not terbang saat lagu baru", () => {
+  const src = readFileSync(new URL("../components/musik/PemutarMusik.jsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../components/musik/pemutar.css", import.meta.url), "utf8");
+  assert.match(src, /\$\{jalan \? "vinyl-reopen--putar" : ""\}/);
+  assert.match(src, /p\.animate\(\[\{ rotate: `\$\{sudut\}deg` \}, \{ rotate: `\$\{sudut \+ 160\}deg` \}\]/);
+  assert.match(src, /if \(!jalan \|\| laguTerakhir\.current === indeks\) return;/);
+  assert.match(css, /\.vinyl-reopen--putar \.vinyl-reopen__piringan \{\s*animation: vinyl-piringan-putar 1\.8s linear infinite;/);
+  assert.match(css, /@keyframes vinyl-not-terbang/);
+});

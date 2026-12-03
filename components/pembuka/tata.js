@@ -1,43 +1,61 @@
-// Tata letak catatan dan coretan pembuka, terpisah dari komponen supaya bisa dites tanpa browser.
+// Tata letak catatan kapur, terpisah dari komponen supaya bisa dites tanpa browser. Satu skenario
+// (skenario.js) menyebut sasaran-sasarannya; tiap sasaran dilingkari, diberi panah, dan catatannya
+// ditaruh di sisi yang paling lapang tanpa menimpa sasaran lain, blok tengah, atau catatan lain.
 import { kapsul, lingkar, panah, VARIAN } from "./coretan.js";
 
-// Jadwal coretan dalam ms: tunda dan durasi gambar tiap garis; catatan muncul setelah garisnya.
-export const JADWAL = {
-  tetikus: { t: 900, d: 550 },
-  gulirPanah: { t: 1400, d: 350 },
-  gulirKepala: { t: 1750, d: 150 },
-  saklarLingkar: { t: 700, d: 700 },
-  saklarPanah: { t: 1350, d: 450 },
-  saklarKepala: { t: 1800, d: 150 },
-  musikLingkar: { t: 1500, d: 600 },
-  musikPanah: { t: 2050, d: 400 },
-  musikKepala: { t: 2450, d: 150 },
-  catatanSaklar: 1650,
-  catatanMusik: 2350,
-  getar: 2650,
+// Jadwal dalam ms. Sasaran ke-i mulai di AWAL + i * SELANG: lingkar, lalu panah, kepala, catatan.
+export const JADWAL = { awal: 700, selang: 800, lingkar: 650, panah: 420, kepala: 150, tetikus: { t: 900, d: 550 }, gulirPanah: { t: 1400, d: 350 }, gulirKepala: { t: 1750, d: 150 } };
+
+export const jadwalSasaran = (i) => {
+  const t = JADWAL.awal + i * JADWAL.selang;
+  return {
+    lingkar: { t, d: JADWAL.lingkar },
+    panah: { t: t + JADWAL.lingkar, d: JADWAL.panah },
+    kepala: { t: t + JADWAL.lingkar + JADWAL.panah, d: JADWAL.kepala },
+    catatan: t + JADWAL.lingkar + 300,
+  };
 };
 
-// Perkiraan tinggi catatan (baris mono 13 px x 1,5) untuk mencegah tabrakan sebelum diukur.
-const TINGGI = { saklar: 92, musik: 44 };
+// Getar kapur mulai setelah garis terakhir selesai.
+export const mulaiGetar = (n) => Math.max(JADWAL.gulirKepala.t + JADWAL.gulirKepala.d, n ? jadwalSasaran(n - 1).kepala.t + JADWAL.kepala : 0) + 100;
 
 export const tumpang = (a, b, jarak = 12) =>
   a.x < b.x + b.w + jarak && a.x + a.w + jarak > b.x && a.y < b.y + b.h + jarak && a.y + a.h + jarak > b.y;
 
-// Letak catatan dan garis dari kotak saklar, tombol musik, dan ikon tetikus di blok tengah
-// (semua px layar). Blok tengah diturunkan lewat CSS supaya catatan di bawah bilah tidak menimpanya;
-// catatan saklar dan catatan musik saling menghindar.
-export function tataPembuka({ vw, vh, saklar, musik, tetikus, tengah, sentuh = false }) {
-  const lebarCatatan = Math.min(240, vw * 0.62);
+// Perkiraan tinggi catatan: teks mono 13 px (sekitar 7,8 px per huruf), baris 19,5 px, judul 20 px.
+export function tinggiCatatan(teks, lebar, judul = "") {
+  const perBaris = Math.max(8, Math.floor(lebar / 7.8));
+  const baris = String(teks)
+    .split(" ")
+    .reduce((acc, kata) => {
+      const akhir = acc[acc.length - 1];
+      if ((akhir + " " + kata).trim().length > perBaris) acc.push(kata);
+      else acc[acc.length - 1] = (akhir + " " + kata).trim();
+      return acc;
+    }, [""]).length;
+  return baris * 19.5 + (judul ? 20 : 0) + 4;
+}
+
+const titikTepi = (k, sisi, geser = 0) =>
+  ({
+    bawah: [k.x + k.w / 2 + geser, k.y + k.h],
+    atas: [k.x + k.w / 2 + geser, k.y],
+    kanan: [k.x + k.w, k.y + k.h / 2],
+    kiri: [k.x, k.y + k.h / 2],
+  })[sisi];
+
+// sasaran: [{ id, kotak: {x,y,w,h}, teks, judul? }], tengah: kotak blok tengah (boleh null),
+// tetikus: kotak ikon tetikus/ponsel di blok tengah (boleh null), batasAtas: tepi bawah bilah.
+export function tataCatatan({ vw, vh, sasaran = [], tengah = null, tetikus = null, sentuh = false, batasAtas = 64 }) {
   const tepi = 16;
+  const lebar = Math.min(240, vw * 0.62);
   const jepit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const coret = [];
   const catatan = {};
-  const halangan = [musik].filter(Boolean).map((r) => ({ x: r.x - 8, y: r.y - 8, w: r.w + 16, h: r.h + 16 }));
+  const pad = (r, p) => ({ x: r.x - p, y: r.y - p, w: r.w + 2 * p, h: r.h + 2 * p });
+  const halangan = [...sasaran.map((s) => pad(s.kotak, 10)), ...(tengah ? [pad(tengah, 8)] : [])];
 
-  // Tetikus (atau panah geser di layar sentuh) digambar dengan kapur di kotak kosong blok tengah.
   if (tetikus) {
-    // Ikon (tetikus, atau ponsel di layar sentuh), lalu panah turun sendiri di bawahnya yang
-    // menunjuk arah gulir.
     const x = tetikus.x + tetikus.w / 2;
     const dari = [x, tetikus.y + tetikus.h + 10];
     const ke = [x + 1, tetikus.y + tetikus.h + 52];
@@ -46,55 +64,57 @@ export function tataPembuka({ vw, vh, saklar, musik, tetikus, tengah, sentuh = f
     coret.push({ id: "gulirKepala", d: (b) => panah(dari, ke, 83 + b * 11, { tekuk: 0.05, kepala: 9 }).kepala, j: JADWAL.gulirKepala });
   }
 
-  const sempit = vw < 720;
-  // Lengkung panah mengecil untuk jarak jauh, supaya busurnya tidak keluar layar.
-  const tekukUntuk = (dari, ke, arah) => arah * 0.22 * Math.min(1, 150 / Math.hypot(ke[0] - dari[0], ke[1] - dari[1]));
-
-  if (saklar) {
-    // Tepat di bawah saklar; di layar sempit rata kiri di bawah bilah.
-    let kiri = sempit ? tepi + 4 : jepit(saklar.x + saklar.w / 2 - 70, tepi, vw - tepi - lebarCatatan);
-    const atas = saklar.y + saklar.h + (sempit ? 52 : 68);
-    const m = halangan[0];
-    if (!sempit && musik && tumpang({ x: kiri, y: atas, w: lebarCatatan, h: TINGGI.saklar }, m)) kiri = m.x + m.w + 16;
-    const dari = [kiri + 30, atas - 8];
-    const ke = [saklar.x + saklar.w * 0.4, saklar.y + saklar.h + 14];
-    const tekuk = tekukUntuk(dari, ke, ke[0] > dari[0] ? -1 : 1);
-    coret.push({ id: "saklarLingkar", d: (b) => lingkar(saklar, 31 + b * 17), j: JADWAL.saklarLingkar });
-    coret.push({ id: "saklarPanah", d: (b) => panah(dari, ke, 41 + b * 19, { tekuk }).batang, j: JADWAL.saklarPanah });
-    coret.push({ id: "saklarKepala", d: (b) => panah(dari, ke, 41 + b * 19, { tekuk }).kepala, j: JADWAL.saklarKepala });
-    catatan.saklar = { x: kiri, y: atas, lebar: lebarCatatan };
-  }
-
-  if (musik) {
-    const cx = musik.x + musik.w / 2;
-    const cy = musik.y + musik.h / 2;
-    const s = catatan.saklar;
-    let kiri;
-    let atas;
-    let dari;
-    let ke;
-    if (sempit) {
-      // Di bawah catatan saklar, rata kanan, panah naik ke cakram.
-      kiri = vw - tepi - lebarCatatan;
-      atas = (s ? s.y + TINGGI.saklar + 22 : musik.y + musik.h + 60);
-      dari = [kiri + lebarCatatan * 0.72, atas - 8];
-      ke = [cx, musik.y + musik.h + 12];
-    } else {
-      // Di samping cakram, panah mendatar; turun melewati catatan saklar bila menimpanya.
-      const kanan = cx < vw / 2;
-      kiri = jepit(kanan ? musik.x + musik.w + 56 : musik.x - 56 - lebarCatatan, tepi, vw - tepi - lebarCatatan);
-      atas = cy - 10;
-      if (s && tumpang({ x: kiri, y: atas, w: lebarCatatan, h: TINGGI.musik }, { x: s.x, y: s.y, w: s.lebar, h: TINGGI.saklar }, 16)) atas = s.y + TINGGI.saklar + 24;
-      dari = kanan ? [kiri - 8, atas + 10] : [kiri + lebarCatatan + 8, atas + 10];
-      ke = kanan ? [musik.x + musik.w + 12, cy] : [musik.x - 12, cy];
+  sasaran.forEach((s, i) => {
+    const k = s.kotak;
+    const h = tinggiCatatan(s.teks, lebar, s.judul);
+    const jarak = Math.min(64, vh * 0.08);
+    const cx = k.x + k.w / 2;
+    const cy = k.y + k.h / 2;
+    // Calon letak catatan, urut menurut sisi yang paling lapang dulu.
+    const calon = {
+      bawah: { x: jepit(cx - lebar * 0.3, tepi, vw - tepi - lebar), y: k.y + k.h + jarak },
+      atas: { x: jepit(cx - lebar * 0.3, tepi, vw - tepi - lebar), y: k.y - jarak - h },
+      kanan: { x: k.x + k.w + jarak, y: jepit(cy - 10, batasAtas + 8, vh - tepi - h) },
+      kiri: { x: k.x - jarak - lebar, y: jepit(cy - 10, batasAtas + 8, vh - tepi - h) },
+    };
+    const urut = (cy < vh / 2 ? ["bawah", "atas"] : ["atas", "bawah"]).concat(cx < vw / 2 ? ["kanan", "kiri"] : ["kiri", "kanan"]);
+    const muat = (c) => c.x >= tepi && c.x + lebar <= vw - tepi && c.y >= batasAtas + 8 && c.y + h <= vh - tepi;
+    const bebas = (c) => !halangan.some((r) => tumpang({ ...c, w: lebar, h }, r, 6));
+    let sisi = urut.find((n) => muat(calon[n]) && bebas(calon[n]));
+    // Semua sisi tertutup: geser turun dari sisi pertama sampai bebas, atau pakai sisi pertama yang muat.
+    let pos = sisi ? calon[sisi] : null;
+    if (!pos) {
+      sisi = urut.find((n) => muat(calon[n])) ?? urut[0];
+      pos = { ...calon[sisi] };
+      for (let n = 0; n < 12 && !bebas(pos) && pos.y + h + 24 <= vh - tepi; n++) pos.y += 24;
     }
-    const tekuk = tekukUntuk(dari, ke, 1);
-    coret.push({ id: "musikLingkar", d: (b) => lingkar(musik, 53 + b * 23, { pad: 8 }), j: JADWAL.musikLingkar });
-    coret.push({ id: "musikPanah", d: (b) => panah(dari, ke, 61 + b * 29, { tekuk }).batang, j: JADWAL.musikPanah });
-    coret.push({ id: "musikKepala", d: (b) => panah(dari, ke, 61 + b * 29, { tekuk }).kepala, j: JADWAL.musikKepala });
-    catatan.musik = { x: kiri, y: atas, lebar: lebarCatatan };
-  }
+    const kotakCatatan = { x: pos.x, y: pos.y, w: lebar, h };
+    halangan.push(kotakCatatan);
 
-  return { coret: coret.map((c) => ({ id: c.id, j: c.j, varian: Array.from({ length: VARIAN }, (_, b) => c.d(b)) })), catatan, tetikus, sentuh };
+    // Panah dari tepi catatan yang menghadap sasaran ke tepi sasaran (14 px di luarnya).
+    const balik = { bawah: "atas", atas: "bawah", kanan: "kiri", kiri: "kanan" }[sisi];
+    const ujung = titikTepi(k, sisi);
+    const ke = [ujung[0] + (sisi === "kanan" ? 14 : sisi === "kiri" ? -14 : 0), ujung[1] + (sisi === "bawah" ? 14 : sisi === "atas" ? -14 : 0)];
+    const pangkal = titikTepi(kotakCatatan, balik);
+    const dari =
+      sisi === "bawah" || sisi === "atas"
+        ? [jepit(ke[0], pos.x + 24, pos.x + lebar - 24), pangkal[1] + (sisi === "bawah" ? -8 : 8)]
+        : [pangkal[0] + (sisi === "kanan" ? -8 : 8), pos.y + 10];
+    const panjang = Math.hypot(ke[0] - dari[0], ke[1] - dari[1]) || 1;
+    const tekuk = (i % 2 ? 1 : -1) * 0.22 * Math.min(1, 150 / panjang);
+    const j = jadwalSasaran(i);
+    const benih = 31 + i * 101;
+    coret.push({ id: `${s.id}Lingkar`, d: (b) => lingkar(k, benih + b * 17, { pad: k.w < 60 ? 8 : 10 }), j: j.lingkar });
+    coret.push({ id: `${s.id}Panah`, d: (b) => panah(dari, ke, benih + 7 + b * 19, { tekuk }).batang, j: j.panah });
+    coret.push({ id: `${s.id}Kepala`, d: (b) => panah(dari, ke, benih + 7 + b * 19, { tekuk }).kepala, j: j.kepala });
+    catatan[s.id] = { x: pos.x, y: pos.y, lebar, tinggi: h, sisi, t: j.catatan };
+  });
+
+  return {
+    coret: coret.map((c) => ({ id: c.id, j: c.j, varian: Array.from({ length: VARIAN }, (_, b) => c.d(b)) })),
+    catatan,
+    tetikus,
+    sentuh,
+    getar: mulaiGetar(sasaran.length),
+  };
 }
-
