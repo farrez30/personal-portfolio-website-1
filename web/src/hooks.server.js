@@ -4,24 +4,25 @@ import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { alihLokalLama } from '#lib/lokal-lama.js';
 
-/** @type {import('@sveltejs/kit').Handle} */
+/** @type {import('@sveltejs/kit/hooks').Handle} */
 export const lokalLama = ({ event, resolve }) => {
 	const tujuan = alihLokalLama(event.url);
 	if (tujuan) redirect(308, tujuan);
 	return resolve(event);
 };
 
-/** @type {import('@sveltejs/kit').Handle} */
+/** @type {import('@sveltejs/kit/hooks').Handle} */
 export const paraglide = ({ event, resolve }) =>
 	paraglideMiddleware(
 		event.request,
-		({ request, locale }) => {
-			event.request = request;
-			return resolve(event, {
-				transformPageChunk: ({ html }) =>
-					html.replace('%paraglide.lang%', locale).replace('%paraglide.dir%', getTextDirection(locale))
-			});
-		},
+		({ request, locale }) =>
+			resolve(
+				{ ...event, request },
+				{
+					transformPageChunk: ({ html }) =>
+						html.replace('%paraglide.lang%', locale).replace('%paraglide.dir%', getTextDirection(locale))
+				}
+			),
 		{ onRedirect: tanpaGarisAkhir }
 	);
 
@@ -40,7 +41,7 @@ function tanpaGarisAkhir(res) {
 
 // Situs baru tinggal di *.vercel.app sendiri sampai setara dengan yang lama (ADR 0055), jadi
 // semua halamannya noindex (app.html juga memuat meta robots).
-/** @type {import('@sveltejs/kit').Handle} */
+/** @type {import('@sveltejs/kit/hooks').Handle} */
 export const noindex = async ({ event, resolve }) => {
 	const res = await resolve(event);
 	res.headers.set('X-Robots-Tag', 'noindex, nofollow');

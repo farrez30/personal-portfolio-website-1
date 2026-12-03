@@ -22,7 +22,7 @@
 	<title>{m.meta_title()}</title>
 	<meta name="description" content={m.meta_description()} />
 	{#each locales as l (l)}
-		<link rel="alternate" hreflang={l} href={new URL(localizeHref('/', { locale: l }), page.url).href} />
+		<link rel="alternate" hreflang={l} href={new URL(localizeHref('/', { locale: l }), page.url.href).href} />
 	{/each}
 </svelte:head>
 

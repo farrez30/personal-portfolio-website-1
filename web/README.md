@@ -1,54 +1,27 @@
-# sv
+# web/
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+SvelteKit version of farrez.vercel.app (ADR 0047, plan in `docs/tulis-ulang.md`). Lives beside the
+Next app until cut-over (ADR 0050, 0055) and deploys to its own Vercel project, `farrez-web`
+(root `web/`), noindex until it matches the old site.
 
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
-
-```sh
-# create a new project
-npx sv create my-app
+```powershell
+npm install
+npm run dev      # converts ../messages, then vite dev
+npm test         # Vitest: message conversion, locale routing, old-locale redirects
+npm run build    # see the Windows note below
 ```
 
-To recreate this project with the same configuration:
+- **Text** stays in `../messages/{en,id}.json`. `scripts/pesan.mjs` turns it into Paraglide's format in
+  `web/messages/` (not committed) before every dev, test and build: `meta.title` becomes
+  `m.meta_title()`, dashes in slugs become underscores, ICU plurals become inlang variants.
+- **Locales:** `/en/...` and `/id/...`, always prefixed. `/` picks cookie, then Accept-Language, then
+  `en`. `/de`, `/ja`, `/nl` and their subpaths answer 308 to `/en/...` (`src/lib/lokal-lama.js`).
+- **Tokens and fonts** come from `../app/globals.css` by path; fonts are self-hosted through Fontsource.
+- **Motion:** Lenis starts once in `src/routes/+layout.svelte`; GSAP code runs inside `gsap.context()`
+  in `$effect` and reverts on cleanup.
+- **Shared 3D modules** in `../components/stasiun/` and the plain modules of `pembuka/` and `musik/` are
+  imported by path; `tests/modul-bersama.test.mjs` at the repo root keeps them free of React and Next.
 
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --types jsdoc --add sveltekit-adapter="adapter:vercel" paraglide="languageTags:en,id+demo:no" vitest="usages:unit" --install npm web
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+On Windows without Developer Mode, `npm run build` finishes the Vite build and then stops at the
+adapter with `EPERM ... symlink`: adapter-vercel links function folders. Use `npx vite preview` for a
+local check; the Vercel build on Linux is the full build.
