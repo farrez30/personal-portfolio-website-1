@@ -42,15 +42,22 @@ Immersive home downloads about 2 MB of audio before the world is ready on mobile
 
 **Slice 0, `web/` part: done 4 Dec 2026** (`crates/` is slice 2's session). SvelteKit 3.4, Svelte 5.60,
 adapter-vercel 7.0, Paraglide JS 3.2 (JS with JSDoc, like the rest of the repo). Vercel project
-**`farrez-web`** (`prj_dJ06pGVCPxEEdbL4cvtZWE7F5t4G`, team farrez30s-projects, root `web/`, Node 24.x,
-Git-connected, no Vercel Authentication so the `*.vercel.app` URLs are public and rely on noindex).
+**`farrez-web`** (`prj_dJ06pGVCPxEEdbL4cvtZWE7F5t4G`, team farrez30s-projects, Node 24.x, Git-connected,
+no Vercel Authentication so the `*.vercel.app` URLs are public and rely on noindex). It builds from the
+repo root, not with Root Directory `web`: Vercel checks the Root Directory before the Ignored Build Step,
+so every branch without `web/` failed and put a red "Vercel – farrez-web" check on other sessions' PRs.
+Settings now: Ignored Build Step `if [ -d web ]; then exit 1; else exit 0; fi`, install
+`npm ci --prefix web`, build `npm run build --prefix web` then copy `web/.vercel/output` to
+`.vercel/output` (Build Output API), framework "Other". Move back to Root Directory `web` once every open
+branch contains `web/`.
 Production URL after the first merge to `master`: https://farrez-web.vercel.app. Every page carries
 `<meta name="robots" content="noindex, nofollow">` and `X-Robots-Tag: noindex, nofollow`. How it is put
 together: `web/README.md`. The old project `farrez-cstz` and its alias were not touched.
 
 Open items from slice 0:
-- No ignored-build step yet, so every push builds both projects. Add one (changes under `web/`,
-  `messages/`, `app/globals.css` and the shared component folders) if build minutes run short.
+- The Ignored Build Step only checks that `web/` exists, so every push on a branch with `web/` builds both
+  projects. Narrow it to changes under `web/`, `messages/`, `app/globals.css` and the shared component
+  folders if build minutes run short.
 - `web/project.inlang/settings.json` loads the message-format plugin from jsDelivr at build time, pinned
   to 4.6.3; a jsDelivr outage fails the build.
 

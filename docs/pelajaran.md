@@ -155,6 +155,13 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   `gitProviderOptions.createDeployments: "disabled"` (push tidak men-deploy). `nodeVersion` juga ditolak
   saat POST dan harus dipasang lewat PATCH. Lain kali, baca balik setelan project baru dan bandingkan
   dengan `GET /v9/projects/farrez-cstz` sebelum menunggu deployment.
+- **Project Vercel kedua di repo yang sama ikut membangun setiap branch, termasuk branch sesi lain.**
+  Dengan Root Directory `web`, semua branch yang belum punya `web/` gagal ("The specified Root Directory
+  does not exist") dan memasang cek merah "Vercel – farrez-web" di PR mereka. Ignored Build Step tidak
+  menolong, karena Vercel memeriksa Root Directory lebih dulu. Yang jalan: build dari akar repo dengan
+  Ignored Build Step `[ -d web ]` dan `--prefix web` (rinciannya di `docs/tulis-ulang.md`), lalu redeploy
+  deployment yang terlanjur gagal supaya status GitHub-nya berganti hijau. Lain kali, sebelum
+  menyambungkan project baru ke repo yang dipakai banyak sesi, pastikan branch tanpa foldernya dilewati.
 - **Heredoc di alat Bash memadatkan `\\` jadi `\`** (sudah tercatat di aturan global) dan merusak regex
   `/[/\\]/` di `vite.config.js`. Lain kali, berkas yang memuat garis miring terbalik ditulis dengan Write
   atau Edit.

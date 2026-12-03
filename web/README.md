@@ -2,7 +2,8 @@
 
 SvelteKit version of farrez.vercel.app (ADR 0047, plan in `docs/tulis-ulang.md`). Lives beside the
 Next app until cut-over (ADR 0050, 0055) and deploys to its own Vercel project, `farrez-web`
-(root `web/`), noindex until it matches the old site.
+(built with `--prefix web` from the repo root; settings in `docs/tulis-ulang.md`), noindex until it
+matches the old site.
 
 ```powershell
 npm install
