@@ -19,7 +19,7 @@ import { gambarAtlas, uvWilayah } from "./layar.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
-import { rangkaStasiun } from "./peta.js";
+import { rangkaStasiun, ZOOM_GLOBE } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
@@ -597,6 +597,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let geserTujuan = 0;
   let kotor = true;
   let terlihat = true;
+  // Zoom globe di babak penutup (Ctrl+gulir, cubit dua jari, tombol): posisi dan titik lihat kamera dikali faktor ini
+  // dari pusat bumi, jadi bumi tetap di tempatnya di bingkai. Batasnya di peta.js ZOOM_GLOBE. Kembali ke 1 begitu kamera pergi dari babak penutup.
+  let zoomGlobe = 1;
+  let zoomTujuan = 1;
+  const jarakPenutup = () => Math.hypot(...poseAnchor(iPenutup, tegak).posisi);
+  const batasZoom = () => [ZOOM_GLOBE.dekat / jarakPenutup(), ZOOM_GLOBE.jauh];
+  const zoomPose = (p) => (p.tahap === "globe" && zoomGlobe !== 1 ? { ...p, posisi: p.posisi.map((v) => v * zoomGlobe), lihat: p.lihat.map((v) => v * zoomGlobe) } : p);
   let waktuUji = null;
   const sekarang = () => waktuUji ?? performance.now();
   // Jam globe (detik): dibekukan selama zoom ke modul lab dan selama di modul, supaya jalur zoom
@@ -620,7 +627,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const relLab = () => buatRel(tahap.lab?.susunan.rak.length ?? 7, tegak);
   // Pose sasaran babak kini: dorongan pelan, atau di modul lab posisi rel ditambah dekat loker.
   const sasaranDari = (tj, t) => {
-    if (!tj.rel) return poseDalam(tj, geser);
+    if (!tj.rel) return zoomPose(poseDalam(tj, geser));
     const p = poseRel(relLab(), geser, { henti: !hp, potong: kurangiGerak });
     if (!buka || !tahap.lab) return p;
     // pindah loker dari panel (Berikutnya): kamera langsung di depan loker baru
@@ -788,6 +795,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       buka = null;
       kotor = true;
     }
+    // Zoom globe mendekati tujuannya dalam skala log (laju sama saat mendekat dan menjauh), langsung bila gerak dikurangi.
+    if (indeks !== iPenutup && !blend) zoomTujuan = 1;
+    if (zoomGlobe !== zoomTujuan) {
+      const [a, b] = [Math.log(zoomGlobe), Math.log(zoomTujuan)];
+      const n = kurangiGerak ? b : a + (b - a) * Math.min(1, dt * 9);
+      zoomGlobe = Math.abs(n - b) < 1e-3 ? zoomTujuan : Math.exp(n);
+      kotor = true;
+    }
     const sasaran = sasaranDari(tujuan, t);
     if (buka) kotor = true;
     if (blend) {
@@ -833,7 +848,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     tahap.peta?.atur(kurangiGerak || indeks > iLangkah ? 1 : indeks === iLangkah && !blend ? (geser - 0.08) / 0.62 : 0);
     // Jaringan kota dunia dan putaran bumi hanya saat kamera diam di babak penutup; putaran otomatis juga berhenti
     // bila dijeda atau gerak dikurangi (jamGlobe tetap 0 atau beku), dan saat dijeda bumi menahan arah tarikan pengguna.
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt });
+    // Satelit seukuran di layar seperti di pose babak: mengecil saat kamera globe mendekat (zoom, serah terima).
+    const poseGlobe = pose.tahap === "globe" ? pose : pose.silang?.tahap === "globe" ? pose.silang : null;
+    const skalaSatelit = poseGlobe ? Math.min(1, Math.hypot(...poseGlobe.posisi) / jarakPenutup()) : 1;
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
@@ -1010,6 +1028,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         tahap.globe.seret.lepas(kurangiGerak ? 1 : diam);
         kotor = true;
       },
+    },
+    // Zoom globe (DuniaV5: Ctrl+gulir dan tombol, seret.js: cubit). faktor > 1 menjauh. Hanya saat kamera diam di
+    // babak penutup; kembalian false supaya pemanggil membiarkan peristiwanya (zoom halaman peramban) jalan.
+    zoom(faktor) {
+      if (!(indeks === iPenutup && !blend && tahap.globe)) return false;
+      const [dekat, jauh] = batasZoom();
+      zoomTujuan = Math.min(jauh, Math.max(dekat, zoomTujuan * faktor));
+      kotor = true;
+      return true;
     },
     setTerlihat(v) {
       if (v && !terlihat) kotor = true;

@@ -94,6 +94,9 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   siang dan malam dipilih dari arah matahari. Dari pose penutup tetap tidak ada daratan siang yang tampak (yang
   tampak hanya fajar atmosfer), karena itu memang yang terlihat dari orbit; belahan siang terlihat saat bumi
   ditarik. Lain kali, benda yang diterangi satu sumber cahaya diuji juga dari sisi sebaliknya (`--seret`).
+- **Tombol yang harus ikut satu babak dunia 3D tidak bisa `position: sticky` di seksinya** (4 Des 2026). Di HP titik
+  anchor penutup jatuh dekat ujung seksi, jadi tombol sticky ikut tergulir keluar. Yang jalan: `position: fixed` dan
+  tampil lewat `html[data-babak-dunia]` yang diisi DuniaV5 dari anchor aktif.
 
 ## 3 Des 2026, petunjuk kapur dan ajakan kontak
 

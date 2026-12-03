@@ -98,3 +98,94 @@
 .cerita-kerja--dunia .bab--penutup .bab__seret[data-seret] {
   cursor: grabbing;
 }
+
+/* Tombol zoom bumi (ZoomGlobe.jsx): tetap di pojok kanan bawah layar selama kamera di babak penutup (DuniaV5 menandai
+   babaknya di html[data-babak-dunia]), samar sampai disentuh atau difokus. Latar globe selalu gelap, jadi warnanya
+   terang di kedua tema. Pemutar musik di kiri bawah, penanda bab di kanan tengah. */
+.bab__zoom {
+  display: none;
+}
+
+.cerita-kerja--dunia .bab--penutup .bab__zoom {
+  display: block;
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  z-index: 3;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s linear, visibility 0s linear 0.3s;
+}
+
+html[data-babak-dunia="penutup"] .cerita-kerja--dunia .bab--penutup .bab__zoom {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s linear, visibility 0s;
+}
+
+.bab__zoom-isi {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: rgb(22 24 44 / 0.35);
+  opacity: 0.5;
+  transition: opacity 0.2s linear;
+}
+
+.bab__zoom-isi:hover,
+.bab__zoom-isi:focus-within {
+  opacity: 1;
+}
+
+.bab__zoom-isi[data-tampil="0"] {
+  opacity: 0.35;
+}
+
+.bab__zoom-tombol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(236 232 225 / 0.1);
+  color: #ece8e1;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color 0.15s linear, transform 0.1s ease-out;
+}
+
+.bab__zoom-tombol:hover {
+  background: rgb(236 232 225 / 0.2);
+}
+
+.bab__zoom-tombol:active {
+  transform: scale(0.92);
+}
+
+.bab__zoom-tombol:focus-visible {
+  outline: 2px solid var(--fokus);
+  outline-offset: 2px;
+}
+
+/* HP: teks penutup di bawah, cakram musik di kanan atas; tombol menumpuk tegak di kanan, sedikit di atas tengah. */
+@media (max-width: 767px) {
+  .cerita-kerja--dunia .bab--penutup .bab__zoom {
+    right: 0.75rem;
+    bottom: auto;
+    top: 34svh;
+  }
+
+  .bab__zoom-isi {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bab__zoom,
+  .bab__zoom-isi,
+  .bab__zoom-tombol {
+    transition: none;
+  }
+}
