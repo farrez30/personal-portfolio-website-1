@@ -9,7 +9,7 @@
 import { SKALA_PETA, PUSAT_PETA } from "./peta.js";
 
 // frek: ukuran sistem awan terbesar (sekitar 6.371/frek km); ambang dan lebar: tepi gumpal; pita: tambahan per lintang.
-export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.5, lebar: 0.1, itcz: 0.07, subtropis: 0.07, badai: 0.05 };
+export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.56, lebar: 0.06, itcz: 0.07, subtropis: 0.07, badai: 0.05 };
 // Peta datar: awan mulai tampak sesudah kamera melewati awan 3D serah terima kota (tinggi kamera peta, satuan peta).
 export const MUNCUL_PETA = [150, 300];
 const A = AWAN_GLOBAL;
@@ -29,8 +29,8 @@ float nilaiAwan(vec3 p) {
     mix(mix(hashAwan(i + vec3(0., 0., 1.)), hashAwan(i + vec3(1., 0., 1.)), u.x), mix(hashAwan(i + vec3(0., 1., 1.)), hashAwan(i + vec3(1., 1., 1.)), u.x), u.y),
     u.z);
 }
-// d: arah satuan bola (sumbu y ke kutub utara). Hasil 0 cerah sampai 1 awan tebal.
-float tutupAwan(vec3 d, int n) {
+// d: arah satuan bola (sumbu y ke kutub utara). Nilai mentah; awan di atas ambang.
+float nilaiTutup(vec3 d, int n) {
   vec3 p = d * ${f(A.frek)};
   float s = 0., a = .5, t = 0.;
   for (int k = 0; k < ${oktaf}; k++) {
@@ -41,17 +41,25 @@ float tutupAwan(vec3 d, int n) {
     a *= .5;
   }
   float y = abs(d.y);
-  float v = s / t + ${f(A.itcz)} * (1. - smoothstep(.05, .3, y)) - ${f(A.subtropis)} * (1. - smoothstep(0., .12, abs(y - .45))) + ${f(A.badai)} * smoothstep(.7, .85, y);
-  return smoothstep(${f(A.ambang)}, ${f(A.ambang + A.lebar)}, v);
+  return s / t + ${f(A.itcz)} * (1. - smoothstep(.05, .3, y)) - ${f(A.subtropis)} * (1. - smoothstep(0., .12, abs(y - .45))) + ${f(A.badai)} * smoothstep(.7, .85, y);
 }
-// Warna di bawah awan: tanah sedikit gelap di bayangan (awan yang bergeser ke barat laut), lalu gumpal krem
-// berperut lilac (warna awan 3D, awan.js WARNA_AWAN).
+// Tutupan lembut 0 cerah sampai 1 awan tebal (bayangan dan sisi malam).
+float tutupAwan(vec3 d, int n) {
+  return smoothstep(${f(A.ambang - A.lebar / 2)}, ${f(A.ambang + A.lebar / 2)}, nilaiTutup(d, n));
+}
+// Gumpal bergaya sama dengan awan 3D serah terima kota (awan3d.js): tepi tajam selebar satu piksel di zoom berapa pun
+// (fwidth), pita perut lilac di tepi, puncak krem di dalam, garis tinta tipis, dan bayangan di tanah yang bergeser ke
+// barat laut supaya ketinggiannya terbaca.
 vec3 lapisAwan(vec3 tanah, vec3 d, int n) {
-  float c = tutupAwan(d, n);
+  float v = nilaiTutup(d, n);
+  float w = max(fwidth(v), 1e-4);
+  float c = smoothstep(${f(A.ambang)} - w, ${f(A.ambang)} + w, v);
+  float puncak = smoothstep(${f(A.ambang + 0.035)} - w, ${f(A.ambang + 0.035)} + w, v);
+  float garis = 1. - smoothstep(0., 1.5 * w, abs(v - ${f(A.ambang)}));
   float bayang = tutupAwan(normalize(d + vec3(.004, .003, -.004)), 3);
-  tanah *= 1. - .16 * bayang * (1. - c);
-  vec3 awan = mix(vec3(.86, .83, .93), vec3(1., .985, .955), smoothstep(.35, 1., c));
-  return mix(tanah, awan, c * .9);
+  tanah *= 1. - .14 * bayang * (1. - c);
+  vec3 awan = mix(vec3(.8, .74, .88), vec3(1., .98, .94), puncak);
+  return mix(mix(tanah, awan, c * .93), vec3(.33, .3, .42), garis * .5);
 }
 // Bujur dan lintang peta datar (peta.js keLokal) ke arah satuan bola (peta.js keBola).
 vec3 arahPeta(vec3 p) {
@@ -88,7 +96,7 @@ const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-/** Tutupan awan di arah satuan d (sama dengan tutupAwan GLSL). */
+/** Tutupan lembut di arah satuan d (sama dengan tutupAwan GLSL); di atas 0,5 berarti di dalam gumpal. */
 export function tutupAwan(d, n = A.oktaf) {
   let p = d.map((v) => v * A.frek);
   let [s, a, t] = [0, 0.5, 0];
@@ -100,5 +108,5 @@ export function tutupAwan(d, n = A.oktaf) {
   }
   const y = Math.abs(d[1]);
   const v = s / t + A.itcz * (1 - smooth(0.05, 0.3, y)) - A.subtropis * (1 - smooth(0, 0.12, Math.abs(y - 0.45))) + A.badai * smooth(0.7, 0.85, y);
-  return smooth(A.ambang, A.ambang + A.lebar, v);
+  return smooth(A.ambang - A.lebar / 2, A.ambang + A.lebar / 2, v);
 }

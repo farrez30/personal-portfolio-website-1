@@ -360,17 +360,33 @@ export function buatGlobe({ ramp, hp, siap }) {
       uniforms: seragamKulit,
       side: THREE.DoubleSide,
       vertexShader: `
-        attribute vec2 aPeta;
+        attribute vec2 aPeta, aTepi;
+        attribute float aLuar;
         uniform float lengkung, sS;
         uniform vec3 sL, sE, sN;
         uniform vec2 sLihat;
         varying vec3 vN;
+        varying vec2 vTepi;
+        varying float vLuar;
         void main() {
           vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);
           vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
+          vTepi = aTepi;
+          vLuar = aLuar;
           gl_Position = projectionMatrix * viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
         }`,
-      fragmentShader: "varying vec3 vN; void main() { gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.); }",
+      // Bagian yang memudar di pass warna (tepi lembar, baris lewat kutub) ditandai alfa 0,5: pass akhir tidak menarik
+      // garis tinta di sana, jadi tepi yang sudah pudar tidak tersisa sebagai garis yang melayang.
+      fragmentShader: `
+        uniform float lengkung;
+        varying vec3 vN;
+        varying vec2 vTepi;
+        varying float vLuar;
+        void main() {
+          vec2 t = smoothstep(0., .03, vTepi) * smoothstep(0., .03, 1. - vTepi);
+          float pudar = t.x * t.y * (1. - vLuar * smoothstep(.4, .8, lengkung));
+          gl_FragColor = vec4(normalize(vN) * .5 + .5, pudar < .97 ? .5 : 1.);
+        }`,
     });
     return k;
   })();

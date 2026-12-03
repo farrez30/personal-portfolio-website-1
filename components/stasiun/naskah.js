@@ -563,9 +563,10 @@ function balikRampa(l) {
 // ada detail; dengan titik merah yang sama besar (rancangan ADR 0036) lompatannya 5.000 kali.
 export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.36 };
 // Awan peta melebur sepanjang sisa jalan sesudah tukar, sebagai bagian dari log jejak bingkai titik tukar sampai
-// pose babak: mulai sesudah silang selesai (saat itu peta mulai bergeser ke pose babak) dan habis menjelang akhir.
+// pose babak: mulai sesudah silang selesai (saat itu peta mulai bergeser ke pose babak) dan habis di 80% jalan, saat
+// lapisan awan global (awanGlobal.js) sudah penuh di tanah peta, jadi awan 3D seolah turun menjadi dek di bawahnya.
 // Dulu rentangnya tetap dalam satuan log (0,35 sampai 1,1), jadi di layar lebar awan habis dalam 0,45 s.
-export const BUKA_SERAH = [0.28, 0.97];
+export const BUKA_SERAH = [0.25, 0.8];
 const skema = new Map();
 export function skemaSerahPeta(a, b) {
   const kunci = `${a.posisi}|${b.posisi}|${a.fov}`;
