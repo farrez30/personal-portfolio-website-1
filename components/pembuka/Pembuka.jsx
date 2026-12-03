@@ -2,129 +2,143 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
+import { usePathname } from "@/i18n/navigation";
 import { useMode } from "@/components/mode/ModeProvider";
 import { VARIAN } from "./coretan";
-import { JADWAL, tataPembuka } from "./tata";
+import { tataCatatan } from "./tata";
+import { cariSkenario, kunciLihat } from "./skenario";
 import "./pembuka.css";
 
-// Pembuka kunjungan pertama (varian 1 "dua catatan coretan", dipilih Farrez 3 Des 2026 dari
-// _referensi/portofolio-arah/versi-ringan/): begitu dunia 3D siap, adegan diredupkan dan
-// dikaburkan, lalu catatan berkapur menunjuk tiga hal: gulir untuk masuk, saklar Ringan, dan
-// tombol musik. Gulir, klik, atau tombol apa pun menutupnya; tampil sekali saja.
-// Tidak menyentuh components/stasiun: hanya menunggu .stasiun[data-siap].
+// Petunjuk kapur (Farrez 3 Des 2026; awalnya pembuka beranda, varian 1 di
+// _referensi/portofolio-arah/versi-ringan/). Skenario per halaman di skenario.js: adegan diredupkan,
+// lalu catatan berkapur menunjuk sasarannya, garisnya menggambar diri dan bergetar. Tampil sendiri
+// sekali di kunjungan pertama (skenario `otomatis`), dan diputar ulang lewat tombol "?" di bilah
+// (event "petunjuk:buka"). Gulir, klik, atau tombol apa pun menutupnya.
+// Tidak menyentuh components/stasiun: hanya menunggu selektor `siap` skenarionya.
 
-const TEKS = {
-  judul: { id: "Masuk saja.", en: "Step inside." },
-  sub: { id: "Kantor, kota, lalu stasiun. Gulir pelan-pelan saja.", en: "The office, the city, then the station. Scroll at your own pace." },
-  ayo: { id: "Ayo", en: "Let's go" },
-  gulir: { id: "atau langsung gulir", en: "or just scroll" },
-  geser: { id: "atau langsung geser", en: "or just swipe" },
-  saklarJudul: { id: "Buru-buru?", en: "In a hurry?" },
-  saklar: { id: "Mode Ringan isinya sama, tanpa 3D. Bisa ganti lagi kapan saja, di sini.", en: "Light has the same story without the 3D. Switch back anytime, up here." },
-  musik: { id: "Musiknya di sini. Putar atau jeda kapan saja.", en: "The soundtrack lives here. Play or pause anytime." },
-};
-
-const KUNCI = "pembuka";
 const TUNGGU_SIAP = 25000;
 
 const rect = (el) => {
   const r = el?.getBoundingClientRect();
-  return r && r.width > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  return r && r.width > 0 && r.bottom > 0 && r.top < innerHeight ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
 };
-
-// Tombol musik yang sedang terlihat: cakram kecil (Pembuka mengecilkan panel lebih dulu), atau
-// tombol putar bila panelnya masih terbuka.
-const cariMusik = () => document.querySelector(".vinyl-reopen.is-shown") ?? document.querySelector(".vinyl-player:not(.is-hidden) .vinyl-btn");
+const ambil = (cari) => (typeof cari === "function" ? cari() : document.querySelector(cari));
 
 export default function Pembuka() {
   const locale = useLocale();
+  const jalur = usePathname();
   const { mode, setMode } = useMode();
-  const [tampil, setTampil] = useState(false);
+  const [skenario, setSkenario] = useState(null);
   const [keluar, setKeluar] = useState(false);
   const [tata, setTata] = useState(null);
   const tengah = useRef(null);
   const svg = useRef(null);
   const tombol = useRef(null);
-  const L = (x) => x[locale] ?? x.en;
+  const L = (x) => x?.[locale] ?? x?.en;
+  const s = cariSkenario(jalur, mode);
 
-  // Syarat tampil: mode Imersif pilihan otomatis (pengunjung belum pernah memilih), belum pernah
-  // melihat pembuka, di puncak halaman, dan dunia siap sebelum batas waktu.
+  const tampilkan = useCallback((sk) => {
+    setKeluar(false);
+    setTata(null);
+    setSkenario(sk);
+  }, []);
+
+  // Otomatis: belum pernah melihat skenario ini (untuk beranda Imersif: juga belum pernah memilih
+  // mode sendiri), bagiannya siap, dan sudah di layar (puncak halaman, atau seksi `ruang`).
   useEffect(() => {
-    if (mode !== "imersif" || tampil) return;
-    let simpan = {};
+    if (!s?.otomatis || skenario) return;
+    let lihat = null;
+    let pilihMode = null;
     try {
-      simpan = { mode: localStorage.getItem("mode"), lihat: localStorage.getItem(KUNCI) };
+      lihat = localStorage.getItem(kunciLihat(s));
+      pilihMode = localStorage.getItem("mode");
     } catch {}
-    if (simpan.mode || simpan.lihat || /uji-/.test(location.search) || scrollY > 40) return;
-    let mo;
+    if (lihat || /uji-/.test(location.search)) return;
+    if (s.id === "beranda-imersif" && (pilihMode || scrollY > 40)) return;
     const mulai = performance.now();
+    let jam;
     const cek = () => {
-      if (document.querySelector(".stasiun[data-siap]")) {
-        mo?.disconnect();
-        if (scrollY <= 40 && performance.now() - mulai < TUNGGU_SIAP) setTampil(true);
-        return true;
-      }
-      return false;
+      if (performance.now() - mulai > TUNGGU_SIAP && !s.ruang) return clearInterval(jam);
+      if (s.siap && !document.querySelector(s.siap)) return;
+      if (s.ruang) {
+        const r = document.querySelector(s.ruang)?.getBoundingClientRect();
+        if (!r || r.top > 40 || r.bottom < innerHeight) return;
+      } else if (scrollY > 40) return clearInterval(jam);
+      clearInterval(jam);
+      tampilkan(s);
     };
-    if (cek()) return;
-    mo = new MutationObserver(cek);
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-siap"] });
-    const batas = setTimeout(() => mo.disconnect(), TUNGGU_SIAP);
-    return () => {
-      mo.disconnect();
-      clearTimeout(batas);
+    jam = setInterval(cek, 250);
+    return () => clearInterval(jam);
+  }, [s, skenario, tampilkan]);
+
+  // Diputar ulang dari tombol "?": ke puncak halaman atau ke seksi `ruang`, lalu tampil.
+  useEffect(() => {
+    const buka = () => {
+      if (!s) return;
+      const target = s.ruang ? document.querySelector(s.ruang) : null;
+      if (target) target.scrollIntoView({ block: "start" });
+      else scrollTo({ top: 0, behavior: "instant" });
+      setTimeout(() => tampilkan(s), 450);
     };
-  }, [mode, tampil]);
+    window.addEventListener("petunjuk:buka", buka);
+    return () => window.removeEventListener("petunjuk:buka", buka);
+  }, [s, tampilkan]);
 
   const tutup = useCallback(() => {
     try {
-      localStorage.setItem(KUNCI, "1");
+      if (skenario) localStorage.setItem(kunciLihat(skenario), "1");
     } catch {}
     setKeluar(true);
-  }, []);
+  }, [skenario]);
 
-  // Selama pembuka terbuka, judul hero di belakangnya disembunyikan supaya tidak ada dua judul
-  // yang bertumpuk; judul baru memudar masuk setelah pembuka selesai memudar keluar.
+  // Pindah mode atau halaman saat terbuka: tutup.
   useEffect(() => {
-    if (!tampil) return;
-    document.documentElement.dataset.pembuka = "";
-    return () => delete document.documentElement.dataset.pembuka;
-  }, [tampil]);
+    if (skenario && s?.id !== skenario.id) tutup();
+  }, [s, skenario, tutup]);
 
-  // Setelah memudar (pembuka.css, 450 ms), lepas dari DOM.
   useEffect(() => {
     if (!keluar) return;
-    const jam = setTimeout(() => setTampil(false), 480);
+    const jam = setTimeout(() => {
+      setSkenario(null);
+      setKeluar(false);
+      window.dispatchEvent(new CustomEvent("petunjuk:tutup"));
+    }, 480);
     return () => clearTimeout(jam);
   }, [keluar]);
 
-  // Pindah ke Ringan lewat saklar juga menutup pembuka.
+  // Judul hero di belakang disembunyikan selama petunjuk beranda terbuka, supaya tidak bertumpuk
+  // dengan judul pembuka; muncul lagi setelah pembuka lepas.
   useEffect(() => {
-    if (tampil && mode === "ringan") tutup();
-  }, [mode, tampil, tutup]);
+    if (!skenario?.sembunyikanHero) return;
+    document.documentElement.dataset.pembuka = "";
+    return () => delete document.documentElement.dataset.pembuka;
+  }, [skenario]);
 
-  // Ukur letak saklar, tombol musik, dan blok tengah; ulangi saat ukuran layar berubah.
-  // Ukur letak saklar, tombol musik, dan ikon tetikus. Panel musik dikecilkan dulu; selama terbuka,
-  // letak diperiksa ulang tiap 300 ms (cakram musik bergerak saat mengecil, layar bisa di-resize).
+  // Ukur sasaran. Panel musik dikecilkan dulu bila skenarionya menunjuk musik; selama terbuka, letak
+  // diperiksa ulang tiap 300 ms (cakram bergerak saat mengecil, layar bisa di-resize).
   useLayoutEffect(() => {
-    if (!tampil) return;
-    window.dispatchEvent(new CustomEvent("musik:lipat"));
+    if (!skenario) return;
+    if (skenario.lipatMusik) window.dispatchEvent(new CustomEvent("musik:lipat"));
     const sentuh = matchMedia("(pointer: coarse)").matches;
+    const bilah = document.querySelector(".bilah")?.getBoundingClientRect().bottom ?? 64;
     let terakhir = "";
     const ukur = () => {
+      const sasaran = skenario.sasaran
+        .map((x) => ({ id: x.id, kotak: rect(ambil(x.cari)), judul: L(x.judul), teks: L((sentuh && x.teksSentuh) || x.teks) }))
+        .filter((x) => x.kotak);
       const k = {
         vw: innerWidth,
         vh: innerHeight,
-        saklar: rect(document.querySelector(".saklar")),
-        musik: rect(cariMusik()),
-        tetikus: rect(tengah.current?.querySelector(".pembuka-tetikus")),
+        sasaran,
         tengah: rect(tengah.current),
+        tetikus: rect(tengah.current?.querySelector(".pembuka-tetikus")),
         sentuh,
+        batasAtas: bilah,
       };
       const sidik = JSON.stringify(k, (_, v) => (typeof v === "number" ? Math.round(v / 4) : v));
       if (sidik === terakhir) return;
       terakhir = sidik;
-      setTata(tataPembuka(k));
+      setTata({ ...tataCatatan(k), teks: Object.fromEntries(sasaran.map((x) => [x.id, x])) });
     };
     ukur();
     tombol.current?.focus({ preventScroll: true });
@@ -134,29 +148,35 @@ export default function Pembuka() {
       clearInterval(jam);
       removeEventListener("resize", ukur);
     };
-  }, [tampil]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [skenario, locale]);
 
-  // Gulir, sentuh-geser, atau tombol navigasi menutup pembuka.
+  // Gulir, sentuh-geser, atau tombol navigasi menutup petunjuk. Dipasang sesudah sedikit jeda supaya
+  // gulir ke puncak dari tombol "?" tidak langsung menutupnya.
   useEffect(() => {
-    if (!tampil || keluar) return;
-    const tombolNav = new Set(["Escape", " ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "End", "Home"]);
+    if (!skenario || keluar) return;
+    const tombolNav = new Set(["Escape", " ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "End", "Home"]);
     const kunci = (e) => tombolNav.has(e.key) && tutup();
     const opsi = { passive: true, capture: true };
-    addEventListener("wheel", tutup, opsi);
-    addEventListener("touchmove", tutup, opsi);
-    addEventListener("scroll", tutup, opsi);
-    addEventListener("keydown", kunci, true);
+    const pasang = setTimeout(() => {
+      addEventListener("wheel", tutup, opsi);
+      addEventListener("touchmove", tutup, opsi);
+      addEventListener("scroll", tutup, opsi);
+      addEventListener("keydown", kunci, true);
+    }, 400);
     return () => {
+      clearTimeout(pasang);
       removeEventListener("wheel", tutup, opsi);
       removeEventListener("touchmove", tutup, opsi);
       removeEventListener("scroll", tutup, opsi);
       removeEventListener("keydown", kunci, true);
     };
-  }, [tampil, keluar, tutup]);
+  }, [skenario, keluar, tutup]);
 
-  // Getar kapur: setelah semua garis tergambar, varian ditukar 10 kali sedetik selama pembuka terbuka.
+  // Getar kapur: setelah semua garis tergambar, varian ditukar 10 kali sedetik selama terbuka.
+  const mulaiGetar = tata?.getar;
   useEffect(() => {
-    if (!tata || keluar) return;
+    if (mulaiGetar == null || keluar) return;
     let b = 0;
     let jam;
     const awal = setTimeout(() => {
@@ -164,12 +184,12 @@ export default function Pembuka() {
         b = (b + 1) % VARIAN;
         svg.current?.setAttribute("data-b", String(b));
       }, 100);
-    }, JADWAL.getar);
+    }, mulaiGetar);
     return () => {
       clearTimeout(awal);
       clearInterval(jam);
     };
-  }, [tata, keluar]);
+  }, [mulaiGetar, keluar]);
 
   // Panjang tiap garis untuk gambar-sendiri (stroke-dashoffset), diukur dari path-nya.
   useLayoutEffect(() => {
@@ -177,43 +197,58 @@ export default function Pembuka() {
     for (const p of svg.current.querySelectorAll("path.v0")) p.style.setProperty("--panjang", String(Math.ceil(p.getTotalLength()) + 2));
   }, [tata]);
 
-  if (!tampil) return null;
-  const c = tata?.catatan ?? {};
-
+  if (!skenario) return null;
   const k = keluar || undefined;
+  const t = skenario.tengah;
+
   return createPortal(
     <>
+      <div className="pembuka-tirai" data-keluar={k} data-tipis={t ? undefined : ""} onClick={tutup} />
       <div
-        className="pembuka-tirai"
+        ref={tengah}
+        className={`pembuka-tengah${t ? "" : " pembuka-tengah--kecil"}`}
         data-keluar={k}
-        onClick={tutup}
-      />
-      <div ref={tengah} className="pembuka-tengah" data-keluar={k} role="dialog" aria-modal="false" aria-labelledby="pembuka-judul">
-        <h2 id="pembuka-judul" className="pembuka-judul">{L(TEKS.judul)}</h2>
-        <p className="pembuka-sub">{L(TEKS.sub)}</p>
-        <button ref={tombol} type="button" className="tombol tombol--utama pembuka-ayo" onClick={tutup}>
-          {L(TEKS.ayo)}
+        role="dialog"
+        aria-modal="false"
+        aria-labelledby={t ? "pembuka-judul" : undefined}
+        aria-label={t ? undefined : locale === "id" ? "Petunjuk" : "Hints"}
+      >
+        {t && (
+          <>
+            <h2 id="pembuka-judul" className="pembuka-judul">{L(t.judul)}</h2>
+            <p className="pembuka-sub">{L(t.sub)}</p>
+          </>
+        )}
+        <button ref={tombol} type="button" className={`tombol tombol--utama pembuka-ayo${t ? "" : " pembuka-ayo--kecil"}`} onClick={tutup}>
+          {t ? L(t.ayo) : locale === "id" ? "Paham" : "Got it"}
         </button>
-        <div className="pembuka-gulir" aria-hidden="true">
-          <span className="pembuka-tetikus" />
-          <span className="pembuka-gulir__teks">{L(tata?.sentuh ? TEKS.geser : TEKS.gulir)}</span>
-        </div>
-        <button type="button" className="sr-only" onClick={() => setMode("ringan")}>
-          {L(TEKS.saklarJudul)} {L(TEKS.saklar)}
-        </button>
+        {t && (
+          <div className="pembuka-gulir" aria-hidden="true">
+            <span className="pembuka-tetikus" />
+            <span className="pembuka-gulir__teks">{L(tata?.sentuh ? t.geser : t.gulir)}</span>
+          </div>
+        )}
+        {/* Isi catatan untuk pembaca layar; catatan yang terlihat aria-hidden. */}
+        <ul className="sr-only">
+          {skenario.sasaran.map((x) => (
+            <li key={x.id}>
+              {L(x.judul)} {L(x.teks)}
+            </li>
+          ))}
+        </ul>
+        {skenario.id === "beranda-imersif" && (
+          <button type="button" className="sr-only" onClick={() => setMode("ringan")}>
+            {locale === "id" ? "Pindah ke mode Ringan" : "Switch to Light mode"}
+          </button>
+        )}
       </div>
       {tata && (
         <>
-          {c.saklar && (
-            <p className="pembuka-catatan" data-keluar={k} style={{ left: c.saklar.x, top: c.saklar.y, width: c.saklar.lebar, "--t": `${JADWAL.catatanSaklar}ms` }} aria-hidden="true">
-              <b>{L(TEKS.saklarJudul)}</b> {L(TEKS.saklar)}
+          {Object.entries(tata.catatan).map(([id, c]) => (
+            <p key={id} className="pembuka-catatan" data-keluar={k} style={{ left: c.x, top: c.y, width: c.lebar, "--t": `${c.t}ms` }} aria-hidden="true">
+              {tata.teks[id]?.judul && <b>{tata.teks[id].judul}</b>} {tata.teks[id]?.teks}
             </p>
-          )}
-          {c.musik && (
-            <p className="pembuka-catatan" data-keluar={k} style={{ left: c.musik.x, top: c.musik.y, width: c.musik.lebar, "--t": `${JADWAL.catatanMusik}ms` }} aria-hidden="true">
-              {L(TEKS.musik)}
-            </p>
-          )}
+          ))}
           <svg ref={svg} className="pembuka-coret" data-keluar={k} data-b="0" aria-hidden="true">
             {tata.coret.map((g) => (
               <g key={g.id} className={g.id === "tetikus" ? "pembuka-g-tetikus" : g.id.startsWith("gulir") ? "pembuka-g-turun" : undefined} style={{ "--t": `${g.j.t}ms`, "--d": `${g.j.d}ms` }}>

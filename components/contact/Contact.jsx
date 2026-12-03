@@ -13,6 +13,7 @@ import Swal from "sweetalert2";
 import { useIsi } from "@/components/isi/IsiProvider";
 import { useMode } from "@/components/mode/ModeProvider";
 import { PERTANYAAN, labelAnggaran, sapaanUntuk, susunBrief } from "./brief";
+import { Senyum, PanahCoret, LingkarCoret } from "@/components/pembuka/CoretKapur";
 import "./contact.css";
 
 const Helix = dynamic(() => import("@/components/imersif/Helix"), { ssr: false });
@@ -23,6 +24,10 @@ const EMAILJS_TEMPLATE = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID || "templat
 const EMAILJS_PUBLIC_KEY = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "sHLzgGlimFe2gylV8";
 
 // Alamat yang ditampilkan dari tautan di CMS, tanpa https:// dan www.
+// Catatan kapur di atas daftar jalur kontak (permintaan Farrez 3 Des 2026). Di berkas ini, bukan
+// messages/*.json, supaya tidak butuh migrasi CMS.
+const AJAK = { id: "Jangan ragu menyapa, ngobrol dulu juga boleh.", en: "Don't hesitate to say hi. A quick chat is fine too." };
+
 const tanpaSkema = (u) => String(u).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 export default function Contact() {
@@ -99,14 +104,21 @@ export default function Contact() {
             {sapa && `${t(`sapa.${sapa}`)} ${t("bantu")}`}
           </p>
           <h2 id="kontak-judul" className="kontak__judul">
-            {t("judul")}
+            {t("judul")} <Senyum className="kontak__senyum" tunda={300} />
           </h2>
           <p className="kontak__teks">{t("teks")}</p>
+          <div className="kontak__ajak">
+            <p>{AJAK[locale] ?? AJAK.en}</p>
+            <PanahCoret lebar={64} tinggi={48} dari={[0.1, 0.1]} ke={[0.45, 0.95]} tekuk={0.3} tunda={500} />
+          </div>
           <ul className="kontak__jalur">
-            {jalur.map(({ href, label, nilai, Ikon }) => (
+            {jalur.map(({ href, label, nilai, Ikon }, i) => (
               <li key={label}>
                 <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
-                  <Ikon aria-hidden="true" />
+                  <span className="kontak__ikon">
+                    <Ikon aria-hidden="true" />
+                    <LingkarCoret benih={i + 1} tunda={700 + i * 180} />
+                  </span>
                   <span className="mono kontak__label">{label}</span>
                   <span>{nilai}</span>
                 </a>

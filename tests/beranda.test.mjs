@@ -10,7 +10,7 @@ const urut = (src, daftar) => daftar.map((s) => src.indexOf(s)).every((v, i, a) 
 
 test("beranda: susunan Ringan, lalu hero, cerita v5, modul lab, klien, kontak (Imersif), lalu tautan ke versi CD", () => {
   const src = baca("app/[locale]/page.jsx");
-  assert.ok(urut(src, ["<DuniaV5", "<Pembuka", "<Ringan", '<div className="hanya-imersif">', "<Gerbang", "<CeritaV5", "<ModulLab", "<Klien", "<Contact", 'href="/arsip/cd"']));
+  assert.ok(urut(src, ["<DuniaV5", "<Ringan", '<div className="hanya-imersif">', "<Gerbang", "<CeritaV5", "<ModulLab", "<Klien", "<Contact", 'href="/arsip/cd"']));
   // tombol "Lihat proyek" menuju modul lab, CV tetap ikut
   assert.match(src, /<Gerbang cv=\{situs\.cv\} proyek="#modul-lab"/);
   assert.doesNotMatch(src, /components\/dunia\/|RakSesuaiMode/);

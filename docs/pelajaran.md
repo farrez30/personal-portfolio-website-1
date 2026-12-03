@@ -81,3 +81,16 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   berpindah diukur ulang, bukan sekali.
 - **Kotak catatan dan judul di belakang tirai saling tembus saat tirai memudar.** Judul hero baru
   dimunculkan setelah pembuka lepas (`html[data-pembuka]`), bukan bersamaan.
+
+## 3 Des 2026, petunjuk kapur dan ajakan kontak
+
+- **Dua berkas yang namanya hanya beda huruf besar (`Coretan.jsx` dan `coretan.js`) tertukar di Windows.**
+  Impor `@/components/pembuka/Coretan` dibaca sebagai `coretan.js`, jadi komponennya "tidak diekspor" dan
+  halaman gagal dirender. Ini juga penyebab `/arsip/cd` gagal di build lokal: `components/dunia/` punya
+  `Dunia.jsx` dan `dunia.js`. Vercel (Linux) membedakannya, jadi produksi aman. Lain kali, jangan beri dua
+  berkas dalam satu folder nama yang hanya beda huruf besar.
+- **`globals.css` membatasi semua svg ke `max-width: 100%`.** Lingkar kapur yang sengaja 12 px lebih lebar
+  dari ikonnya tertekan jadi selebar ikon dan tampak terpotong. Lain kali, svg hiasan yang melewati induknya
+  diberi `max-width: none`.
+- **Wadah bergulir di dalam halaman yang memakai Lenis butuh `data-lenis-prevent`.** `overscroll-behavior`
+  saja tidak cukup: Lenis menangkap roda untuk seluruh halaman (daftar lagu, PR #187).

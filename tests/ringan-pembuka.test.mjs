@@ -7,7 +7,8 @@ import { susunProyek, namaKlien, tahunPendek } from "../components/ringan/susun.
 import { JENIS_PROYEK, URUTAN_PROYEK, RINGAN } from "../content/ringan.js";
 import { proyek } from "../content/proyek.js";
 import { KLIEN } from "../content/klien.js";
-import { tataPembuka, tumpang, JADWAL } from "../components/pembuka/tata.js";
+import { tataCatatan, tumpang, jadwalSasaran, tinggiCatatan } from "../components/pembuka/tata.js";
+import { SKENARIO, cariSkenario } from "../components/pembuka/skenario.js";
 import { acak, lingkar, panah, kapsul, VARIAN } from "../components/pembuka/coretan.js";
 import { pilihModeAwal } from "../components/mode/pilihMode.js";
 
@@ -64,39 +65,77 @@ test("skrip tirai memilih mode yang sama dengan ModeProvider", () => {
   assert.equal(pilihModeAwal(null, { webgl2: true, kurangiGerak: true }), "ringan");
 });
 
-// Kotak catatan menurut tata (tinggi perkiraan sama dengan yang dipakai tata).
-const kotak = (c, h) => ({ x: c.x, y: c.y, w: c.lebar, h });
-
 const LAYAR = [
-  // desktop, cakram musik kiri (letak saat ini di Imersif) dan kanan
   { vw: 1440, vh: 900, saklar: { x: 826, y: 12, w: 166, h: 36 }, musik: { x: 20, y: 120, w: 50, h: 50 } },
   { vw: 1440, vh: 900, saklar: { x: 826, y: 12, w: 166, h: 36 }, musik: { x: 1370, y: 120, w: 50, h: 50 } },
   { vw: 870, vh: 900, saklar: { x: 470, y: 12, w: 160, h: 36 }, musik: { x: 800, y: 104, w: 50, h: 50 } },
-  // HP
   { vw: 390, vh: 844, saklar: { x: 160, y: 14, w: 130, h: 36 }, musik: { x: 328, y: 104, w: 50, h: 50 } },
   { vw: 320, vh: 640, saklar: { x: 120, y: 14, w: 120, h: 34 }, musik: { x: 262, y: 100, w: 46, h: 46 } },
 ];
 
-test("catatan pembuka tidak saling menimpa, tidak menimpa tombol musik, dan tetap di layar", () => {
-  for (const l of LAYAR) {
-    const t = tataPembuka({ ...l, tetikus: { x: l.vw / 2 - 12, y: l.vh * 0.7, w: 24, h: 38 } });
-    const s = kotak(t.catatan.saklar, 92);
-    const m = kotak(t.catatan.musik, 44);
-    const label = `${l.vw}x${l.vh} musik ${l.musik.x}`;
-    assert.ok(!tumpang(s, m, 0), `saklar menimpa musik ${label}`);
-    assert.ok(!tumpang(s, l.musik, 0), `catatan saklar menimpa cakram ${label}`);
-    assert.ok(!tumpang(m, l.musik, 0), `catatan musik menimpa cakram ${label}`);
-    for (const c of [s, m]) {
-      assert.ok(c.x >= 0 && c.x + c.w <= l.vw, `keluar layar mendatar ${label}`);
-      assert.ok(c.y > l.saklar.y + l.saklar.h && c.y + c.h < l.vh, `keluar layar tegak ${label}`);
-    }
+const TEKS_SAKLAR = "Mode Ringan isinya sama, tanpa 3D. Bisa ganti lagi kapan saja, di sini.";
+const TEKS_MUSIK = "Musiknya di sini. Putar atau jeda kapan saja.";
+const tataBeranda = (l, lain = {}) =>
+  tataCatatan({
+    ...l,
+    batasAtas: 60,
+    sasaran: [
+      { id: "saklar", kotak: l.saklar, judul: "Buru-buru?", teks: TEKS_SAKLAR },
+      { id: "musik", kotak: l.musik, teks: TEKS_MUSIK },
+    ],
+    ...lain,
+  });
+
+// Semua kotak yang tidak boleh saling timpa: sasaran, blok tengah, dan semua catatan.
+function periksaTata(t, l, sasaran, tengah, label) {
+  const catatan = Object.entries(t.catatan).map(([id, c]) => ({ id, x: c.x, y: c.y, w: c.lebar, h: c.tinggi }));
+  for (const [i, a] of catatan.entries()) {
+    assert.ok(a.x >= 0 && a.x + a.w <= l.vw, `${a.id} keluar layar mendatar ${label}`);
+    assert.ok(a.y >= 60 && a.y + a.h <= l.vh, `${a.id} keluar layar tegak ${label}`);
+    for (const b of catatan.slice(i + 1)) assert.ok(!tumpang(a, b, 0), `${a.id} menimpa ${b.id} ${label}`);
+    for (const s of sasaran) assert.ok(!tumpang(a, s, 0), `${a.id} menimpa sasaran ${label}`);
+    if (tengah) assert.ok(!tumpang(a, tengah, 0), `${a.id} menimpa blok tengah ${label}`);
   }
+}
+
+test("catatan beranda Imersif tidak saling menimpa, tidak menimpa sasaran atau blok tengah, dan tetap di layar", () => {
+  for (const l of LAYAR) {
+    // Sesuai pembuka.css: di tengah (54%) pada layar lebar, menempel ke bawah pada layar sempit;
+    // tanpa subjudul (lebih pendek) pada layar di bawah 672 px.
+    const tinggi = l.vh < 672 ? 244 : 300;
+    const tengah = { x: l.vw / 2 - 150, y: l.vw < 720 ? l.vh - 20 - tinggi : l.vh * 0.54 - tinggi / 2, w: 300, h: tinggi };
+    const t = tataBeranda(l, { tengah, tetikus: { x: l.vw / 2 - 12, y: tengah.y + 200, w: 24, h: 38 } });
+    assert.deepEqual(Object.keys(t.catatan), ["saklar", "musik"]);
+    periksaTata(t, l, [l.saklar, l.musik], tengah, `${l.vw}x${l.vh} musik ${l.musik.x}`);
+  }
+});
+
+test("catatan Ringan (empat sasaran, tanpa blok tengah) tidak saling menimpa di desktop dan HP", () => {
+  for (const l of [LAYAR[0], LAYAR[3]]) {
+    const kerja = { x: 128, y: l.vh * 0.62, w: 140, h: 44 };
+    const surel = { x: l.vw < 720 ? 190 : 300, y: l.vh * 0.62, w: 180, h: 44 };
+    const sasaran = [
+      { id: "kerja", kotak: kerja, teks: "Semua proyek, satu baris per proyek. Arahkan kursor untuk melihat gambarnya." },
+      { id: "surel", kotak: surel, teks: "Klik untuk menyalin email saya." },
+      { id: "saklar", kotak: l.saklar, judul: "Mau versi 3D?", teks: "Pindah ke Imersif di sini, kapan saja." },
+      { id: "musik", kotak: { x: 20, y: l.vh - 80, w: 50, h: 50 }, teks: TEKS_MUSIK },
+    ];
+    const t = tataCatatan({ vw: l.vw, vh: l.vh, batasAtas: 60, sasaran });
+    assert.equal(Object.keys(t.catatan).length, 4);
+    periksaTata(t, l, sasaran.map((x) => x.kotak), null, `ringan ${l.vw}`);
+  }
+});
+
+test("sasaran yang tidak ada di layar dilewati, bukan digambar di tempat kosong", () => {
+  const t = tataCatatan({ vw: 1440, vh: 900, sasaran: [] });
+  assert.deepEqual(t.coret, []);
+  assert.deepEqual(t.catatan, {});
 });
 
 test("tiap coretan punya tiga varian berbeda (getar kapur) yang sama tiap kali dihitung", () => {
   const l = LAYAR[0];
-  const a = tataPembuka({ ...l, tetikus: { x: 708, y: 600, w: 24, h: 38 } });
-  const b = tataPembuka({ ...l, tetikus: { x: 708, y: 600, w: 24, h: 38 } });
+  const a = tataBeranda(l, { tetikus: { x: 708, y: 600, w: 24, h: 38 } });
+  const b = tataBeranda(l, { tetikus: { x: 708, y: 600, w: 24, h: 38 } });
   assert.deepEqual(a.coret, b.coret);
   assert.deepEqual(a.coret.map((c) => c.id), ["tetikus", "gulirPanah", "gulirKepala", "saklarLingkar", "saklarPanah", "saklarKepala", "musikLingkar", "musikPanah", "musikKepala"]);
   for (const c of a.coret) {
@@ -108,7 +147,7 @@ test("tiap coretan punya tiga varian berbeda (getar kapur) yang sama tiap kali d
 
 test("panah turun sendiri di bawah tetikus (atau ponsel di layar sentuh), menunjuk arah gulir", () => {
   for (const sentuh of [false, true]) {
-    const t = tataPembuka({ ...LAYAR[3], tetikus: { x: 183, y: 560, w: 24, h: 38 }, sentuh });
+    const t = tataBeranda(LAYAR[3], { tetikus: { x: 183, y: 560, w: 24, h: 38 }, sentuh });
     const batang = t.coret.find((c) => c.id === "gulirPanah").varian[0];
     const [, , y0] = batang.match(/^M([\d.]+) ([\d.]+)/).map(Number);
     const ujung = t.coret.find((c) => c.id === "gulirKepala").varian[0].match(/L([\d.]+) ([\d.]+)/).slice(1).map(Number);
@@ -129,20 +168,57 @@ test("coretan: acak berbenih tetap, lingkaran menutup lebih dari satu putaran, p
   assert.ok(kapsul({ x: 0, y: 0, w: 24, h: 38 }, 1).startsWith("M"));
 });
 
-test("jadwal: garis panah digambar setelah lingkarannya, getar setelah garis terakhir", () => {
-  assert.ok(JADWAL.saklarPanah.t >= JADWAL.saklarLingkar.t + JADWAL.saklarLingkar.d * 0.9);
-  assert.ok(JADWAL.musikPanah.t >= JADWAL.musikLingkar.t + JADWAL.musikLingkar.d * 0.9);
-  const akhir = Math.max(...Object.values(JADWAL).filter((v) => typeof v === "object").map((v) => v.t + v.d));
-  assert.ok(JADWAL.getar >= akhir, "getar mulai sebelum semua garis selesai");
+test("jadwal: tiap sasaran berurutan, panah setelah lingkarannya, catatan setelah panah mulai, getar setelah garis terakhir", () => {
+  for (let i = 0; i < 4; i++) {
+    const j = jadwalSasaran(i);
+    assert.ok(j.panah.t >= j.lingkar.t + j.lingkar.d);
+    assert.ok(j.kepala.t >= j.panah.t + j.panah.d);
+    assert.ok(j.catatan > j.lingkar.t);
+    if (i) assert.ok(j.lingkar.t > jadwalSasaran(i - 1).lingkar.t);
+  }
+  assert.ok(tataBeranda(LAYAR[0]).getar >= jadwalSasaran(1).kepala.t + jadwalSasaran(1).kepala.d);
 });
 
-test("pembuka: sekali saja, hanya Imersif otomatis, menunggu dunia siap, panel musik dikecilkan dulu", () => {
-  const src = baca("components/pembuka/Pembuka.jsx");
-  assert.match(src, /if \(simpan\.mode \|\| simpan\.lihat \|\| \/uji-\/\.test\(location\.search\) \|\| scrollY > 40\) return;/);
-  assert.match(src, /\.stasiun\[data-siap\]/);
-  assert.match(src, /localStorage\.setItem\(KUNCI, "1"\)/);
-  assert.match(src, /new CustomEvent\("musik:lipat"\)/);
-  assert.match(baca("app/[locale]/page.jsx"), /<Pembuka \/>/);
+test("perkiraan tinggi catatan naik dengan panjang teks dan judul", () => {
+  assert.ok(tinggiCatatan("a b c", 240) < tinggiCatatan(TEKS_SAKLAR, 240));
+  assert.ok(tinggiCatatan(TEKS_SAKLAR, 240, "Judul") > tinggiCatatan(TEKS_SAKLAR, 240));
+});
+
+test("skenario: tiap halaman punya sasaran dua bahasa; beranda Imersif dan arsip tampil sendiri, Ringan hanya lewat tombol", () => {
+  for (const sk of SKENARIO) {
+    assert.ok(sk.sasaran.length > 0, sk.id);
+    for (const x of sk.sasaran) assert.ok(x.teks.id && x.teks.en && x.cari, `${sk.id}/${x.id}`);
+  }
+  assert.equal(cariSkenario("/", "imersif").id, "beranda-imersif");
+  assert.equal(cariSkenario("/", "ringan").otomatis, false);
+  assert.equal(cariSkenario("/arsip/cd", "imersif").ruang, "#rak");
+  assert.equal(cariSkenario("/arsip/cd", "ringan").id, "arsip-rak-ringan");
+  assert.equal(cariSkenario("/proyek/jeda", "ringan"), null);
+});
+
+test("petunjuk: dipasang sekali di layout, tombol ? di bilah memutar ulang, colekan sekali saja", () => {
+  assert.match(baca("app/[locale]/layout.jsx"), /<Pembuka \/>/);
+  assert.doesNotMatch(baca("app/[locale]/page.jsx"), /Pembuka/);
+  const pb = baca("components/pembuka/Pembuka.jsx");
+  assert.match(pb, /window\.addEventListener\("petunjuk:buka", buka\)/);
+  assert.match(pb, /localStorage\.setItem\(kunciLihat\(skenario\), "1"\)/);
+  assert.match(pb, /new CustomEvent\("musik:lipat"\)/);
+  const tb = baca("components/pembuka/TombolBantuan.jsx");
+  assert.match(tb, /if \(!ada\) return null;/);
+  assert.match(tb, /new CustomEvent\("petunjuk:buka"\)/);
+  assert.match(tb, /localStorage\.setItem\(KUNCI_COLEK, "1"\)/);
+  assert.match(baca("components/bilah/Bilah.jsx"), /<TombolBantuan \/>/);
+});
+
+test("ajakan kontak berkapur ada di penutup Ringan dan di kontak Imersif", () => {
+  const r = baca("components/ringan/Ringan.jsx");
+  assert.match(r, /<Senyum /);
+  assert.match(r, /<PanahCoret /);
+  assert.match(r, /<LingkarCoret /);
+  assert.ok(RINGAN.ajak.id && RINGAN.ajak.en);
+  const c = baca("components/contact/Contact.jsx");
+  assert.match(c, /<Senyum /);
+  assert.match(c, /<LingkarCoret benih=\{i \+ 1\}/);
 });
 
 test("musik: mulai di interaksi pertama, kecuali pengunjung pernah menjeda lewat tombol", () => {

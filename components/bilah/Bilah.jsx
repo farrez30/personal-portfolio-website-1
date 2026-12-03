@@ -6,6 +6,7 @@ import ModeSwitch from "@/components/mode/ModeSwitch";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import TombolSuara from "./TombolSuara";
 import TombolJeda from "./TombolJeda";
+import TombolBantuan from "@/components/pembuka/TombolBantuan";
 import "./bilah.css";
 
 // Di halaman arsip versi lama, tautan teks ke versi terbaru di samping nama: logo saja tidak dikenali
@@ -45,6 +46,7 @@ export default function Bilah() {
           </nav>
           <TombolJeda />
           <TombolSuara />
+          <TombolBantuan />
           <ThemeToggle />
         </div>
       </div>

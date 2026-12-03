@@ -21,13 +21,13 @@
 .kontak__jalur {
   list-style: none;
   padding: 0;
-  margin: 2rem 0 0;
+  margin: 0.5rem 0 0;
   display: grid;
 }
 
 .kontak__jalur a {
   display: grid;
-  grid-template-columns: 1.25rem 6.5rem 1fr;
+  grid-template-columns: 2rem 6.5rem 1fr;
   align-items: center;
   gap: 0.75rem;
   min-height: 52px;
@@ -174,7 +174,7 @@
   }
 
   .kontak__jalur a {
-    grid-template-columns: 1.25rem 5.5rem 1fr;
+    grid-template-columns: 2rem 5.5rem 1fr;
   }
 }
 
@@ -196,4 +196,51 @@
 .helix figcaption {
   color: var(--ink-3);
   font-size: 0.75rem;
+}
+
+/* Ajakan berkapur (CoretKapur.jsx): senyum di ujung judul, catatan dengan panah ke daftar jalur, dan
+   lingkar kapur di sekeliling ikon tiap jalur. */
+.kontak__senyum {
+  vertical-align: -0.1em;
+  width: 0.9em;
+  height: 0.9em;
+  color: var(--aksen);
+}
+
+.kontak__ajak {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin: 1.25rem 0 0.25rem;
+}
+
+.kontak__ajak p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  max-width: 30ch;
+}
+
+.kontak__ajak .coret {
+  flex: none;
+  margin-top: 0.3rem;
+  color: var(--ink-3);
+}
+
+.kontak__ikon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+}
+
+.kontak__ikon .coret {
+  color: var(--ink-3);
+}
+
+.kontak__jalur a:hover .kontak__ikon .coret {
+  color: var(--aksen);
 }

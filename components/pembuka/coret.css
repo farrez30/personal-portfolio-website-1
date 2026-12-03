@@ -1,0 +1,58 @@
+/* Coretan kapur di dalam halaman (CoretKapur.jsx). Garis tersembunyi sampai masuk layar
+   (data-tampil), lalu varian 0 menggambar dirinya; sesudah itu varian ditukar lewat data-b. */
+.coret {
+  display: inline-block;
+  /* globals.css membatasi svg ke max-width 100%; lingkar sengaja lebih lebar dari induknya. */
+  max-width: none;
+  overflow: visible;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+.coret path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.coret[data-tampil] path.v0 {
+  stroke-dasharray: var(--panjang, 300);
+  stroke-dashoffset: var(--panjang, 300);
+  animation: coret-gores var(--d) cubic-bezier(0.65, 0, 0.35, 1) var(--t) forwards;
+}
+
+.coret[data-tampil][data-b="0"] path.v0,
+.coret[data-tampil][data-b="1"] path.v1,
+.coret[data-tampil][data-b="2"] path.v2 {
+  opacity: 1;
+}
+
+@keyframes coret-gores {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Lingkar di sekeliling ikon tautan: lebih besar sedikit dari induknya. */
+.coret--lingkar {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .coret[data-tampil] path.v0 {
+    stroke-dasharray: none;
+    animation: coret-pudar 500ms ease both;
+  }
+}
+
+@keyframes coret-pudar {
+  from {
+    opacity: 0;
+  }
+}

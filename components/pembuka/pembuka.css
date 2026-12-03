@@ -43,6 +43,12 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   animation: pembuka-pudar 600ms var(--pembuka-masuk) both;
 }
 
+/* Petunjuk tanpa blok tengah (halaman biasa): redup lebih tipis supaya isinya tetap terbaca. */
+.pembuka-tirai[data-tipis] {
+  background: rgb(14 13 12 / 0.4);
+  backdrop-filter: blur(5px) brightness(0.55);
+}
+
 .pembuka-tengah {
   position: fixed;
   z-index: 38;
@@ -82,10 +88,38 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   transform: scale(0.97);
 }
 
+/* Layar sempit: blok tengah menempel ke bawah supaya catatan di bawah bilah punya ruang; layar
+   pendek tanpa subjudul. */
 @media (max-width: 44.9375rem) {
-  .pembuka-tengah {
-    top: 63%;
+  .pembuka-tengah:not(.pembuka-tengah--kecil) {
+    top: auto;
+    bottom: 1.25rem;
+    transform: translateX(-50%);
   }
+}
+
+@media (max-height: 42rem) {
+  .pembuka-sub {
+    display: none;
+  }
+
+  .pembuka-gulir {
+    margin-top: 1.25rem;
+  }
+}
+
+/* Tanpa blok tengah: hanya tombol "Paham" kecil di bawah tengah layar. */
+.pembuka-tengah--kecil {
+  top: auto;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  width: auto;
+}
+
+.pembuka-ayo--kecil {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
 }
 
 /* Petunjuk gulir: tetikus kapur dengan roda yang turun (layar sentuh: panah geser yang naik). */
@@ -272,5 +306,69 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   html .pembuka-catatan {
     animation-name: pembuka-pudar !important;
     animation-duration: 500ms !important;
+  }
+}
+
+/* Tombol "?" di bilah. Colekan: goyang tiga kali dan lingkaran kapur menggambar dirinya. */
+.tombol-bantuan {
+  position: relative;
+}
+
+.tombol-bantuan[data-colek] {
+  animation: bantuan-goyang 900ms ease-in-out 2;
+}
+
+.tombol-bantuan__kapur {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tombol-bantuan__kapur path {
+  fill: none;
+  stroke: var(--aksen);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: var(--panjang, 200);
+  stroke-dashoffset: var(--panjang, 200);
+  animation: pembuka-gores 650ms var(--pembuka-gores) 150ms forwards, pembuka-pudar-keluar 500ms ease 2100ms forwards;
+}
+
+@keyframes bantuan-goyang {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: -14deg;
+  }
+  40% {
+    rotate: 12deg;
+  }
+  60% {
+    rotate: -8deg;
+  }
+  80% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes pembuka-pudar-keluar {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .tombol-bantuan[data-colek] {
+    animation: none;
+  }
+
+  html .tombol-bantuan__kapur path {
+    stroke-dasharray: none;
+    animation: pembuka-pudar 300ms ease both, pembuka-pudar-keluar 500ms ease 2100ms forwards !important;
   }
 }
