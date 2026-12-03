@@ -130,7 +130,7 @@ function siapkan(o) {
 // Penanda merah serah terima kota ke peta: jari-jari dalam piksel CSS, warna titik Jakarta peta.
 export const PENANDA_PX = 5;
 
-export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {} } = {}) {
+export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = false, daftar = [], kontak = "", arsip = "", saatMasuk = () => {}, saatRantai = () => {} } = {}) {
   const hp = matchMedia("(pointer: coarse)").matches || innerWidth < 768;
   const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -717,6 +717,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     masukLalu = v;
     saatMasuk(v);
   };
+  // Kamera sedang menjalani rantai anchor: kartu teks tujuan menunggu sampai kamera sampai (KartuBabak.jsx).
+  let rantaiLalu = false;
+  const laporRantai = () => {
+    const v = !!(rantai.length || blend?.rantai);
+    if (v === rantaiLalu) return;
+    rantaiLalu = v;
+    saatRantai(v);
+  };
   // Kemajuan (0..1) perpindahan yang sedang berjalan, dalam sumbu jalurnya.
   const eKini = () => blend.e0 + (1 - blend.e0) * Math.min(1, (sekarang() - blend.t0) / blend.dur);
   const keAnchor = (i) => {
@@ -817,6 +825,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const dt = Math.min(0.1, (t - waktuLalu) / 1000);
     waktuLalu = t;
     lapor();
+    laporRantai();
     if (!terlihat || !tujuan) return false;
     // Dorongan mengikuti gulir dengan sedikit pelembut supaya gulir roda tidak tersendat.
     const g = kurangiGerak ? geserTujuan : geser + (geserTujuan - geser) * Math.min(1, dt * 10);

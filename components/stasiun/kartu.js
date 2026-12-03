@@ -81,6 +81,7 @@ export function buatPengendali({ jumlah, kurangiGerak = false, setel, keluarMs, 
   let anchor = -1;
   let tujuan = -1;
   let tTujuan = 0;
+  let tLepas = 0;
   let aktif = -1;
   let arah = 1;
 
@@ -94,7 +95,7 @@ export function buatPengendali({ jumlah, kurangiGerak = false, setel, keluarMs, 
       return aktif;
     },
     opasitas: (i, t) => opasitas(kartu[i], t),
-    langkah(y, tinggi, titik, t) {
+    langkah(y, tinggi, titik, t, tahan = false) {
       const perubahan = [];
       const lalu = anchor;
       const a = anchorKartu(y, tinggi, titik, anchor);
@@ -110,12 +111,16 @@ export function buatPengendali({ jumlah, kurangiGerak = false, setel, keluarMs, 
           aktif = -1;
         }
       }
-      if (tujuan >= 0 && aktif !== tujuan && t - tTujuan >= tunda) {
+      // Selama kamera masih menjalani rantai anchor (gulir lebih cepat dari kamera), kartu tujuan menunggu:
+      // kartu lama tetap keluar, kartu baru masuk saat kamera sampai (masukan Farrez 4 Des 2026).
+      if (tahan) tLepas = t;
+      const mulai = Math.max(tTujuan, tLepas);
+      if (tujuan >= 0 && aktif !== tujuan && !tahan && t - mulai >= tunda) {
         ubah(tujuan, 1, durMasuk, t);
         perubahan.push({ i: tujuan, fase: "masuk", varian: varianMasuk(tujuan, arah), arah });
         aktif = tujuan;
       }
-      const tunggu = tujuan >= 0 && aktif !== tujuan ? Math.max(0, tTujuan + tunda - t) : null;
+      const tunggu = tujuan >= 0 && aktif !== tujuan && !tahan ? Math.max(0, mulai + tunda - t) : null;
       return { perubahan, tunggu };
     },
   };
