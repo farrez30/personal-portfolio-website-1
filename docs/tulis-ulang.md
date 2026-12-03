@@ -1,0 +1,43 @@
+# Rewrite to SvelteKit and Rust: plan
+
+Decisions: ADR 0047 (rewrite), 0050-0056 (stack and plan); 0052 supersedes the Worker part of 0045. Board with options, research and sources:
+`D:\projects\ayam\_referensi\portofolio-arah\tulis-ulang\index.html`. Baseline runs and the measuring script:
+`..\tulis-ulang\baseline\` (`ukur.mjs`, `tabel.mjs`, raw Lighthouse JSON).
+
+## Baseline to beat (production b362aef, 3 Dec 2026, median of 3, cold cache)
+
+| Page | Score | LCP ms | TBT ms | CLS | KB | JS KB |
+|---|---|---|---|---|---|---|
+| Home, Light (`/en`) | 45 | 3,950 | 2,391 | 0.297 | 1,918 | 344 |
+| Home, Immersive (`/en`) | 39 | 3,129 | 5,857 | 0.714 | 714 | 569 |
+| Project (`/en/proyek/viralytics`) | 83 | 2,742 | 494 | 0 | 477 | 344 |
+
+World ready (`stasiun:siap`): 1,810 ms desktop; 29,639 ms on a phone profile (CPU 4x, 1.6 Mbps, 150 ms RTT,
+software WebGL). Lighthouse 12 mobile, simulated throttling, headless Chrome on Farrez's PC; compare only runs
+from the same script on the same PC.
+
+Findings that do not need the rewrite: the CLS on both homes is the music player (0.297 Light from
+`section.vinyl-player--lipat`, 0.714 Immersive in 2 of 3 runs from `section.vinyl-player`); 1.4 MB of the Light home is project illustrations loaded eagerly; the
+Immersive home downloads about 2 MB of audio before the world is ready on mobile.
+
+## Slices
+
+| # | Slice | Done when |
+|---|---|---|
+| 0 | Scaffold `web/` (SvelteKit 3, adapter-vercel 7, Paraglide) and `crates/`; second Vercel project, noindex | shell deploys in both locales |
+| 1 | Light version and shell, project and architecture pages, lab hub, contact | Light home beats baseline |
+| 2 | Rust API on ayam-pod (ADR 0052, 0053): Axum + sqlx, Tunnel hostname, bank guest codes, visitor events, Google login proxy spike for Sveltia (`api_root`) | bank zone login works; spike answers the `api_root` question |
+| 3 | Content to JSON, Sveltia at `/admin` through the Google login proxy (ADR 0051) | an admin edit shows after deploy |
+| 4 | Immersive: Svelte host for the shared 3D modules, story text, chalk hints, music player | world ready at or under baseline |
+| 5 | Zone rewrites and redirects in `vercel.json` | every old URL answers 200 or a redirect |
+| 6 | Tests (pure modules as is, components in Vitest) and the baseline gate in CI | green |
+| 7 | Cut-over (ADR 0055): merge 3D branches, move shared folders into `web/`, move the alias | production measured, rollback rehearsed |
+| 8 | Archive `/arsip/cd` ported (ADR 0056) | old project can retire |
+| 9 | Chat agent (ADR 0045-0049) on the new stack | separate project |
+
+## Rules while both sites live in this repo
+
+- `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of
+  React, Next and `@/` imports: the new site imports them by path.
+- A change to DuniaV5, KartuBabak or ModulLab is made in the React and the Svelte version.
+- New ADRs for the rewrite go in `docs/decisions/` as usual.
