@@ -1,7 +1,7 @@
 # 0045. Chat agent backend: Cloudflare Worker, Tunnel to the LiteLLM gateway on ayam-pod
 
 - Date: 2026-12-03
-- Status: Accepted
+- Status: Accepted. The Worker part is superseded by ADR 0052 (Axum on ayam-pod).
 
 ## Context
 The portfolio gets a public chat agent with a mascot (ADR 0049). LLM calls must go through Farrez's own LiteLLM
