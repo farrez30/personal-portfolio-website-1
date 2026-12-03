@@ -164,3 +164,11 @@ test("gerak: masuk layar pertama tanpa JS, gerak dikurangi tetap memudar, bukan 
   const pb = baca("components/pembuka/pembuka.css");
   assert.match(pb, /html\[data-pembuka\] \.gerbang__tempel > \.wadah \{\s*opacity: 0;/);
 });
+
+test("tirai pembuka: hanya backdrop-filter baku, tanpa pasangan -webkit- yang membuatnya dibuang minifier", () => {
+  const css = baca("components/pembuka/pembuka.css");
+  const awal = css.indexOf(".pembuka-tirai {");
+  const tirai = css.slice(awal, css.indexOf("}", awal));
+  assert.match(tirai, /\n  backdrop-filter: blur\(9px\)/);
+  assert.doesNotMatch(tirai, /-webkit-backdrop-filter/);
+});
