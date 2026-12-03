@@ -52,3 +52,18 @@ test("arah dua: daftar modul lab menaut ke /arsip/cd, bilah arsip menaut ke vers
   const bilah = baca("components/bilah/Bilah.jsx");
   assert.match(bilah, /pathname\.startsWith\("\/arsip\/"\) && \(\s*<Link href="\/" className="bilah__terbaru">/);
 });
+
+// Masukan Farrez 4 Des 2026: tautan ke versi lama dibuat menarik, berupa kartu bergambar rak CD
+// dengan ikon piringan dan panah, bukan satu baris teks kecil.
+test("tautan versi CD di ujung beranda: kartu bergambar, ikon piringan, dua bahasa", () => {
+  const src = baca("app/[locale]/page.jsx");
+  assert.match(src, /className="arsip-cd__kartu"/);
+  assert.match(src, /src="\/assets\/cerita\/rilis\.webp" alt=""/);
+  assert.match(src, /<PiVinylRecordBold aria-hidden="true" \/>/);
+  assert.match(src, /<PiArrowRightBold aria-hidden="true"/);
+  assert.ok(existsSync(new URL("../public/assets/cerita/rilis.webp", import.meta.url)));
+  for (const k of ["label", "judul", "sub"]) assert.match(src, new RegExp(`${k}: \{ id: "[^"]+", en: "[^"]+" \}`), k);
+  const css = baca("components/stasiun/stasiun.css");
+  assert.match(css, /\.arsip-cd__kartu:focus-visible/);
+  assert.match(css, /\.arsip-cd \{\s*padding-block: 1\.5rem 8rem;/);
+});

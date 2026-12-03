@@ -193,3 +193,18 @@ test("kabut di belakang teks bab tidak berujung tajam di desktop", () => {
   assert.match(css, /\.cerita-kerja--dunia \.bab__teks::before \{[^}]*mask-image:\s*linear-gradient\(to right, transparent/);
   assert.match(css, /\.cerita-kerja--dunia \.bab__teks::before \{[^}]*mask-composite: intersect;/);
 });
+
+// Masukan Farrez 4 Des 2026: versi ringkas (Ringan) di /arsip/cd bertele-tele karena tiap bab
+// setinggi satu layar. Ringan kini satu baris rapat per bab; tinggi selayar hanya milik Imersif.
+test("bab mode Ringan rapat: tanpa tinggi selayar, gambar kecil di kiri, garis antarbab", () => {
+  const css = baca("components/cerita/cerita.css");
+  const dasar = css.match(/\n\.bab \{[^}]*\}/)[0];
+  assert.doesNotMatch(dasar, /min-height/);
+  assert.doesNotMatch(dasar, /border-top/, "garis antarbab hanya untuk Ringan");
+  assert.match(css, /\.bab__isi \{[^}]*grid-template-columns: minmax\(8rem, 17rem\) minmax\(0, 1fr\)/);
+  assert.match(css, /\.bab__gambar \{\s*order: -1;/);
+  assert.doesNotMatch(css, /\.bab:nth-child\(even\)/, "tidak lagi zig-zag kiri-kanan");
+  assert.match(css, /\.cerita-kerja:not\(\.cerita-kerja--dunia\) \.bab \{\s*border-top/);
+  // Imersif tetap memakai tinggi berbobot untuk tur kamera.
+  assert.match(css, /\.cerita-kerja--dunia \.bab \{[^}]*min-height: calc\(var\(--bobot\) \* 100svh\)/);
+});

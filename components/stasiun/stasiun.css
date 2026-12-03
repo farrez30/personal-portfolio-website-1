@@ -56,15 +56,99 @@
 }
 
 /* Tautan ke versi rak CD di ujung beranda (ADR 0026). */
+/* Ruang bawah setinggi pemutar musik yang menempel di kiri bawah, supaya kartu tidak tertutup di
+   ujung halaman. */
 .arsip-cd {
-  padding-block: 1.5rem 3rem;
-  font-size: 0.8rem;
-  color: var(--ink-3);
+  padding-block: 1.5rem 8rem;
 }
 
-.arsip-cd a {
-  color: inherit;
-  text-underline-offset: 0.2em;
+/* Kartu kecil: potret rak CD dari dunia lama, label berikon piringan, dan panah. */
+.arsip-cd__kartu {
+  display: grid;
+  grid-template-columns: clamp(6.5rem, 22vw, 9.5rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  max-width: 34rem;
+  padding: 0.6rem 1.1rem 0.6rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-kotak);
+  background: var(--bg-2);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    translate 0.2s ease;
+}
+
+.arsip-cd__gambar {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: calc(var(--r-kotak) - 0.35rem);
+  background: #0b0a09;
+}
+
+.arsip-cd__teks {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.arsip-cd__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--aksen);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.arsip-cd__label svg {
+  font-size: 1.15em;
+}
+
+.arsip-cd__judul {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.arsip-cd__sub {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.arsip-cd__panah {
+  color: var(--ink-3);
+  font-size: 1.1rem;
+  transition:
+    color 0.2s ease,
+    translate 0.2s ease;
+}
+
+.arsip-cd__kartu:hover,
+.arsip-cd__kartu:focus-visible {
+  border-color: var(--aksen);
+}
+
+.arsip-cd__kartu:hover .arsip-cd__panah,
+.arsip-cd__kartu:focus-visible .arsip-cd__panah {
+  color: var(--aksen);
+  translate: 0.2rem 0;
+}
+
+.arsip-cd__kartu:active {
+  translate: 0 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arsip-cd__kartu,
+  .arsip-cd__panah {
+    transition: none;
+  }
 }
 
 /* Zona putar globe di seksi penutup (seret.js, ADR 0031). Menutupi seluruh seksi di bawah teks: geseran mendatar dan

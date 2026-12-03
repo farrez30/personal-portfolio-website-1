@@ -35,25 +35,26 @@
   --p: 1;
   /* Fase masuk teks: 0 sampai 0,45. */
   --t: clamp(0, calc(var(--p) / 0.45), 1);
-  min-height: 88vh;
+  /* Ringan: satu baris rapat per bab (gambar kecil di kiri, teks di kanan), bukan satu layar per
+     bab. Masukan Farrez 4 Des 2026: versi ringkas sepuluh layar penuh terasa bertele-tele. */
   display: grid;
   align-items: center;
-  padding-block: clamp(2.5rem, 8vh, 5rem);
+  padding-block: clamp(1.25rem, 3vh, 2rem);
 }
 
 .bab__isi {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(8rem, 17rem) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(1.5rem, 5vw, 4.5rem);
-}
-
-.bab:nth-child(even) .bab__teks {
-  order: 2;
+  gap: clamp(1rem, 3vw, 2.25rem);
 }
 
 .bab__teks {
-  max-width: 34rem;
+  max-width: 38rem;
+}
+
+.bab__gambar {
+  order: -1;
 }
 
 .bab__nomor {
@@ -183,17 +184,40 @@
   opacity: calc(0.35 + var(--p) * 0.65);
 }
 
-@media (max-width: 47.99rem) {
-  .bab {
-    min-height: 0;
-  }
+/* Ukuran teks bab Ringan dirapatkan; Imersif menimpa ukuran judul sendiri. */
+.cerita-kerja:not(.cerita-kerja--dunia) .bab {
+  border-top: 1px solid var(--line);
+}
 
+.cerita-kerja:not(.cerita-kerja--dunia) .bab__nomor {
+  margin-bottom: 0.4rem;
+}
+
+.cerita-kerja:not(.cerita-kerja--dunia) .bab__judul {
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+}
+
+.cerita-kerja:not(.cerita-kerja--dunia) .bab__teks-isi {
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+
+.cerita-kerja:not(.cerita-kerja--dunia) .bab__keluhan {
+  margin-top: 1rem;
+}
+
+.cerita-kerja:not(.cerita-kerja--dunia) .bab__ke-rak {
+  margin-top: 1.1rem;
+}
+
+/* HP: gambar menjadi pita tipis di atas teks, supaya satu bab tetap muat dalam sekali lihat. */
+@media (max-width: 47.99rem) {
   .bab__isi {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .bab:nth-child(even) .bab__teks {
-    order: 0;
+  .bab__gambar {
+    aspect-ratio: 21 / 8;
   }
 }
 
