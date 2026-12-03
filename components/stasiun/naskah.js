@@ -612,7 +612,9 @@ export const SILANG_GLOBE = [0, 0.05];
 export const SERAH_GLOBE = { rampa: 0.2, lengkung: [0, 0.4], langit: [0.08, 0.5], kulit: [0.42, 0.55], malam: [0.45, 0.97], arah: [0.15, 1] };
 export function serahGlobePada(l) {
   return {
-    lengkung: seg(l, ...SERAH_GLOBE.lengkung),
+    // melengkung cepat di awal lalu melambat: dari ketinggian awal lengkung bumi memang sudah tampak, dan di layar
+    // tegak tepi selatan bidang datar masuk bingkai bila lengkungnya menunggu
+    lengkung: 1 - (1 - klamp((l - SERAH_GLOBE.lengkung[0]) / (SERAH_GLOBE.lengkung[1] - SERAH_GLOBE.lengkung[0]))) ** 2,
     langit: seg(l, ...SERAH_GLOBE.langit),
     kulit: 1 - seg(l, ...SERAH_GLOBE.kulit),
     malam: seg(l, ...SERAH_GLOBE.malam),
