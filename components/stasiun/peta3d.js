@@ -29,10 +29,12 @@ import {
   JARINGAN,
   LANGIT,
   KOTAK_PETA,
+  PUSAT_PETA,
   bidangSinggung,
 } from "./peta.js";
 import { SERAH_PETA } from "./naskah.js";
 import { buatAwan } from "./awan3d.js";
+import { glslAwan, AWAN_GLOBAL, MUNCUL_PETA } from "./awanGlobal.js";
 import { susunLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS } from "./stasiunLuar.js";
 import {
   KOTA_DUNIA,
@@ -107,6 +109,7 @@ const v3 = (p) => new THREE.Vector3(...p);
 const bola = (r, w, h) => new THREE.SphereGeometry(r, w, h);
 
 export function buatPeta({ ramp, hp, siap }) {
+  const oktaf = hp ? AWAN_GLOBAL.oktafHp : AWAN_GLOBAL.oktaf;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(LATAR_PETA);
   scene.fog = new THREE.Fog(LATAR_PETA, 600, 1100);
@@ -118,6 +121,20 @@ export function buatPeta({ ramp, hp, siap }) {
   const toon = (warna) => new THREE.MeshToonMaterial({ color: warna, gradientMap: ramp });
 
   const { m: bahanPeta, janji } = bahanTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp`, 0xa9c4ec, siap);
+  // Lapisan awan global (awanGlobal.js) di tanah peta, muncul sesudah kamera melewati awan 3D serah terima kota.
+  bahanPeta.customProgramCacheKey = () => "peta-awan";
+  bahanPeta.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPosPeta;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPosPeta = (modelMatrix * vec4(position, 1.)).xyz;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vPosPeta;\n" + glslAwan(oktaf))
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, lapisAwan(diffuseColor.rgb, arahPeta(vPosPeta), ${oktaf}), smoothstep(${MUNCUL_PETA[0]}., ${MUNCUL_PETA[1]}., cameraPosition.y));`,
+      );
+  };
   const bidang = new THREE.Mesh(new THREE.PlaneGeometry(BIDANG_PETA.lebar, BIDANG_PETA.dalam), bahanPeta);
   bidang.rotation.x = -Math.PI / 2;
   bidang.position.set(...BIDANG_PETA.pusat);
@@ -181,6 +198,7 @@ export function buatPeta({ ramp, hp, siap }) {
 }
 
 export function buatGlobe({ ramp, hp, siap }) {
+  const oktaf = hp ? AWAN_GLOBAL.oktafHp : AWAN_GLOBAL.oktaf;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(LATAR_GLOBE);
   scene.userData.latar = new THREE.Color(LATAR_GLOBE);
@@ -202,6 +220,8 @@ export function buatGlobe({ ramp, hp, siap }) {
   // belahan siangnya ikut terlihat.
   const seragamBumi = { tSiang: { value: null }, adaSiang: { value: 0 }, matahari: seragamHalo.matahari };
   const janjiSiang = muatTekstur(`/assets/stasiun/bumi-siang-${hp ? 2048 : 4096}.webp`).then((t) => {
+    // kulit peta mengambilnya dengan bujur sampai 298 (u di atas 1)
+    t.wrapS = THREE.RepeatWrapping;
     seragamBumi.tSiang.value = t;
     seragamBumi.adaSiang.value = 1;
     return t;
@@ -211,17 +231,19 @@ export function buatGlobe({ ramp, hp, siap }) {
   bahanBumi.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, seragamBumi);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvArahDunia = normalize(mat3(modelMatrix) * position);");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia, vArahBola;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvArahDunia = normalize(mat3(modelMatrix) * position);\nvArahBola = normalize(position);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia;\nuniform sampler2D tSiang;\nuniform float adaSiang;\nuniform vec3 matahari;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia, vArahBola;\nuniform sampler2D tSiang;\nuniform float adaSiang;\nuniform vec3 matahari;\n" + glslAwan(oktaf))
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
         #ifdef USE_MAP
         {
           float s = dot(normalize(vArahDunia), matahari);
-          vec3 siang = texture2D(tSiang, vMapUv).rgb;
+          // awan global (awanGlobal.js): di siang seperti di peta, di malam abu-abu redup yang menutupi lampu kota
+          vec3 siang = lapisAwan(texture2D(tSiang, vMapUv).rgb, vArahBola, ${oktaf});
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .13, .2), tutupAwan(vArahBola, 3) * .55);
           // Malam ke senja ke siang dalam pita sekitar 12 derajat (senja sipil dan nautika): senja adalah warna siang
           // yang diredupkan dan sedikit dihangatkan, jadi pitanya tidak keruh seperti jingga yang dicampur ke malam.
           float t = smoothstep(-0.11, 0.11, s) * adaSiang;
@@ -247,17 +269,28 @@ export function buatGlobe({ ramp, hp, siap }) {
     sS: { value: 1 },
     sLihat: { value: new THREE.Vector2() },
   };
+  // Kulit menutup seluruh bola dan bidang datarnya diteruskan LEWAT_KUTUB derajat melewati kedua kutub (masukan Farrez
+  // 4 Des 2026: di layar tegak tepi selatan bidang datar sempat tampak sebagai kertas melengkung). Di dalam kotak peta
+  // teksturnya peta Nusantara (sama dengan bidang peta saat ditukar); di luar kotak tekstur siang bumi yang warnanya
+  // sama. Baris lewat kutub di bola melipat ke sisi seberang kutub (bujur + 180) dan teksturnya pita kutub, lalu
+  // memudar sebelum lengkung penuh supaya tidak menumpuk dengan baris yang sudah ada di sana.
+  const LEWAT_KUTUB = 40;
   const kulit = (() => {
     const [b0, b1, s0, s1] = KOTAK_PETA;
-    const [nx, ny] = hp ? [120, 80] : [180, 120];
-    const pos = [], nor = [], uv = [], peta = [], idx = [];
+    const [nx, ny] = hp ? [160, 110] : [240, 170];
+    const [l0, t0, t1] = [PUSAT_PETA[0] - 180, -90 - LEWAT_KUTUB, 90 + LEWAT_KUTUB];
+    const pos = [], nor = [], uv = [], bumiUv = [], tepi = [], luar = [], peta = [], idx = [];
     for (let j = 0; j <= ny; j++)
       for (let i = 0; i <= nx; i++) {
-        const [lon, lat] = [b0 + ((b1 - b0) * i) / nx, s0 + ((s1 - s0) * j) / ny];
-        const p = keBola(lon, lat, R_BUMI * 1.002);
+        const [lon, lat] = [l0 + (360 * i) / nx, t0 + ((t1 - t0) * j) / ny];
+        const latT = Math.max(-90, Math.min(90, lat));
+        const p = Math.abs(lat) <= 90 ? keBola(lon, lat, R_BUMI * 1.002) : keBola(lon + 180, Math.sign(lat) * 180 - lat, R_BUMI * 1.002);
         pos.push(...p);
         nor.push(...p.map((v) => v / (R_BUMI * 1.002)));
-        uv.push(i / nx, j / ny);
+        uv.push((lon - b0) / (b1 - b0), (latT - s0) / (s1 - s0));
+        bumiUv.push((lon + 180) / 360, (latT + 90) / 180);
+        tepi.push(i / nx, j / ny);
+        luar.push(Math.min(1, Math.max(0, (Math.abs(lat) - 90) / 4)));
         const l = keLokal(lon, lat);
         peta.push(l[0], l[2]);
       }
@@ -271,6 +304,9 @@ export function buatGlobe({ ramp, hp, siap }) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("aBumiUv", new THREE.Float32BufferAttribute(bumiUv, 2));
+    g.setAttribute("aTepi", new THREE.Float32BufferAttribute(tepi, 2));
+    g.setAttribute("aLuar", new THREE.Float32BufferAttribute(luar, 1));
     g.setAttribute("aPeta", new THREE.Float32BufferAttribute(peta, 2));
     const m = new THREE.MeshBasicMaterial({ color: 0xa9c4ec, transparent: true, side: THREE.DoubleSide });
     muatTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp`).then((t) => {
@@ -280,21 +316,37 @@ export function buatGlobe({ ramp, hp, siap }) {
     });
     m.customProgramCacheKey = () => "kulit-peta";
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, seragamKulit);
+      Object.assign(sh.uniforms, seragamKulit, { tSiang: seragamBumi.tSiang, adaSiang: seragamBumi.adaSiang });
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec2 aPeta;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vKulit;")
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute vec2 aPeta, aBumiUv, aTepi;\nattribute float aLuar;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola;",
+        )
         .replace(
           "#include <begin_vertex>",
           // posisi datar di ruang dunia (grup dunia diam di sudut nol selama serah terima) dicampur dengan posisi bola
-          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvKulit = uv;",
+          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvTepi = aTepi;\nvBumiUv = aBumiUv;\nvLuar = aLuar;\nvBola = position;",
         );
-      // Tepi kulit memudar: di layar tegak tepi selatan bidang datar masuk bingkai sebelum melengkung, dan tepi lurus
-      // itu terbaca potongan. Di bola tepinya kutub dan sisi belakang, jadi pudarnya jatuh ke permukaan siang bumi.
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float alfa;\nvarying vec2 vKulit;")
+        .replace(
+          "#include <common>",
+          "#include <common>\nuniform float alfa, lengkung, adaSiang;\nuniform sampler2D tSiang;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola;\n" + glslAwan(oktaf),
+        )
+        .replace(
+          "#include <map_fragment>",
+          // peta di dalam kotak, siang bumi di luarnya (pita 2% kotak), lalu awan global (awanGlobal.js)
+          `#ifdef USE_MAP
+          vec4 cPeta = texture2D(map, vMapUv);
+          vec2 dalam = smoothstep(0., .02, vMapUv) * smoothstep(0., .02, 1. - vMapUv);
+          vec4 cBumi = adaSiang > .5 ? texture2D(tSiang, vBumiUv) : cPeta;
+          diffuseColor *= mix(cBumi, cPeta, dalam.x * dalam.y);
+          diffuseColor.rgb = lapisAwan(diffuseColor.rgb, normalize(vBola), ${oktaf});
+          #endif`,
+        )
         .replace(
           "#include <opaque_fragment>",
-          "vec2 tepiK = smoothstep(0., .08, vKulit) * smoothstep(0., .08, 1. - vKulit);\ndiffuseColor.a = alfa * tepiK.x * tepiK.y;\n#include <opaque_fragment>",
+          // tepi luar lembar (jauh di luar bingkai) tetap memudar; baris lewat kutub hilang sebelum lengkung penuh
+          "vec2 tepiK = smoothstep(0., .03, vTepi) * smoothstep(0., .03, 1. - vTepi);\ndiffuseColor.a = alfa * tepiK.x * tepiK.y * (1. - vLuar * smoothstep(.4, .8, lengkung));\n#include <opaque_fragment>",
         );
     };
     const k = new THREE.Mesh(g, m);
