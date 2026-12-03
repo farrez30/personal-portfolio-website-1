@@ -89,6 +89,11 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Bulan yang tampak di bingkai bumi malam hampir searah matahari, jadi sabit aslinya setipis rambut.** Cahayanya
   dicondongkan supaya sabit terbaca, seperti ukurannya. Pendar matahari yang lebar (exp(-a*5)) menyaput seluruh
   langit jadi kelabu; cukup silau kecil di sekitar cakram.
+- **Matahari di balik bumi berarti kamera di bayangan bumi** (masukan Farrez 4 Des 2026: sisi yang kena matahari
+  kok malam). Bumi sempat memakai tekstur malam di seluruh bola, jadi belahan siang tidak pernah ada. Sekarang
+  siang dan malam dipilih dari arah matahari. Dari pose penutup tetap tidak ada daratan siang yang tampak (yang
+  tampak hanya fajar atmosfer), karena itu memang yang terlihat dari orbit; belahan siang terlihat saat bumi
+  ditarik. Lain kali, benda yang diterangi satu sumber cahaya diuji juga dari sisi sebaliknya (`--seret`).
 
 ## 3 Des 2026, petunjuk kapur dan ajakan kontak
 

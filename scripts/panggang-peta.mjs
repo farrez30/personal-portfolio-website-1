@@ -1,4 +1,4 @@
-// Panggang tekstur peta Nusantara dan bumi malam cerita v5 (F5) jadi WebP, supaya HP tidak
+// Panggang tekstur peta Nusantara, bumi malam, dan bumi siang cerita v5 (F5) jadi WebP, supaya HP tidak
 // menggambar kanvas 4096 px saat adegan pertama tampil (previs: peta 302 ms, globe 403 ms bingkai
 // pertama, docs/look-dev/cerita-v5.md). Gambarnya sama dengan previs (previs.html, gambarDarat dan
 // gambarLampu): Natural Earth 50m dan NASA Black Marble 2016 dari desain/cerita-v5/previs/data
@@ -88,7 +88,11 @@ const hasil = await js(`(() => {
     gambarDarat(g, W, H, [-180, 180, -90, 90], "#454459", "#8a9ab8", 2.5);
     gambarLampu(g, W, H);
     for (const f of TEMPAT.features) { const p = f.properties; if ((p.pop_max ?? 0) < 4e6) continue; const [lon, lat] = f.geometry.coordinates, x = ((lon + 180) / 360) * W, y = ((90 - lat) / 180) * H; g.fillStyle = "#ffd98a"; g.strokeStyle = "#3d3a4a"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.stroke(); } }
-  return { "peta-4096": webp(peta, 4096), "peta-2048": webp(peta, 2048), "bumi-4096": webp(bumi, 4096), "bumi-2048": webp(bumi, 2048) };
+  // Bumi siang: sisi yang kena matahari di globe, warnanya sama dengan peta Nusantara (laut biru, darat hijau, garis
+  // pantai tinta), jadi peta dan globe terbaca satu dunia.
+  const siang = kanvas(); { const g = siang.getContext("2d"); g.fillStyle = "#a9c4ec"; g.fillRect(0, 0, 4096, 2048);
+    gambarDarat(g, 4096, 2048, [-180, 180, -90, 90], "#b9dcb0", "#3d3a4a", 5); }
+  return { "peta-4096": webp(peta, 4096), "peta-2048": webp(peta, 2048), "bumi-4096": webp(bumi, 4096), "bumi-2048": webp(bumi, 2048), "bumi-siang-4096": webp(siang, 4096), "bumi-siang-2048": webp(siang, 2048) };
 })()`);
 
 for (const [nama, b64] of Object.entries(hasil)) {
