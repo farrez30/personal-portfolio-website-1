@@ -3,6 +3,22 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 2 Des 2026, gulir cepat (ADR 0058)
+
+- **Potongan kamera datang dari gulir yang menyela perpindahan, bukan hanya dari hentakan cepat.**
+  `keAnchor` memotong (`dur = 0`) tiap anchor baru yang tiba saat gerak makro masih jalan; di
+  kecepatan baca biasa (1 detik per anchor) derek disela pintu dan serah terima peta disela globe.
+  Tes yang hanya menguji "lompat jauh dari diam" lolos terus. Lain kali, ukur gulir yang menyela
+  dengan `scripts/ukur-gulir-cepat.mjs` (jam beku, 50 ms per langkah) di semua skenario, termasuk
+  pelan dan mundur, dan simpan keputusannya sebagai fungsi murni (`rencanaPindah`) supaya tes Node
+  menjangkau tiap pasangan anchor dan tiap keadaan sela.
+- **Percepatan yang dihitung ulang tiap anchor lewat menumpuk.** Sisa waktu dikali faktor tiap kali
+  dipanggil, jadi serah terima satelit mengerut ke 0,4 detik. Lain kali, hitung dari waktu dasar
+  ruas (`penuh0`), bukan dari sisa waktu sebelumnya.
+- **Server statis lokal di Windows: python menolak path gaya Git Bash** (`/d/...` jadi 404 diam-diam),
+  dan port 8765 bisa sudah dipakai sesi lain. Lain kali, `--directory "$(cygpath -w <dir>)"` dengan
+  port yang dicek dulu.
+
 ## 2 Des 2026, naskah v3 (PR #172)
 
 - **`next dev` (Turbopack) gagal di worktree yang `node_modules`-nya junction ke checkout utama.**

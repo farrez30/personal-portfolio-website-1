@@ -16,7 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susun, notaTerbang, daunPintu, bukaPintu, PINTU, LANTAI } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
-import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, perluRantai, jalurAnchor, durasiRuas, naikPose } from "./naskah.js";
+import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
 import { rangkaStasiun, ZOOM_GLOBE } from "./peta.js";
@@ -703,8 +703,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     camera.updateProjectionMatrix();
   };
 
-  const mulaiRuas = (a, b, dariPose) => {
-    blend = { dari: dariPose, lalu: a, ke: b, e0: 0, t0: sekarang(), dur: durasiRuas(a, b) * 1000, makro: lintasTahap(a, b), rantai: true };
+  // `sisa` = ruas yang belum selesai termasuk ini: makin panjang antrean (gulir lebih cepat dari kamera), makin pendek ruasnya.
+  const mulaiRuas = (a, b, dariPose, sisa) => {
+    blend = { dari: dariPose, lalu: a, ke: b, e0: 0, t0: sekarang(), dur: durasiRuas(a, b, sisa) * 1000, penuh0: durasiRuas(a, b, 1) * 1000, makro: lintasTahap(a, b), rantai: true };
   };
 
   // Kamera sungguh di dalam modul lab: anchor modul lab aktif dan zoom dari globe (atau rantai
@@ -716,6 +717,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     masukLalu = v;
     saatMasuk(v);
   };
+  // Kemajuan (0..1) perpindahan yang sedang berjalan, dalam sumbu jalurnya.
+  const eKini = () => blend.e0 + (1 - blend.e0) * Math.min(1, (sekarang() - blend.t0) / blend.dur);
   const keAnchor = (i) => {
     if (i === indeks) return;
     const lalu = indeks;
@@ -727,19 +730,25 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       rantai = [];
       return;
     }
-    // Gulir cepat melewati serah terima antarskala: jangan memotong. Ruas kini diselesaikan, lalu anchor
-    // di antaranya dijalani satu per satu, dipadatkan. Permintaan baru di tengah rantai hanya mengganti sisanya.
-    if (pose && tujuan && !kurangiGerak && (blend?.rantai || perluRantai(blend ? blend.ke : lalu, i))) {
-      const titik = blend ? blend.ke : lalu;
-      const jalan = jalurAnchor(titik, i, tegak);
+    // Satu-satunya tempat potongan diputuskan: gerak dikurangi dan keadaan awal. Gulir cepat, maju atau mundur,
+    // tidak pernah memotong; keputusannya di naskah.js rencanaPindah (dites di Node).
+    const rencana = pose && tujuan ? rencanaPindah({ lalu, ke: i, sedang: blend, kurangiGerak }) : { mode: "potong" };
+    if (rencana.mode === "rantai") {
+      // Anchor di antaranya dijalani satu per satu, dipadatkan. Ruas yang sedang jalan diselesaikan dulu, dipercepat
+      // sesuai panjang antrean; permintaan baru di tengah rantai hanya mengganti sisanya.
+      const jalan = jalurAnchor(rencana.dari, i, tegak);
       if (blend) {
-        blend.rantai = true;
+        // Dipercepat menurut panjang antrean, dari waktu dasarnya (bukan dari sisa waktu tadi), jadi memanggil ini
+        // tiap anchor lewat tidak menumpuk: ruas tidak pernah lebih pendek dari yang diizinkan tekanan antrean.
+        const e = eKini();
+        const penuhKini = blend.dur / Math.max(1e-3, 1 - blend.e0);
+        const penuh = Math.min(penuhKini, Math.max(RUAS_MIN * 1000, blend.penuh0 * skalaTekanan(jalan.length + 1)));
+        Object.assign(blend, { e0: e, t0: sekarang(), dur: Math.max(120, penuh * (1 - e)), rantai: true });
         rantai = jalan;
-      }
-      else {
+      } else {
         const pertama = jalan.shift();
         rantai = jalan;
-        mulaiRuas(lalu, pertama, { ...pose });
+        mulaiRuas(lalu, pertama, { ...pose }, jalan.length + 1);
       }
       tujuan = ke;
       if (ke.rel) bangunTahap("lab");
@@ -748,18 +757,19 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     }
     rantai = [];
     const awal = { dari: pose ? { ...pose } : null, lalu, e0: 0 };
-    let dur = pose && tujuan ? durasiAntara(lalu, i, kurangiGerak) : 0;
-    if (blend && dur > 0) {
-      const e = blend.e0 + (1 - blend.e0) * Math.min(1, (sekarang() - blend.t0) / blend.dur);
-      if (blend.lalu === i && Math.abs(blend.ke - i) === 1) {
-        // Disela lalu digulir balik: putar jalur yang sama mundur dari titik sekarang.
-        Object.assign(awal, { dari: poseDalam(tujuan, geser), lalu: blend.ke, e0: 1 - e });
-        dur = durasiAntara(blend.ke, i, kurangiGerak) * e;
-      } else if (blend.makro || lintasTahap(lalu, i)) dur = 0;
-      // Disela ke arah lain: kamera tidak di pose anchor mana pun, jadi blend biasa (lalu -1).
-      else awal.lalu = -1;
-    }
-    blend = dur > 0 ? { ...awal, ke: i, t0: sekarang(), dur: dur * 1000, makro: awal.lalu >= 0 && lintasTahap(awal.lalu, i) } : null;
+    let dur = 0;
+    if (rencana.mode === "balik") {
+      // Disela lalu digulir balik: putar jalur yang sama mundur dari titik sekarang, selama yang dibutuhkan
+      // untuk kembali dari titik itu pada laju ruas tadi.
+      const e = eKini();
+      Object.assign(awal, { dari: poseDalam(poseAnchor(blend.ke, tegak), geser), lalu: blend.ke, e0: 1 - e });
+      dur = (blend.dur / Math.max(1e-3, 1 - blend.e0)) * e / 1000;
+    } else if (rencana.mode === "lurus") {
+      // Disela ke arah lain di dalam gedung: kamera tidak di pose anchor mana pun, jadi blend biasa (lalu -1).
+      awal.lalu = -1;
+      dur = durasiAntara(lalu, i, kurangiGerak);
+    } else if (rencana.mode === "blend") dur = durasiAntara(lalu, i, kurangiGerak);
+    blend = dur > 0 ? { ...awal, ke: i, t0: sekarang(), dur: dur * 1000, penuh0: (dur * 1000) / Math.max(1e-3, 1 - awal.e0), makro: awal.lalu >= 0 && lintasTahap(awal.lalu, i) } : null;
     tujuan = ke;
     if (ke.rel) bangunTahap("lab");
     if (!blend) pose = sasaranDari(ke, sekarang());
@@ -850,7 +860,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       if (u >= 1) {
         if (blend.rantai && rantai.length) {
           const asal = blend.ke;
-          mulaiRuas(asal, rantai.shift(), { ...pose });
+          mulaiRuas(asal, rantai.shift(), { ...pose }, rantai.length + 1);
         } else blend = null;
       }
       kotor = true;
@@ -1181,7 +1191,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           kotor = true;
           langkah();
         } else waktuLalu = performance.now();
-        return { ...info, posisi: camera.position.toArray(), tahap: pose?.tahap, silang: pose?.silang ? +pose.silang.w.toFixed(3) : 0, portal: pose?.portal ? { w: +pose.portal.w.toFixed(3), jariPx: info.kaca } : 0, blend: !!blend, rinci: blend && { lalu: blend.lalu, ke: blend.ke, e0: +blend.e0.toFixed(4), t0: blend.t0, dur: blend.dur } };
+        return { ...info, posisi: camera.position.toArray(), lihat: lihat.toArray(), tahap: pose?.tahap, silang: pose?.silang ? +pose.silang.w.toFixed(3) : 0, portal: pose?.portal ? { w: +pose.portal.w.toFixed(3), jariPx: info.kaca } : 0, blend: !!blend, rinci: blend && { lalu: blend.lalu, ke: blend.ke, e0: +blend.e0.toFixed(4), t0: blend.t0, dur: blend.dur } };
       },
       periksa() {
         const r = new THREE.Raycaster();

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { ANCHOR_V5, JENIS, BATAS_DALAM, durasiPindah, periksaNaskah, pemicuAnchorV5, perluRantai, jalurAnchor, durasiRuas, durasiAntara, lintasTahap, RUAS_MIN, RUAS_MAKS } from "../components/stasiun/naskah.js";
+import { ANCHOR_V5, JENIS, BATAS_DALAM, durasiPindah, periksaNaskah, pemicuAnchorV5, perluRantai, jalurAnchor, durasiRuas, durasiAntara, lintasTahap, RUAS_MIN, RUAS_MAKS, rencanaPindah, skalaTekanan, TEKANAN_LANTAI } from "../components/stasiun/naskah.js";
 import { BABAK_V5 } from "../content/cerita-v5.js";
 
 test("naskah v5 sehat: tanpa jenis sama berturut-turut, durasi dalam gedung di bawah batas", () => {
@@ -96,9 +96,84 @@ test("tiap ruas rantai memakai gerak serah terimanya sendiri, dipadatkan dan dib
   assert.equal(durasiRuas(satelit, satelit + 1), RUAS_MAKS);
 });
 
-test("gerak dikurangi tetap memotong: rantai tidak dipakai", () => {
-  const sumber = readFileSync(new URL("../components/stasiun/adegan.js", import.meta.url), "utf8");
-  assert.match(sumber, /pose && tujuan && !kurangiGerak && \(blend\?\.rantai \|\| perluRantai\(blend \? blend\.ke : lalu, i\)\)/);
-  assert.match(sumber, /if \(blend\.rantai && rantai\.length\)/);
-  assert.match(sumber, /const tjRuas = blend\.ke !== indeks \? poseAnchor\(blend\.ke, tegak\) : null;/);
+test("gerak dikurangi tetap memotong; selain itu tidak pernah, dari keadaan mana pun", () => {
+  for (let dari = 0; dari < n; dari++) {
+    for (let ke = 0; ke < n; ke++) {
+      if (dari === ke) continue;
+      assert.equal(rencanaPindah({ lalu: dari, ke, kurangiGerak: true }).mode, "potong", `gerak dikurangi ${dari} ke ${ke}`);
+      assert.notEqual(rencanaPindah({ lalu: dari, ke }).mode, "potong", `diam ${dari} ke ${ke}`);
+      // disela di tengah perpindahan mana pun (satu langkah, rantai, atau jenis makro atau bukan)
+      for (let asal = 0; asal < n; asal++) {
+        for (const sedang of [{ lalu: asal, ke: dari, rantai: false, makro: lintasTahap(asal, dari) }, { lalu: asal, ke: dari, rantai: true, makro: false }, { lalu: -1, ke: dari, rantai: false, makro: false }]) {
+          if (sedang.lalu === sedang.ke) continue;
+          const { mode } = rencanaPindah({ lalu: dari, ke, sedang });
+          assert.notEqual(mode, "potong", `disela ${JSON.stringify(sedang)} lalu ${dari} ke ${ke}`);
+        }
+      }
+    }
+  }
 });
+
+test("masukan Farrez 2 Des 2026: gulir menyela derek lalu masuk pintu, atau menyela serah terima lalu lanjut, dirantai bukan dipotong", () => {
+  const id = (x) => ANCHOR_V5.findIndex((a) => a.id === x);
+  // derek (data ke kebiasaan) disela saat kamera menuju kebiasaan, lalu anchor ramai (lewat pintu, makro)
+  assert.deepEqual(rencanaPindah({ lalu: id("kebiasaan"), ke: id("ramai"), sedang: { lalu: id("data"), ke: id("kebiasaan"), rantai: false, makro: false } }), { mode: "rantai", dari: id("kebiasaan") });
+  // serah terima ke peta (makro) disela, lalu langkah-kecil dan penutup
+  assert.deepEqual(rencanaPindah({ lalu: id("langkah-kecil"), ke: id("penutup"), sedang: { lalu: id("ramai"), ke: id("langkah-kecil"), rantai: false, makro: true } }), { mode: "rantai", dari: id("langkah-kecil") });
+  // mundur dari modul lab dan disela lagi mundur
+  assert.deepEqual(rencanaPindah({ lalu: id("langkah-kecil"), ke: id("ramai"), sedang: { lalu: id("modul-lab"), ke: id("penutup"), rantai: false, makro: true } }), { mode: "rantai", dari: id("penutup") });
+});
+
+test("disela lalu digulir balik ke asal satu langkah: putar jalur yang sama mundur, juga di tengah rantai", () => {
+  assert.equal(rencanaPindah({ lalu: 5, ke: 4, sedang: { lalu: 4, ke: 5, rantai: false, makro: false } }).mode, "balik");
+  assert.equal(rencanaPindah({ lalu: 8, ke: 7, sedang: { lalu: 7, ke: 8, rantai: true, makro: true } }).mode, "balik");
+  // bukan asal ruas: kamera menyelesaikan ruas dulu, tidak membalik
+  assert.equal(rencanaPindah({ lalu: 8, ke: 6, sedang: { lalu: 7, ke: 8, rantai: true, makro: true } }).mode, "rantai");
+});
+
+test("disela di dalam gedung tanpa serah terima: blend dari pose sekarang; dari diam: blend biasa", () => {
+  assert.equal(rencanaPindah({ lalu: 2, ke: 3, sedang: { lalu: 1, ke: 2, rantai: false, makro: false } }).mode, "lurus");
+  assert.equal(rencanaPindah({ lalu: 2, ke: 3 }).mode, "blend");
+  assert.equal(rencanaPindah({ lalu: 1, ke: 4 }).mode, "blend");
+});
+
+test("tekanan antrean: satu ruas tanpa tekanan, makin panjang makin pendek, berhenti di lantai", () => {
+  assert.equal(skalaTekanan(1), 1);
+  assert.equal(skalaTekanan(0), 1);
+  let lalu = 1;
+  for (let k = 2; k <= 12; k++) {
+    const x = skalaTekanan(k);
+    assert.ok(x <= lalu && x >= TEKANAN_LANTAI - 1e-9, `${k}: ${x}`);
+    lalu = x;
+  }
+  assert.equal(skalaTekanan(50), TEKANAN_LANTAI);
+  // durasi ruas ikut: tidak pernah lebih lama dari tanpa tekanan, tidak pernah di bawah batas
+  for (let a = 0; a + 1 < n; a++) {
+    for (const [dari, ke] of [[a, a + 1], [a + 1, a]]) {
+      assert.ok(durasiRuas(dari, ke, 8) <= durasiRuas(dari, ke, 1) + 1e-9);
+      assert.ok(durasiRuas(dari, ke, 8) >= RUAS_MIN - 1e-9);
+    }
+  }
+});
+
+test("hentakan gulir melewati seluruh naskah: rantai maju dan mundur selesai dalam beberapa detik, bukan puluhan", () => {
+  for (const [dari, ke] of [[0, n - 1], [n - 1, 0]]) {
+    const jalan = jalurAnchor(dari, ke);
+    let total = 0;
+    let asal = dari;
+    jalan.forEach((k, m) => {
+      total += durasiRuas(asal, k, jalan.length - m);
+      asal = k;
+    });
+    assert.ok(total < 6, `${dari} ke ${ke}: ${total.toFixed(2)} s`);
+    assert.ok(total > jalan.length * RUAS_MIN - 1e-9, "tetap terbaca sebagai gerak, bukan potongan");
+  }
+});
+
+test("adegan.js memutuskan potongan hanya lewat rencanaPindah dan tidak lagi menyetel durasi 0 saat disela", () => {
+  const sumber = readFileSync(new URL("../components/stasiun/adegan.js", import.meta.url), "utf8");
+  assert.match(sumber, /rencanaPindah\(\{ lalu, ke: i, sedang: blend, kurangiGerak \}\)/);
+  assert.doesNotMatch(sumber, /blend\.makro \|\| lintasTahap\(lalu, i\)\) dur = 0/);
+  assert.match(sumber, /if \(blend\.rantai && rantai\.length\)/);
+});
+
