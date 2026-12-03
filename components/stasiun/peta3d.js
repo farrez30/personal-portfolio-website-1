@@ -186,12 +186,49 @@ export function buatGlobe({ ramp, hp, siap }) {
   scene.add(kunci);
   const toon = (o) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
 
-  const { m: bahanBumi, janji } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp`, 0x2b3656, siap);
+  // Pendar atmosfer tipis di tepi (previs), tanpa garis tinta. Sisi yang menghadap matahari (di belakang bumi,
+  // peta.js LANGIT) menyala jingga: fajar di orbit. Arah matahari ini juga dipakai bumi untuk siang dan malam.
+  const seragamHalo = { matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
+  const { m: bahanBumi, janji: janjiMalam } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp`, 0x2b3656, siap);
+  // Siang dan malam: belahan yang menghadap matahari memakai tekstur siang (warna peta Nusantara), sisanya malam
+  // dengan lampu kota. Batasnya tegas seperti toon, dengan pita senja jingga yang tipis. Dari pose babak penutup
+  // matahari di belakang bumi, jadi yang tampak hanya sabit siang tipis di tepi kiri atas; saat bumi ditarik,
+  // belahan siangnya ikut terlihat.
+  const seragamBumi = { tSiang: { value: null }, adaSiang: { value: 0 }, matahari: seragamHalo.matahari };
+  const janjiSiang = muatTekstur(`/assets/stasiun/bumi-siang-${hp ? 2048 : 4096}.webp`).then((t) => {
+    seragamBumi.tSiang.value = t;
+    seragamBumi.adaSiang.value = 1;
+    return t;
+  });
+  const janji = Promise.all([janjiMalam, janjiSiang]).then(([t]) => t);
+  bahanBumi.customProgramCacheKey = () => "bumi-siang-malam";
+  bahanBumi.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, seragamBumi);
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvArahDunia = normalize(mat3(modelMatrix) * position);");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia;\nuniform sampler2D tSiang;\nuniform float adaSiang;\nuniform vec3 matahari;")
+      .replace(
+        "#include <map_fragment>",
+        `#include <map_fragment>
+        #ifdef USE_MAP
+        {
+          float s = dot(normalize(vArahDunia), matahari);
+          vec3 siang = texture2D(tSiang, vMapUv).rgb;
+          // dua nada toon di sisi siang: dekat batas sedikit lebih gelap
+          siang *= mix(0.82, 1., step(0.3, s));
+          float terang = smoothstep(-0.015, 0.015, s) * adaSiang;
+          vec3 c = mix(diffuseColor.rgb, siang, terang);
+          // pita senja jingga di sekitar batas
+          float senja = (1. - smoothstep(0., 0.09, abs(s))) * adaSiang;
+          diffuseColor.rgb = mix(c, vec3(1., 0.62, 0.38) * max(c, vec3(.35)), senja * 0.45);
+        }
+        #endif`,
+      );
+  };
   const bumi = new THREE.Mesh(bola(R_BUMI, hp ? 96 : 128, hp ? 64 : 96), bahanBumi);
   bumi.name = "bumi";
-  // Pendar atmosfer tipis di tepi (previs), tanpa garis tinta. Sisi yang menghadap matahari (di belakang bumi,
-  // peta.js LANGIT) menyala jingga: fajar di orbit.
-  const seragamHalo = { matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
   const halo = new THREE.Mesh(
     bola(R_BUMI * 1.035, 64, 48),
     new THREE.ShaderMaterial({

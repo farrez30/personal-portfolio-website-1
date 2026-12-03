@@ -7,7 +7,7 @@
 // - dengan --lab (F6): rel lorong modul lab di sebelas titik gulir, buka dan tutup loker dengan jam
 //   beku per 0,1 detik, lalu uji keyboard: Tab ke daftar, fokus menyalakan loker dan menggulir
 //   kamera, Enter membuka panel, Escape menutupnya dan fokus kembali ke item daftar.
-//   node scripts/ukur-stasiun.mjs <url /v5> <lebarxtinggi> --keluar <folder> [--dpr 2] [--cpu 4] [--gpu] [--kontak] [--sela] [--lab]
+//   node scripts/ukur-stasiun.mjs <url /v5> <lebarxtinggi> --keluar <folder> [--dpr 2] [--cpu 4] [--gpu] [--kontak] [--sela] [--lab] [--seret]
 // Hasil angka di <folder>/ukur.json. Profil Chrome sementara dihapus di akhir.
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
@@ -354,6 +354,22 @@ if (lab) {
   console.log(JSON.stringify(hasil.lab.tautan));
   const sel = kontakLab.map((x) => `<figure><img src="${x.berkas}"><figcaption>${x.judul} ${x.t}, ${x.b.calls} dc${x.b.silang ? `, silang ${x.b.silang}` : ""}</figcaption></figure>`).join("");
   writeFileSync(join(keluar, "kontak-lab.html"), `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222;font:13px system-ui;color:#eee}main{display:grid;grid-template-columns:repeat(${hp ? 6 : 4},1fr);gap:4px;padding:4px}figure{margin:0}img{width:100%;display:block}figcaption{padding:2px 4px}</style><main>${sel}</main>`);
+}
+
+// 5. Globe ditarik (--seret): bumi diputar 0, 90, 180, dan 270 derajat lewat pegangan tarikan, lalu dipotret
+//    dengan jam beku, untuk memeriksa langit, siang dan malam, dan matahari dari sisi lain.
+if (arg.includes("--seret")) {
+  const iP = titik.findIndex((t) => t.nama === "penutup");
+  await keAnchor(iP);
+  await tidur(3000);
+  for (let n = 0; n < 80 && (await js(`window.__stasiunUji.waktu(null).blend`)); n++) await tidur(250);
+  for (const derajat of [0, 90, 180, 270]) {
+    await js(`(() => { const s = window.__stasiunUji.tahap("globe").seret; s.mulai(); s.geser(${derajat === 0 ? 0 : Math.PI / 2}, 0, 0.016); s.lepas(1); return true; })()`);
+    await tidur(400);
+    await js(`window.__stasiunUji.waktu(performance.now()); true`);
+    await foto(join(keluar, `seret-${derajat}.jpg`));
+    await js(`window.__stasiunUji.waktu(null); true`);
+  }
 }
 hasil.maksCalls = maks;
 writeFileSync(join(keluar, "ukur.json"), JSON.stringify(hasil, null, 2));
