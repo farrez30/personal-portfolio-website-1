@@ -157,3 +157,13 @@ test("roda tetikus di daftar lagu menggulir daftarnya, bukan halaman (Lenis)", (
   const src = readFileSync(new URL("../components/musik/PemutarMusik.jsx", import.meta.url), "utf8");
   assert.match(src, /<ol className="vinyl-lagu" data-lenis-prevent="">/);
 });
+
+test("cakram saat lagu jalan: piringan berputar, melambat saat dijeda, not terbang saat lagu baru", () => {
+  const src = readFileSync(new URL("../components/musik/PemutarMusik.jsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../components/musik/pemutar.css", import.meta.url), "utf8");
+  assert.match(src, /\$\{jalan \? "vinyl-reopen--putar" : ""\}/);
+  assert.match(src, /p\.animate\(\[\{ rotate: `\$\{sudut\}deg` \}, \{ rotate: `\$\{sudut \+ 160\}deg` \}\]/);
+  assert.match(src, /if \(!jalan \|\| laguTerakhir\.current === indeks\) return;/);
+  assert.match(css, /\.vinyl-reopen--putar \.vinyl-reopen__piringan \{\s*animation: vinyl-piringan-putar 1\.8s linear infinite;/);
+  assert.match(css, /@keyframes vinyl-not-terbang/);
+});

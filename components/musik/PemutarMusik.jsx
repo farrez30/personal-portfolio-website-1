@@ -309,6 +309,38 @@ export default function PemutarMusik() {
 
   useEffect(() => setDibukaManual(false), [diCerita, lewatHero]);
 
+  // Cakram saat lagu jalan (pilihan Farrez 3 Des 2026 dari _referensi/portofolio-arah/versi-ringan/
+  // indikator.html, varian 2 + 1): ikon not berganti piringan mini yang berputar 33 rpm dan melambat
+  // sampai berhenti saat dijeda; tiap lagu baru mulai, beberapa not kecil terbang keluar dari cakram.
+  const piringan = useRef(null);
+  const jalanSebelum = useRef(false);
+  useEffect(() => {
+    const p = piringan.current;
+    const dulu = jalanSebelum.current;
+    jalanSebelum.current = jalan;
+    if (!p || jalan || !dulu || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const sudut = parseFloat(getComputedStyle(p).rotate) || 0;
+    p.dataset.melambat = "";
+    const a = p.animate([{ rotate: `${sudut}deg` }, { rotate: `${sudut + 160}deg` }], { duration: 1200, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" });
+    a.finished.then(
+      () => {
+        delete p.dataset.melambat;
+        a.cancel();
+      },
+      () => {},
+    );
+    return () => a.cancel();
+  }, [jalan]);
+
+  const laguTerakhir = useRef(null);
+  useEffect(() => {
+    if (!jalan || laguTerakhir.current === indeks) return;
+    laguTerakhir.current = indeks;
+    const cakram = tombolBuka.current;
+    if (!cakram?.classList.contains("is-shown") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    terbangkanNot(cakram.getBoundingClientRect());
+  }, [jalan, indeks]);
+
   const labelPutar = jalan ? t("jeda") : t("putar");
 
   return (
@@ -377,7 +409,7 @@ export default function PemutarMusik() {
       <button
         type="button"
         ref={tombolBuka}
-        className={`vinyl-reopen ${mode === "imersif" ? "vinyl-reopen--imersif" : ""} ${lipatOtomatis ? "vinyl-reopen--lipat" : ""} ${sembunyi ? "is-shown" : ""}`}
+        className={`vinyl-reopen ${jalan ? "vinyl-reopen--putar" : ""} ${mode === "imersif" ? "vinyl-reopen--imersif" : ""} ${lipatOtomatis ? "vinyl-reopen--lipat" : ""} ${sembunyi ? "is-shown" : ""}`}
         onClick={() => {
           setTersembunyi(false);
           setDilipat(false);
@@ -390,7 +422,8 @@ export default function PemutarMusik() {
         aria-hidden={!sembunyi}
         tabIndex={sembunyi ? 0 : -1}
       >
-        <PiMusicNotesBold aria-hidden="true" />
+        <PiMusicNotesBold className="vinyl-reopen__not" aria-hidden="true" />
+        <span ref={piringan} className="vinyl-reopen__piringan" aria-hidden="true" />
       </button>
     </>
   );
@@ -444,4 +477,35 @@ function DaftarLagu({ buka, locale, indeks, jalan, suasana, otomatis, pilihSuasa
       </div>
     </div>
   );
+}
+
+// Tiga not kecil keluar dari tengah cakram bergantian, melengkung ke atas ke kiri dan kanan,
+// berputar sedikit, lalu memudar (2,4 s). Dibuat langsung di DOM supaya tidak memicu render React.
+const BENTUK_NOT = [
+  "M215.38,22.54a12,12,0,0,0-10.29-2.18l-128,32A12,12,0,0,0,68,64V167.35A40,40,0,1,0,92,204V121.37l104-26v40A40,40,0,1,0,220,172V32A12,12,0,0,0,215.38,22.54ZM52,220a16,16,0,1,1,16-16A16,16,0,0,1,52,220ZM92,96.63V73.37l104-26V70.63ZM180,188a16,16,0,1,1,16-16A16,16,0,0,1,180,188Z",
+  "M210.3,56.34l-80-24A8,8,0,0,0,120,40V148.26A48,48,0,1,0,136,184V98.75l69.7,20.91A8,8,0,0,0,216,112V64A8,8,0,0,0,210.3,56.34Z",
+];
+function terbangkanNot(kotak) {
+  // Naik, kecuali cakram tepat di bawah bilah (ruang di atasnya kurang dari jarak terbang).
+  const ke = kotak.top < 140 ? -1 : 1;
+  for (let i = 0; i < 3; i++) {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    n.setAttribute("viewBox", "0 0 256 256");
+    n.setAttribute("aria-hidden", "true");
+    n.classList.add("vinyl-not-terbang");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", BENTUK_NOT[i % 2]);
+    n.append(path);
+    // Cakram di tepi layar: semua not condong ke arah dalam supaya tidak terpotong.
+    const dalam = kotak.left < 120 ? 1 : kotak.right > innerWidth - 120 ? -1 : 0;
+    const sisi = dalam || (i % 2 ? 1 : -1);
+    n.style.left = `${kotak.left + kotak.width / 2}px`;
+    n.style.top = `${kotak.top + kotak.height / 2}px`;
+    n.style.setProperty("--x", `${sisi * (dalam ? 14 + i * 22 : 24 + i * 14)}px`);
+    n.style.setProperty("--y", `${ke * -(70 + i * 18)}px`);
+    n.style.setProperty("--r", `${sisi * (12 + i * 6)}deg`);
+    n.style.animationDelay = `${i * 220}ms`;
+    n.addEventListener("animationend", () => n.remove());
+    document.body.append(n);
+  }
 }
