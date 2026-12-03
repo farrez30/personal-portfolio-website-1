@@ -5,7 +5,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	// Folder situs lama yang dibaca lewat path sampai cut-over (ADR 0050).
-	server: { fs: { allow: ['../app', '../components', '../content'] } },
+	server: { fs: { allow: ['../app', '../components', '../content', '../public'] } },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
@@ -13,7 +13,10 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter()
+			adapter: adapter(),
+			// Gambar, CV, dan penjelas lab dibaca dari public/ situs lama sampai cut-over (ADR 0050),
+			// jadi tidak ada salinan 200 MB. noindex datang dari meta dan header (hooks.server.js).
+			files: { assets: '../public' }
 		}),
 
 		paraglideVitePlugin({
