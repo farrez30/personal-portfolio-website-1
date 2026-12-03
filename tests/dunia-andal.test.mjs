@@ -9,7 +9,7 @@ const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const tanpaKomentar = (s) => s.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
 const props = baca("components/dunia/props.js");
 const andal = tanpaKomentar(props.slice(props.indexOf("// ---- 08 andal"), props.indexOf("// ---- 09 aman")));
-const dunia = tanpaKomentar(baca("components/dunia/dunia.js"));
+const dunia = tanpaKomentar(baca("components/dunia/mesin.js"));
 
 test("keadaan andal: normal, padam dengan tertunda 1 ke 3, mengirim, lalu terkirim", () => {
   // Harapan dihitung dari naskah babak (padam u 0,42..0,72, satu transaksi tiap 0,08 sesudah

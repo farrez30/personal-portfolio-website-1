@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { gambarLoader } from "../components/dunia/ular.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8").replace(/\/\/.*$/gm, "");
-const dunia = baca("components/dunia/dunia.js");
+const dunia = baca("components/dunia/mesin.js");
 const props = baca("components/dunia/props.js");
 
 // Konteks kanvas tiruan yang mencatat urutan panggilan.

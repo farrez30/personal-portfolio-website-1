@@ -136,7 +136,7 @@ test("loader menunggu pemanasan dunia sebelum membuka", () => {
   const dunia = baca("components/dunia/Dunia.jsx");
   const tunggu = dunia.indexOf("await d.siapkan(");
   assert.ok(tunggu > 0, "Dunia tidak menunggu siapkan()");
-  const mesin = baca("components/dunia/dunia.js");
+  const mesin = baca("components/dunia/mesin.js");
   const siapkan = mesin.slice(mesin.indexOf("const siapkan = async"));
   assert.match(siapkan.slice(0, 1500), /compileAsync/);
   assert.match(siapkan.slice(0, 1500), /initTexture/);

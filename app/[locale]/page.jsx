@@ -7,7 +7,6 @@ import Gerbang from "@/components/gerbang/Gerbang";
 import Contact from "@/components/contact/Contact";
 import Klien from "@/components/klien/Klien";
 import Ringan from "@/components/ringan/Ringan";
-import Pembuka from "@/components/pembuka/Pembuka";
 import CeritaV5 from "@/components/stasiun/CeritaV5";
 import DuniaV5 from "@/components/stasiun/DuniaV5";
 import ModulLab from "@/components/stasiun/ModulLab";
@@ -24,7 +23,6 @@ export default async function Beranda({ params }) {
   return (
     <>
       <DuniaV5 />
-      <Pembuka />
       <Ringan locale={locale} proyek={proyek} klien={klien} situs={situs} />
       <div className="hanya-imersif">
         <Gerbang cv={situs.cv} proyek="#modul-lab" judul={{ b: JUDUL_V5.judul[locale], sorot: JUDUL_V5.sorot[locale], sub: JUDUL_V5.sub[locale] }} />

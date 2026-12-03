@@ -8,6 +8,8 @@ import { RINGAN, JENIS_PROYEK } from "@/content/ringan";
 import { susunProyek, namaKlien, tahunPendek } from "./susun";
 import SalinEmail from "./SalinEmail";
 import RinganHidup from "./RinganHidup";
+import { Senyum, PanahCoret, LingkarCoret } from "@/components/pembuka/CoretKapur";
+import { PiWhatsappLogo, PiEnvelopeSimple, PiLinkedinLogo, PiGithubLogo } from "react-icons/pi";
 import "./ringan.css";
 
 const PERAN = { id: "Implementation, business analysis, dan delivery. Jakarta.", en: "Implementation, business analysis, and delivery. Jakarta." };
@@ -62,14 +64,35 @@ export default function Ringan({ locale, proyek, klien, situs }) {
       )}
 
       <section id="kontak-ringan" className="ringan-penutup wadah" aria-labelledby="ringan-penutup-judul">
-        <h2 id="ringan-penutup-judul" className="ringan-penutup__judul" data-muncul>{L(RINGAN.penutup)}</h2>
-        <div className="ringan-aksi" data-muncul style={{ "--i": 1 }}>
+        <h2 id="ringan-penutup-judul" className="ringan-penutup__judul" data-muncul>
+          {L(RINGAN.penutup)} <Senyum className="ringan-senyum" tunda={300} />
+        </h2>
+        <div className="ringan-ajak" data-muncul style={{ "--i": 1 }}>
+          {/* Panah di kiri catatan, turun ke tombol WhatsApp tepat di bawahnya. */}
+          <PanahCoret className="ringan-ajak__panah" lebar={64} tinggi={50} dari={[0.95, 0.22]} ke={[0.62, 0.96]} tekuk={0.35} tunda={500} />
+          <p className="ringan-ajak__catatan">{L(RINGAN.ajak)}</p>
+        </div>
+        <div className="ringan-aksi ringan-aksi--penutup" data-muncul style={{ "--i": 2 }}>
           <a href={`https://wa.me/${situs.whatsapp}`} className="tombol tombol--utama" target="_blank" rel="noopener noreferrer">{L(RINGAN.wa)}</a>
           {surel}
-          <a className="mono ringan-tautan" href={situs.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
-          <a className="mono ringan-tautan" href={situs.github} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a className="mono ringan-tautan" href={situs.cv} download>CV</a>
         </div>
+        {/* Ikon platform dalam lingkar kapur, sebagai ajakan yang ramah. */}
+        <ul className="ringan-sosial" data-muncul style={{ "--i": 3 }}>
+          {[
+            { href: `https://wa.me/${situs.whatsapp}`, label: "WhatsApp", Ikon: PiWhatsappLogo },
+            { href: `mailto:${situs.email}`, label: "Email", Ikon: PiEnvelopeSimple },
+            { href: situs.linkedin, label: "LinkedIn", Ikon: PiLinkedinLogo },
+            { href: situs.github, label: "GitHub", Ikon: PiGithubLogo },
+          ].map(({ href, label, Ikon }, i) => (
+            <li key={label}>
+              <a href={href} className="ringan-sosial__tautan" target={href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" aria-label={label} title={label}>
+                <Ikon aria-hidden="true" />
+                <LingkarCoret benih={i + 1} tunda={700 + i * 180} />
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
       <RinganHidup />
     </div>

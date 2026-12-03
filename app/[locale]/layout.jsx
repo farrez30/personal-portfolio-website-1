@@ -9,6 +9,7 @@ import ThemeProvider from "@/components/providers/ThemeProvider";
 import ModeProvider from "@/components/mode/ModeProvider";
 import Bilah from "@/components/bilah/Bilah";
 import PemutarMusik from "@/components/musik/PemutarMusik";
+import Pembuka from "@/components/pembuka/Pembuka";
 import GulirHalus from "@/components/gulir/GulirHalus";
 import IsiProvider from "@/components/isi/IsiProvider";
 import { ambilIsi } from "@/lib/isi/ambil";
@@ -93,6 +94,7 @@ export default async function LocaleLayout({ children, params }) {
                 <Bilah />
                 <main id="isi">{children}</main>
                 <PemutarMusik />
+                <Pembuka />
               </ModeProvider>
             </ThemeProvider>
           </IsiProvider>

@@ -22,3 +22,23 @@ export function laguBerikutnya(indeks, antrian, arah = 1) {
   if (posisi < 0) return antrian[0];
   return antrian[(posisi + arah + antrian.length) % antrian.length];
 }
+
+// Suasana awal menurut hari dan jam di perangkat pengunjung, sebelum ia memilih sendiri. Dugaan yang
+// masuk akal, bukan hasil riset: pagi hari kerja untuk fokus, jam makan siang santai, lepas makan
+// siang (saat kantuk) lebih bersemangat, malam melamun; akhir pekan lebih santai.
+// `bagian`: pagi, siang, sore, malam.
+export function suasanaOtomatis(tgl) {
+  const jam = tgl.getHours();
+  const hari = tgl.getDay();
+  const libur = hari === 0 || hari === 6;
+  const bagian = jam >= 4 && jam < 11 ? "pagi" : jam < 15 ? "siang" : jam < 18 ? "sore" : "malam";
+  let suasana;
+  if (jam >= 21 || jam < 5) suasana = "melamun";
+  else if (libur) suasana = jam >= 11 && jam < 17 ? "semangat" : "santai";
+  else if (jam < 9) suasana = "santai";
+  else if (jam < 12) suasana = "fokus";
+  else if (jam < 14) suasana = "santai";
+  else if (jam < 17) suasana = "semangat";
+  else suasana = "santai";
+  return { suasana, hari, bagian };
+}

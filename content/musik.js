@@ -87,7 +87,21 @@ export const SUASANA_LAGU = {
   "/musik/pushing-the-pianist.mp3": "semangat", // dugaan
 };
 
+const HARI = {
+  id: ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+};
+const BAGIAN = {
+  id: { pagi: "pagi", siang: "siang", sore: "sore", malam: "malam" },
+  en: { pagi: "morning", siang: "midday", sore: "afternoon", malam: "night" },
+};
+
 export const TEKS_PEMUTAR = {
   daftar: { id: "Daftar lagu", en: "Song list" },
   suasana: { id: "Suasana", en: "Mood" },
+  // Keterangan di atas vibe saat suasana dipilih otomatis, mis. "Pilihan untuk Kamis sore."
+  otomatis: {
+    id: (hari, bagian) => `Pilihan untuk ${HARI.id[hari]} ${BAGIAN.id[bagian]}. `,
+    en: (hari, bagian) => `Picked for a ${HARI.en[hari]} ${BAGIAN.en[bagian]}. `,
+  },
 };

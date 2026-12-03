@@ -19,6 +19,7 @@ export const RINGAN = {
   dipakai: { id: "Dipakai oleh", en: "Used by" },
   penutup: { id: "Masih mencatat semuanya di spreadsheet?", en: "Got a process that lives in spreadsheets?" },
   wa: { id: "Chat di WhatsApp", en: "Message on WhatsApp" },
+  ajak: { id: "Jangan ragu menyapa, ngobrol dulu juga boleh.", en: "Don't hesitate to say hi. A quick chat is fine too." },
 };
 
 // Label jenis per proyek, dua sampai tiga kata.

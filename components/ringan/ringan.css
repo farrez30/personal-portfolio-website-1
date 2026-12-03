@@ -258,6 +258,72 @@ html:not([data-mode="imersif"]) .hanya-imersif {
   text-wrap: balance;
 }
 
+/* Ajakan berkapur di penutup: senyum di ujung judul, catatan dengan panah ke tombol WhatsApp,
+   lalu ikon platform di dalam lingkar kapur. */
+.ringan-senyum {
+  vertical-align: -0.12em;
+  width: 0.95em;
+  height: 0.95em;
+  color: var(--aksen);
+}
+
+.ringan-ajak {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 1.5rem;
+}
+
+.ringan-ajak__catatan {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+  max-width: 28ch;
+}
+
+.ringan-ajak__panah {
+  flex: none;
+  margin-top: 0.4rem;
+  color: var(--ink-3);
+}
+
+.ringan-aksi--penutup {
+  margin-top: 0.25rem;
+}
+
+.ringan-sosial {
+  display: flex;
+  gap: 1.25rem;
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+.ringan-sosial__tautan {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 1.35rem;
+  color: var(--ink-2);
+  transition: color var(--t-cepat) var(--ease), scale 300ms var(--masuk);
+}
+
+.ringan-sosial__tautan .coret {
+  color: var(--ink-3);
+}
+
+.ringan-sosial__tautan:hover {
+  color: var(--ink);
+  scale: 1.08;
+}
+
+.ringan-sosial__tautan:hover .coret {
+  color: var(--aksen);
+}
+
 /* Masuk layar pertama: tanpa JS, langsung dari CSS, jadi tidak ada kedip menunggu hidrasi.
    Judul tersingkap dari bawah, sisanya naik pelan bergantian. Lebih panjang dari gerak UI biasa
    (sampai 900 ms) karena hanya sekali di awal; hover dan klik tetap di bawah 350 ms. */

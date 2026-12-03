@@ -3,6 +3,22 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 2 Des 2026, gulir cepat (ADR 0058)
+
+- **Potongan kamera datang dari gulir yang menyela perpindahan, bukan hanya dari hentakan cepat.**
+  `keAnchor` memotong (`dur = 0`) tiap anchor baru yang tiba saat gerak makro masih jalan; di
+  kecepatan baca biasa (1 detik per anchor) derek disela pintu dan serah terima peta disela globe.
+  Tes yang hanya menguji "lompat jauh dari diam" lolos terus. Lain kali, ukur gulir yang menyela
+  dengan `scripts/ukur-gulir-cepat.mjs` (jam beku, 50 ms per langkah) di semua skenario, termasuk
+  pelan dan mundur, dan simpan keputusannya sebagai fungsi murni (`rencanaPindah`) supaya tes Node
+  menjangkau tiap pasangan anchor dan tiap keadaan sela.
+- **Percepatan yang dihitung ulang tiap anchor lewat menumpuk.** Sisa waktu dikali faktor tiap kali
+  dipanggil, jadi serah terima satelit mengerut ke 0,4 detik. Lain kali, hitung dari waktu dasar
+  ruas (`penuh0`), bukan dari sisa waktu sebelumnya.
+- **Server statis lokal di Windows: python menolak path gaya Git Bash** (`/d/...` jadi 404 diam-diam),
+  dan port 8765 bisa sudah dipakai sesi lain. Lain kali, `--directory "$(cygpath -w <dir>)"` dengan
+  port yang dicek dulu.
+
 ## 2 Des 2026, naskah v3 (PR #172)
 
 - **`next dev` (Turbopack) gagal di worktree yang `node_modules`-nya junction ke checkout utama.**
@@ -119,3 +135,16 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   `ERR_INSUFFICIENT_RESOURCES`), ukur di pratinjau Vercel, bukan di `next dev`.
 - **Heredoc di alat Bash memadatkan `\n` di dalam string JS jadi baris baru sungguhan** (terulang 4 Des 2026). Kode
   shader dalam string ditulis dengan Edit atau Write, bukan lewat skrip Python dalam heredoc.
+
+## 3 Des 2026, petunjuk kapur dan ajakan kontak
+
+- **Dua berkas yang namanya hanya beda huruf besar (`Coretan.jsx` dan `coretan.js`) tertukar di Windows.**
+  Impor `@/components/pembuka/Coretan` dibaca sebagai `coretan.js`, jadi komponennya "tidak diekspor" dan
+  halaman gagal dirender. Ini juga penyebab `/arsip/cd` gagal di build lokal: `components/dunia/` punya
+  `Dunia.jsx` dan `dunia.js`. Vercel (Linux) membedakannya, jadi produksi aman. Lain kali, jangan beri dua
+  berkas dalam satu folder nama yang hanya beda huruf besar.
+- **`globals.css` membatasi semua svg ke `max-width: 100%`.** Lingkar kapur yang sengaja 12 px lebih lebar
+  dari ikonnya tertekan jadi selebar ikon dan tampak terpotong. Lain kali, svg hiasan yang melewati induknya
+  diberi `max-width: none`.
+- **Wadah bergulir di dalam halaman yang memakai Lenis butuh `data-lenis-prevent`.** `overscroll-behavior`
+  saja tidak cukup: Lenis menangkap roda untuk seluruh halaman (daftar lagu, PR #187).
