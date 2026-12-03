@@ -5,6 +5,8 @@
 	// Back browser menutup, fokus kembali ke item daftar). State dibagi dengan dunia 3D lewat kendaliLab.
 	// Kisi album mode Ringan (Rak) milik slice 1.
 	import '../../../../components/stasiun/lab.css';
+	// Tombol tutup panel memakai kelas .tema; di situs lama gayanya ikut termuat lewat tombol tema di bilah.
+	import '../../../../components/theme/themeToggle.css';
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
