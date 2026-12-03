@@ -102,7 +102,11 @@ test("globe: serah terima dari peta memakai kulit peta di lapisan sendiri, latar
   assert.equal(scene.getObjectByName("kulit-peta"), undefined);
   // di pass normal kulit melengkung sama (bahan sendiri); tanpa itu siluet bola tergaris tinta menembus peta datar
   assert.ok(kulit.userData.normal?.isShaderMaterial);
-  assert.match(kulit.userData.normal.vertexShader, /datar \* \(1\. - lengkung\) \+ position \* lengkung/);
+  assert.match(kulit.userData.normal.vertexShader, /float lv = lengkungDi\(aPeta, sLihat, lengkung\);/);
+  assert.match(kulit.userData.normal.vertexShader, /datar \* \(1\. - lv\) \+ position \* lv/);
+  // bagian jauh (lebih dari 29 derajat) melengkung lebih cepat; di dalamnya sama dengan lengkung seragam, jadi saat
+  // tukar kota di Nusantara tetap berimpit (tests/stasiun-skala, ukur-skala-alat.mjs memakai lengkung seragam)
+  assert.match(kulit.userData.normal.vertexShader, /return min\(1\., lengkung \* \(1\. \+ 2\. \* max\(0\., d - \.5\)\)\);/);
   // latar dasar untuk warna langit tetap angkasa walau latar adegan sedang siang
   assert.equal(scene.userData.latar.getHex(), LATAR_GLOBE);
   const { readFileSync } = await import("node:fs");

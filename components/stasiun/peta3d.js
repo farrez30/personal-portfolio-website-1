@@ -30,6 +30,7 @@ import {
   LANGIT,
   KOTAK_PETA,
   PUSAT_PETA,
+  SKALA_PETA,
   bidangSinggung,
 } from "./peta.js";
 import { SERAH_PETA } from "./naskah.js";
@@ -279,6 +280,16 @@ export function buatGlobe({ ramp, hp, siap }) {
   // sebelum lengkung penuh, dan bagian yang tampak dari samping selama melengkung (lipatan di atas kutub dan tepi bujur
   // yang menghadap samping menumpuk jadi garis tipis kalau tidak dipudarkan). Begitu lengkung hampir penuh, aturan
   // terakhir dimatikan supaya tepi bola tetap utuh.
+  // Lengkung per titik: bagian yang jauh dari titik lihat (lebih dari 29 derajat, sebanding jaraknya) melengkung lebih
+  // cepat. Dengan campuran linear seragam, kutub dan sisi belakang selalu paling akhir sampai di bola, jadi sempat
+  // mencuat di atas bola sebagai lipatan kertas bertepi tinta. Mapbox tidak mengalaminya karena hanya melengkung di
+  // zoom dekat, saat bagian jauh di luar bingkai. Di dalam 29 derajat (Nusantara, saat tukar) lengkungnya tetap sama.
+  const LENGKUNG_DI = `
+  float lengkungDi(vec2 aPeta, vec2 sLihat, float lengkung) {
+    float d = radians(length(aPeta - sLihat) / ${SKALA_PETA}.);
+    return min(1., lengkung * (1. + 2. * max(0., d - .5)));
+  }
+`;
   const PUDAR_KULIT = `
   float pudarKulit(vec2 tepi, float luar, vec3 nV, vec3 posV, float lengkung) {
     vec2 t = smoothstep(0., .03, tepi) * smoothstep(0., .03, 1. - tepi);
@@ -334,12 +345,12 @@ export function buatGlobe({ ramp, hp, siap }) {
       sh.vertexShader = sh.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute vec2 aPeta, aBumiUv, aTepi;\nattribute float aLuar;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola, vNV, vPosV;",
+          "#include <common>\nattribute vec2 aPeta, aBumiUv, aTepi;\nattribute float aLuar;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola, vNV, vPosV;\n" + LENGKUNG_DI,
         )
         .replace(
           "#include <begin_vertex>",
           // posisi datar di ruang dunia (grup dunia diam di sudut nol selama serah terima) dicampur dengan posisi bola
-          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvTepi = aTepi;\nvBumiUv = aBumiUv;\nvLuar = aLuar;\nvBola = position;\nvNV = mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung));\nvPosV = (viewMatrix * vec4(transformed, 1.)).xyz;",
+          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nfloat lv = lengkungDi(aPeta, sLihat, lengkung);\nvec3 transformed = datar * (1. - lv) + position * lv;\nvTepi = aTepi;\nvBumiUv = aBumiUv;\nvLuar = aLuar;\nvBola = position;\nvNV = mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lv));\nvPosV = (viewMatrix * vec4(transformed, 1.)).xyz;",
         );
       sh.fragmentShader = sh.fragmentShader
         .replace(
@@ -382,12 +393,14 @@ export function buatGlobe({ ramp, hp, siap }) {
         varying vec3 vN, vPosV;
         varying vec2 vTepi;
         varying float vLuar;
+        ${LENGKUNG_DI}
         void main() {
           vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);
-          vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
+          float lv = lengkungDi(aPeta, sLihat, lengkung);
+          vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lv)));
           vTepi = aTepi;
           vLuar = aLuar;
-          vec4 v = viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
+          vec4 v = viewMatrix * vec4(datar * (1. - lv) + position * lv, 1.);
           vPosV = v.xyz;
           gl_Position = projectionMatrix * v;
         }`,
