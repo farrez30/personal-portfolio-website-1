@@ -294,10 +294,32 @@ export function buatGlobe({ ramp, hp, siap }) {
     const k = new THREE.Mesh(g, m);
     k.name = "kulit-peta";
     k.frustumCulled = false;
-    k.renderOrder = -1;
-    k.visible = false;
+    // Pass normal dan depth (tinta, warna langit) memakai bahan pengganti untuk seluruh adegan, jadi kulit di sana
+    // tergambar sebagai bola: bagian datar di luar piringan bumi terbaca latar dan ikut diwarnai langit. Kulit
+    // karena itu digambar sebagai lapisan sesudah adegan (slot awan, adegan.js gambarTahap) dengan bahan normal
+    // yang melengkung sama.
+    k.userData.normal = new THREE.ShaderMaterial({
+      uniforms: seragamKulit,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        attribute vec2 aPeta;
+        uniform float lengkung, sS;
+        uniform vec3 sL, sE, sN;
+        uniform vec2 sLihat;
+        varying vec3 vN;
+        void main() {
+          vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);
+          vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
+          gl_Position = projectionMatrix * viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
+        }`,
+      fragmentShader: "varying vec3 vN; void main() { gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.); }",
+    });
     return k;
   })();
+  const lapisKulit = new THREE.Scene();
+  lapisKulit.add(kulit);
+  lapisKulit.visible = false;
+  scene.userData.awan = lapisKulit;
   const halo = new THREE.Mesh(
     bola(R_BUMI * 1.035, 64, 48),
     new THREE.ShaderMaterial({
@@ -666,7 +688,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   // yang sudah diputar bersama grup ini.
   const dunia = new THREE.Group();
   dunia.name = "dunia";
-  dunia.add(bumi, kulit, kutub, lingkar, lingkarStasiun, stasiun, ...Object.values(satelit));
+  dunia.add(bumi, kutub, lingkar, lingkarStasiun, stasiun, ...Object.values(satelit));
   scene.add(dunia, halo, langit);
   // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
   // akan terlihat sebagai garis hitam.
@@ -713,8 +735,8 @@ export function buatGlobe({ ramp, hp, siap }) {
     // siang berganti angkasa dan langit masuk, cincin dan satelit tumbuh, dan matahari bergeser dari atas Jakarta ke
     // belakang bumi (malam turun). Di luar serah terima semuanya di nilai akhir.
     const S = jar.serah ?? AKHIR_SERAH;
-    kulit.visible = S.kulit > 0.001;
-    if (kulit.visible) {
+    lapisKulit.visible = S.kulit > 0.001;
+    if (lapisKulit.visible) {
       const B = bidangSinggung(S.lihat[0], S.lihat[2]);
       seragamKulit.sL.value.set(...B.L);
       seragamKulit.sE.value.set(...B.E);
