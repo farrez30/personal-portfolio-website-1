@@ -67,3 +67,17 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Menarik globe dibaca sebagai kamera mengorbit, jadi langit harus ikut berputar** (riset 4 Des 2026: CesiumJS,
   globe.gl). Hanya putaran otomatis yang boleh dibaca sebagai rotasi bumi dengan langit diam. Istilahnya orbit
   camera dan skybox (bola langit di jarak tak hingga), bukan paralaks.
+
+## 3 Des 2026, versi Ringan arah B dan pembuka kunjungan pertama
+
+- **`next build --webpack` di worktree gagal di `/id/arsip/cd`** ("Element type is invalid ... got: undefined"),
+  juga di salinan bersih `origin/master` (d714099), padahal build Vercel master hijau. Jadi bukan cacat
+  perubahan yang sedang diuji. Lain kali, bandingkan dengan build master yang sama sebelum mencari
+  penyebab di cabang sendiri, dan pakai pratinjau Vercel PR sebagai bukti build.
+- **Catatan yang menunjuk tombol musik harus menunggu pemutar berhenti bergerak.** Panel pemutar
+  mengecil ke cakram beberapa detik setelah dimuat, jadi coretan yang diukur sekali menunjuk tempat
+  lama dan catatannya menimpa catatan saklar (masukan Farrez). Yang berhasil: pembuka mengirim
+  `musik:lipat` dulu, lalu mengukur ulang tiap 300 ms selama terbuka. Lain kali, sasaran yang bisa
+  berpindah diukur ulang, bukan sekali.
+- **Kotak catatan dan judul di belakang tirai saling tembus saat tirai memudar.** Judul hero baru
+  dimunculkan setelah pembuka lepas (`html[data-pembuka]`), bukan bersamaan.

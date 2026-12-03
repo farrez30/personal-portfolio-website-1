@@ -1,0 +1,384 @@
+/* Beranda mode Ringan, arah B (content/ringan.js). Tampil kecuali html[data-mode="imersif"];
+   seksi cerita Imersif sebaliknya (.hanya-imersif). Tanpa JS atau sebelum skrip mode jalan,
+   yang tampil susunan Ringan. */
+html[data-mode="imersif"] .ringan,
+html:not([data-mode="imersif"]) .hanya-imersif {
+  display: none;
+}
+
+.ringan {
+  --masuk: cubic-bezier(0.16, 1, 0.3, 1);
+  padding-bottom: 2rem;
+}
+
+/* Layar pertama */
+.ringan-pahlawan {
+  min-height: calc(100svh - 4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: clamp(3rem, 10vh, 6rem) clamp(2rem, 6vh, 4rem);
+}
+
+.ringan-peran {
+  margin: 0 0 1.25rem;
+  color: var(--ink-3);
+}
+
+.ringan-judul {
+  margin: 0 0 1.25rem;
+  max-width: 15ch;
+  font-size: clamp(2.5rem, 6.4vw, 5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.ringan-bukti {
+  margin: 0;
+  max-width: 36rem;
+  font-size: clamp(1.0625rem, 1.4vw, 1.1875rem);
+  line-height: 1.55;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.ringan-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.ringan .tombol--utama {
+  transition: background var(--t-cepat) var(--ease), transform 120ms var(--ease);
+}
+
+.ringan .tombol--utama:active {
+  transform: scale(0.97);
+}
+
+/* Email yang disalin: alamat dan kabar "Tersalin" bertukar di tempat yang sama. */
+.ringan-surel {
+  position: relative;
+  display: inline-grid;
+  min-height: 44px;
+  align-items: center;
+  text-decoration: none;
+  color: var(--ink-2);
+  cursor: copy;
+}
+
+.ringan-surel > * {
+  grid-area: 1 / 1;
+  transition: opacity 200ms var(--ease), translate 200ms var(--ease);
+}
+
+.ringan-surel__alamat {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: opacity 200ms var(--ease), translate 200ms var(--ease), color var(--t-cepat) var(--ease), background-size 300ms var(--masuk);
+}
+
+.ringan-surel:hover .ringan-surel__alamat {
+  color: var(--ink);
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+}
+
+.ringan-surel__kabar {
+  opacity: 0;
+  translate: 0 6px;
+  color: var(--ink);
+}
+
+.ringan-surel[data-tersalin] .ringan-surel__alamat {
+  opacity: 0;
+  translate: 0 -6px;
+}
+
+.ringan-surel[data-tersalin] .ringan-surel__kabar {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.ringan-tautan {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color var(--t-cepat) var(--ease);
+}
+
+.ringan-tautan:hover {
+  color: var(--ink);
+}
+
+/* Daftar kerja */
+.ringan-kerja {
+  padding-top: 2rem;
+}
+
+.ringan-kerja__kepala,
+.ringan-baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem 5rem;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.ringan-kerja__kepala {
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+}
+
+.ringan-kerja__kepala h2 {
+  margin: 0;
+  font: inherit;
+}
+
+.ringan-kerja__daftar {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ringan-kerja__daftar li {
+  border-bottom: 1px solid var(--line);
+}
+
+.ringan-baris {
+  padding-block: 1.15rem;
+  text-decoration: none;
+  color: var(--ink);
+  transition: color 200ms var(--ease);
+}
+
+.ringan-baris > * {
+  transition: translate 350ms var(--masuk), color 200ms var(--ease);
+}
+
+.ringan-baris__judul {
+  font-size: clamp(1.25rem, 2.3vw, 1.75rem);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.ringan-baris__jenis,
+.ringan-baris__tahun {
+  color: var(--ink-3);
+}
+
+.ringan-baris__gambar {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ringan-kerja__daftar:has(.ringan-baris:hover) .ringan-baris:not(:hover) {
+    color: var(--ink-3);
+  }
+
+  .ringan-baris:hover .ringan-baris__judul {
+    translate: 0.6rem 0;
+  }
+
+  .ringan-baris:hover .ringan-baris__jenis,
+  .ringan-baris:hover .ringan-baris__tahun {
+    color: var(--ink-2);
+  }
+}
+
+/* Ilustrasi yang mengikuti kursor */
+.ringan-pratinjau {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  width: clamp(14rem, 22vw, 20rem);
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.92;
+  transition: opacity 220ms var(--ease), scale 320ms var(--masuk);
+}
+
+.ringan-pratinjau img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--r-kecil);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.55);
+}
+
+.ringan-pratinjau[data-tampil] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Klien */
+.ringan-klien {
+  padding-top: clamp(4rem, 10vh, 6rem);
+}
+
+.ringan-label {
+  margin: 0 0 1rem;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.ringan-klien__daftar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 56rem;
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  color: var(--ink-2);
+}
+
+/* Penutup */
+.ringan-penutup {
+  padding-block: clamp(5rem, 14vh, 8rem) 2rem;
+}
+
+.ringan-penutup__judul {
+  margin: 0;
+  max-width: 18ch;
+  font-size: clamp(2rem, 4.6vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* Masuk layar pertama: tanpa JS, langsung dari CSS, jadi tidak ada kedip menunggu hidrasi.
+   Judul tersingkap dari bawah, sisanya naik pelan bergantian. Lebih panjang dari gerak UI biasa
+   (sampai 900 ms) karena hanya sekali di awal; hover dan klik tetap di bawah 350 ms. */
+@keyframes ringan-naik {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes ringan-singkap {
+  from {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 0.25em;
+  }
+  to {
+    clip-path: inset(0 0 -0.2em 0);
+  }
+}
+
+.ringan-peran,
+.ringan-bukti,
+.ringan-pahlawan .ringan-aksi {
+  animation: ringan-naik 700ms var(--masuk) both;
+}
+
+.ringan-judul {
+  animation: ringan-singkap 900ms var(--masuk) 80ms both;
+}
+
+.ringan-bukti {
+  animation-delay: 320ms;
+}
+
+.ringan-pahlawan .ringan-aksi {
+  animation-delay: 440ms;
+}
+
+/* Seksi di bawah layar: disembunyikan oleh RinganHidup lalu naik sekali saat masuk layar. */
+[data-muncul] {
+  transition: opacity 650ms var(--masuk), translate 650ms var(--masuk);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+
+[data-muncul="tunggu"] {
+  opacity: 0;
+  translate: 0 18px;
+}
+
+/* Gerak dikurangi: tetap halus, tapi hanya memudar tanpa bergeser. Selektor lebih spesifik
+   dan !important supaya menang atas aturan global yang mematikan semua gerak. */
+@media (prefers-reduced-motion: reduce) {
+  html .ringan .ringan-peran,
+  html .ringan .ringan-judul,
+  html .ringan .ringan-bukti,
+  html .ringan .ringan-pahlawan .ringan-aksi {
+    animation-name: ringan-pudar !important;
+    animation-duration: 600ms !important;
+  }
+
+  html .ringan [data-muncul] {
+    translate: none;
+    transition-property: opacity !important;
+    transition-duration: 500ms !important;
+  }
+
+  html .ringan .ringan-baris > * {
+    translate: none !important;
+  }
+}
+
+@keyframes ringan-pudar {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 44rem) {
+  .ringan-pahlawan {
+    min-height: calc(100svh - 3.5rem);
+  }
+
+  .ringan-kerja__kepala span {
+    display: none;
+  }
+
+  .ringan-kerja__kepala {
+    grid-template-columns: 1fr;
+  }
+
+  .ringan-baris {
+    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    gap: 0.15rem 1rem;
+    align-items: center;
+    padding-block: 0.85rem;
+  }
+
+  .ringan-baris__gambar {
+    display: block;
+    grid-row: span 2;
+    width: 4rem;
+    height: 4rem;
+    object-fit: cover;
+    border-radius: var(--r-kecil);
+  }
+
+  .ringan-baris__judul {
+    align-self: end;
+    font-size: 1.125rem;
+  }
+
+  .ringan-baris__tahun {
+    display: none;
+  }
+
+  .ringan-baris__jenis {
+    align-self: start;
+  }
+
+  .ringan-pratinjau {
+    display: none;
+  }
+}

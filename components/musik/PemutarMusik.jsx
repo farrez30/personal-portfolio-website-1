@@ -9,8 +9,8 @@ import { buatPengecil } from "./pengecil.js";
 import "./pemutar.css";
 
 // Satu pemutar musik untuk kedua mode, dari rekaman berlisensi bebas di /musik (ADR 0022).
-// Elemen audio baru dibuat saat pengunjung menekan putar, jadi sebelum itu tidak ada berkas
-// yang diunduh. Satu lagu dimuat pada satu waktu, lalu lanjut ke lagu berikutnya.
+// Elemen audio dibuat saat musik pertama kali diputar (sendiri di interaksi pertama, atau lewat
+// tombol), jadi sebelum itu tidak ada berkas yang diunduh. Satu lagu dimuat pada satu waktu, lalu lanjut ke lagu berikutnya.
 
 export default function PemutarMusik() {
   const t = useTranslations("pemutar");
@@ -111,6 +111,48 @@ export default function PemutarMusik() {
     audio.current?.pause();
   }, []);
 
+  // Musik mulai sendiri di kunjungan pertama (permintaan Farrez 3 Des 2026). Browser menolak audio
+  // bersuara sebelum pengunjung mengklik, mengetuk, atau menekan tombol (gulir tidak dihitung), jadi:
+  // coba sekali saat terpasang, lalu putar pada interaksi pertama. Pengunjung yang pernah menjeda
+  // lewat tombol tidak dipaksa lagi. Klik di pemutar sendiri dibiarkan ke tombolnya.
+  const putarRef = useRef(putar);
+  putarRef.current = putar;
+  useEffect(() => {
+    let pilihan = null;
+    try {
+      pilihan = localStorage.getItem("musik");
+    } catch {}
+    if (pilihan === "jeda") return;
+    const coba = () => {
+      if (audio.current && !audio.current.paused) return;
+      putarRef.current();
+    };
+    coba();
+    const pertama = (e) => {
+      if (e.target?.closest?.(".vinyl-player, .vinyl-reopen")) return lepas();
+      lepas();
+      coba();
+    };
+    const jenis = ["pointerdown", "keydown", "touchend"];
+    const lepas = () => jenis.forEach((j) => removeEventListener(j, pertama, true));
+    jenis.forEach((j) => addEventListener(j, pertama, true));
+    return lepas;
+  }, []);
+
+  // Pilihan lewat tombol diingat: jeda berarti jangan mulai sendiri di kunjungan berikutnya.
+  const putarPengguna = useCallback(() => {
+    try {
+      localStorage.removeItem("musik");
+    } catch {}
+    putar();
+  }, [putar]);
+  const jedaPengguna = useCallback(() => {
+    try {
+      localStorage.setItem("musik", "jeda");
+    } catch {}
+    jeda();
+  }, [jeda]);
+
   // Ganti lagu: hanya bila elemen audio sudah ada; sebelum itu cukup judulnya yang berganti.
   useEffect(() => {
     const a = audio.current;
@@ -172,6 +214,13 @@ export default function PemutarMusik() {
     window.addEventListener("musik:redam", dengar);
     return () => window.removeEventListener("musik:redam", dengar);
   }, [putar, jeda]);
+
+  // Pembuka kunjungan pertama menunjuk tombol musik: panel dikecilkan dulu ke cakram supaya
+  // catatannya tidak menimpa panel dan sasarannya tidak berpindah di tengah jalan.
+  useEffect(() => {
+    window.addEventListener("musik:lipat", kecilkan);
+    return () => window.removeEventListener("musik:lipat", kecilkan);
+  }, [kecilkan]);
 
   useEffect(() => {
     const dengar = (e) => setDilipat(e.detail?.keadaan === "buklet");
@@ -245,7 +294,7 @@ export default function PemutarMusik() {
           </div>
 
           <div className="vinyl-controls">
-            <button type="button" ref={tombolPutar} className="vinyl-btn" onClick={jalan ? jeda : putar} aria-label={labelPutar} title={labelPutar}>
+            <button type="button" ref={tombolPutar} className="vinyl-btn" onClick={jalan ? jedaPengguna : putarPengguna} aria-label={labelPutar} title={labelPutar}>
               {jalan ? <PiPauseFill aria-hidden="true" /> : <PiPlayFill aria-hidden="true" />}
             </button>
             <button type="button" className="vinyl-btn" onClick={berikutnya} aria-label={t("berikutnya")} title={t("berikutnya")}>
