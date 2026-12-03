@@ -65,7 +65,7 @@ export function susunAwan() {
         const r0 = 0.55 * s(d) * (0.7 + 0.6 * hash(id, 3));
         // urutan lebur di peta: tersibak dari Jakarta ke luar, diacak supaya tidak serentak. Dulu tepi dulu lalu ke
         // dalam, sehingga tersisa satu gumpal di tengah peta yang hilang sekaligus (masukan Farrez 4 Des 2026).
-        const urut = 0.6 * (d / L.jauh) + 0.4 * hash(id, 5);
+        const urut = 0.45 * (d / L.jauh) + 0.55 * hash(id, 5);
         const x = Math.cos(a) * d;
         const z = Math.sin(a) * d;
         // satu badan besar dan tiga sampai lima gumpal kecil di tepinya: dari atas terbaca kumulus berlekuk,

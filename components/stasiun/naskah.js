@@ -581,7 +581,7 @@ export const SILANG_GLOBE = [0, 0.05];
 // (Mapbox: zoom 6 ke 5, ketinggian kira-kira dua kali). langit: latar siang ke angkasa dan bintang masuk.
 // kulit: kulit peta memudar ke permukaan bumi sesudah melengkung penuh. malam: matahari bergeser dari atas Jakarta
 // ke belakang bumi. arah: kamera berbelok ke pose babak penutup.
-export const SERAH_GLOBE = { rampa: 0.3, lengkung: [0, 0.4], langit: [0.08, 0.5], kulit: [0.42, 0.55], malam: [0.45, 0.97], arah: [0.15, 1] };
+export const SERAH_GLOBE = { rampa: 0.2, lengkung: [0, 0.4], langit: [0.08, 0.5], kulit: [0.42, 0.55], malam: [0.45, 0.97], arah: [0.15, 1] };
 export function serahGlobePada(l) {
   return {
     lengkung: seg(l, ...SERAH_GLOBE.lengkung),

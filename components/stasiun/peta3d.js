@@ -719,6 +719,8 @@ export function buatGlobe({ ramp, hp, siap }) {
   const qMatahari = new THREE.Quaternion();
   const qMataharKini = new THREE.Quaternion();
   const warnaSiang = new THREE.Color(LATAR_PETA);
+  const warnaLangit = new THREE.Color(0x9fbde6);
+  const warnaAngkasa = new THREE.Color(LATAR_GLOBE);
   const bahanLingkar = [lingkar.material, lingkarStasiun.material];
   const qNol = new THREE.Quaternion();
   const atur = (t, jar = { jaringan: false, putar: false, tetap: false }) => {
@@ -747,7 +749,9 @@ export function buatGlobe({ ramp, hp, siap }) {
       seragamKulit.lengkung.value = S.lengkung;
       seragamKulit.alfa.value = S.kulit;
     }
-    scene.background.set(LATAR_GLOBE).lerp(warnaSiang, 1 - S.langit);
+    // siang ke angkasa lewat biru langit: campuran langsung krem dan biru malam jadi kelabu keruh di tengah
+    if (S.langit < 0.5) scene.background.copy(warnaSiang).lerp(warnaLangit, S.langit * 2);
+    else scene.background.copy(warnaLangit).lerp(warnaAngkasa, S.langit * 2 - 1);
     seragamLangit.redup.value = S.langit;
     langit.visible = S.langit > 0.001;
     bahanLingkar.forEach((b) => (b.opacity = 0.55 * S.langit));
