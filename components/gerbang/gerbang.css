@@ -132,12 +132,13 @@
   margin-top: 2.25rem;
 }
 
-/* Tanpa JS (atau gerak dikurangi) hero tidak perlu panjang. */
-.gerbang:not(:has([data-gerak])) {
+/* Tanpa JS (atau gerak dikurangi) hero tidak perlu panjang. data-gerak dipasang skrip TiraiDunia sebelum
+   gambar pertama, bukan oleh React, supaya hero tidak memanjang setelah hidrasi (CLS). */
+html:not([data-gerak]) .gerbang {
   height: auto;
 }
 
-.gerbang:not(:has([data-gerak])) .gerbang__tempel {
+html:not([data-gerak]) .gerbang .gerbang__tempel {
   position: static;
   min-height: 0;
   padding-block: clamp(4rem, 14vh, 9rem) clamp(3rem, 8vh, 5rem);
