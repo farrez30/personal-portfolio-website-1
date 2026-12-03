@@ -99,7 +99,8 @@ const BUSUR_DASAR = [
 ];
 export const BUSUR = BUSUR_DASAR.map((b) => ({ ...b, periode: bulat3(periodeBusur(kendaliBusur(b.dari, b.ke).jarak)) }));
 
-export const WARNA_PAKET = [0xfff1d6, 0xb9dcb0, 0xa9c4ec, 0xf2d27a, 0xf2897f];
+// tanpa merah (masukan Farrez 4 Des 2026); kelima lilac
+export const WARNA_PAKET = [0xfff1d6, 0xb9dcb0, 0xa9c4ec, 0xf2d27a, 0xc9b8ec];
 export const warnaBusur = (i) => WARNA_PAKET[i % WARNA_PAKET.length];
 
 /** Posisi paket sepanjang busur (0..1) pada waktu t detik. `balik` untuk paket yang berlawanan arah. */
@@ -211,6 +212,7 @@ export function langkahBumi(s, dt, putar, tetap = false) {
   }
   if (putar || tetap) {
     s.sudut += s.vSudut * dt;
+    s.langit = (s.langit ?? 0) + s.vSudut * dt;
     s.vSudut *= Math.exp(-dt / TAU_INERSIA);
     if (Math.abs(s.vSudut) < 1e-3) s.vSudut = 0;
     if (putar) {
@@ -226,6 +228,9 @@ export function langkahBumi(s, dt, putar, tetap = false) {
     if (Math.abs(s.sudut - dasar) < 1e-4) s.sudut = dasar;
     s.miring *= susut;
     if (Math.abs(s.miring) < 1e-3) s.miring = 0;
+    const dasarLangit = Math.round((s.langit ?? 0) / DUA_PI) * DUA_PI;
+    s.langit = dasarLangit + ((s.langit ?? 0) - dasarLangit) * susut;
+    if (Math.abs(s.langit - dasarLangit) < 1e-4) s.langit = dasarLangit;
   }
   return s.sudut;
 }
@@ -252,6 +257,9 @@ export function seretMulai(s) {
  */
 export function seretGeser(s, dSudut, dMiring, dt) {
   s.sudut += dSudut;
+  // langit: bagian putaran dari tangan pengguna (tarikan dan lontarannya), tanpa putaran otomatis. Menarik bumi
+  // sama dengan kamera mengorbit, jadi langit ikut berputar; putaran otomatis adalah rotasi bumi, langit diam.
+  s.langit = (s.langit ?? 0) + dSudut;
   s.miring = jepit((s.miring ?? 0) + dMiring, -MIRING_MAKS, MIRING_MAKS);
   // dt dilantai 8 ms (satu bingkai 120 Hz): dua kejadian penunjuk yang berdekatan tidak boleh jadi lontaran tak terbatas.
   s.vSudut = jepit(s.vSudut * 0.6 + (dSudut / Math.max(dt, DT_MIN)) * 0.4, -V_MAKS, V_MAKS);

@@ -6,7 +6,7 @@
 // Bagian murni (tanpa DOM, tanpa GPU) dites di Node: tests/dunia-polish.test.mjs.
 import * as THREE from "three";
 import { batas, terapkan, LANTAI, CELAH_JENDELA, FASAD } from "./lantai.js";
-import { KOTA_PETA, TITIK_PETA, keLokal } from "./peta.js";
+import { KOTA_PETA, TITIK_PETA, JARINGAN, keLokal } from "./peta.js";
 
 // ---- Kualitas: satu tombol untuk semua lapisan ------------------------------------------------
 // "penuh" desktop dan HP biasa, "hemat" HP kelas bawah (hanya yang tidak menambah draw call,
@@ -205,7 +205,7 @@ export function titikGlowGedung(benda) {
 }
 export function titikGlowPeta() {
   const [x, y, z] = keLokal(...KOTA_PETA.jakarta, TITIK_PETA.y + 0.4);
-  return [{ posisi: [x, y, z], ukuran: 64, warna: 0xe0574b, alfa: 0.5 }];
+  return [{ posisi: [x, y, z], ukuran: 40, warna: JARINGAN.glow, alfa: 0.45 }];
 }
 
 // ---- Sinar jendela dan debu (hanya babak kebiasaan, yang menghadap jendela) ---------------------

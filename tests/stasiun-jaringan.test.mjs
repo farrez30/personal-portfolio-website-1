@@ -329,3 +329,22 @@ test("pasangan di adegan: satu grup dunia berputar (termasuk stasiun dan lintasa
   assert.match(adegan, /rangkaBeku = tahap\.globe\?\.rangkaDunia\(jamGlobe\(t\)\) \?\? rangkaStasiun\(jamGlobe\(t\)\);/);
   assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt \}\);/);
 });
+
+// Masukan Farrez 4 Des 2026: saat bumi ditarik, langit di belakangnya harus ikut bergeser. Menarik = kamera
+// mengorbit (CesiumJS, globe.gl), jadi bola langit berputar sebesar tarikan; putaran otomatis = rotasi bumi, langit diam.
+test("langit ikut tarikan dan lontarannya, tidak ikut putaran otomatis, lalu kembali bersama bumi", () => {
+  const s = { sudut: 0, kecepatan: 0, miring: 0, vSudut: 0, seret: false, langit: 0 };
+  for (let t = 0; t < 2; t += 1 / 60) langkahBumi(s, 1 / 60, true);
+  assert.equal(s.langit, 0, "putaran otomatis menggeser langit");
+  seretMulai(s);
+  seretGeser(s, 0.4, 0, 1 / 60);
+  assert.ok(Math.abs(s.langit - 0.4) < 1e-12);
+  seretLepas(s, 0);
+  const sebelum = s.langit;
+  langkahBumi(s, 1 / 60, true);
+  assert.ok(s.langit > sebelum, "lontaran sesudah lepas ikut menggeser langit");
+  for (let t = 0; t < 30; t += 1 / 60) langkahBumi(s, 1 / 60, false);
+  assert.equal(s.langit % (2 * Math.PI), 0, "langit kembali ke arah dasar saat kamera pergi");
+  const kode = readFileSync("components/stasiun/peta3d.js", "utf8");
+  assert.match(kode, /bintang\.quaternion\.copy\(qMiring\)\.multiply\(qSudut\.setFromAxisAngle\(sumbuY, putaran\.langit\)\)/);
+});

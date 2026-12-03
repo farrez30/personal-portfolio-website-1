@@ -55,7 +55,12 @@ export const KOTA_PETA = {
 export const RUTE_PETA = ["jakarta", "surabaya"];
 // Penanda di atas bidang: titik Jakarta (jari-jari 3) dan cincinnya (5 sampai 6), cabang (2,4),
 // kota lain abu-abu (2). Pusat titik di y = 2.
-export const TITIK_PETA = { y: 2, jakarta: 3, cincin: [5, 6], cabang: 2.4, kota: 2 };
+// Jaringan cabang di peta dan globe: bukan merah (masukan Farrez 4 Des 2026: titik dan garis merah terasa
+// seperti peta serangan siber). titik dan rute di peta siang, malam di globe, glow di sekitar Jakarta.
+// Biru sinyal, satu bahasa dengan benang sinyal di kota (dipilih Farrez dari papan
+// _referensi/portofolio-arah/kota-stasiun/titik/, 4 Des 2026).
+export const JARINGAN = { titik: 0x2f7fa6, rute: 0x2f7fa6, malam: 0x9fe0f5, glow: 0x5fb3d9 };
+export const TITIK_PETA = { y: 2, jakarta: 3, cincin: [4.2, 4.7], cabang: 1.3, kota: 2 };
 export const JAKARTA_PETA = keLokal(...KOTA_PETA.jakarta, TITIK_PETA.y);
 
 // Rute melengkung naik di tengah, seperti previs: kurva kuadrat setinggi 10 + 12% panjangnya.
@@ -111,7 +116,7 @@ export function keBola(lon, lat, r = R_BUMI) {
   return [-r * Math.sin(fi) * Math.cos(th), r * Math.cos(fi), r * Math.sin(fi) * Math.sin(th)];
 }
 export const JAKARTA_BOLA = keBola(...KOTA_PETA.jakarta);
-export const TITIK_BOLA = { jakarta: 1.8, cabang: 1.2 };
+export const TITIK_BOLA = { jakarta: 1.2, cabang: 0.8 };
 
 // Pose babak penutup (previs ADEGAN.penutup): kamera di atas Jakarta dan sedikit ke utara, bumi
 // dan orbit satelit masuk bingkai.
