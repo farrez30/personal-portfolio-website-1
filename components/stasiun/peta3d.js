@@ -233,7 +233,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   };
   const bumi = new THREE.Mesh(bola(R_BUMI, hp ? 96 : 128, hp ? 64 : 96), bahanBumi);
   bumi.name = "bumi";
-  // Kulit peta (ADR 0050): lembar peta Nusantara yang sama dengan bidang peta (tekstur dan kotak bujur-lintangnya),
+  // Kulit peta (ADR 0059): lembar peta Nusantara yang sama dengan bidang peta (tekstur dan kotak bujur-lintangnya),
   // sebagai grid yang tiap titiknya punya posisi datar di bidang singgung titik lihat peta (peta.js bidangSinggung) dan
   // posisi di bola. Selama serah terima peta ke globe shader mencampur keduanya (lengkung 0 datar, 1 bola), seperti
   // globe_raster.vertex.glsl Mapbox dan columbusViewMorph Cesium, lalu kulitnya memudar ke permukaan bumi yang

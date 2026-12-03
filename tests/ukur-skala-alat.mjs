@@ -71,7 +71,7 @@ export function ukurSerah(i, b, N = NASKAH, fps = 60) {
       rasio = rasio ? [Math.min(rasio[0], r), Math.max(rasio[1], r)] : [r, r];
     }
     if (p.silang && p.tahap === "peta") {
-      // semua kota peta yang ada di bingkai, bukan hanya Jakarta: peta datar dan kulit peta di globe (ADR 0057, posisi
+      // semua kota peta yang ada di bingkai, bukan hanya Jakarta: peta datar dan kulit peta di globe (ADR 0059, posisi
       // datar di bidang singgung dicampur posisi bola sebesar lengkung, sama dengan shader peta3d.js) harus berimpit
       const [cp, cg] = [kamera(p, b), kamera(p.silang, b)];
       const { lengkung, lihat } = p.silang.serahGlobe;

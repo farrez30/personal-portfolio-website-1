@@ -154,7 +154,7 @@ test("adegan.js dan DuniaV5: zoom hanya di babak penutup, Ctrl atau Cmd + gulir,
 
 test("satelit seukuran di layar: skala dari jarak kamera globe, tidak pernah lebih besar dari pose babak", () => {
   const peta3d = readFileSync("components/stasiun/peta3d.js", "utf8");
-  // selama serah terima peta ke globe satelit juga tumbuh bersama langit (ADR 0057)
+  // selama serah terima peta ke globe satelit juga tumbuh bersama langit (ADR 0059)
   assert.match(peta3d, /const k = \(jar\.skalaSatelit \?\? 1\) \* Math\.max\(1e-3, S\.langit\);/);
   assert.match(peta3d, /vx\.set\(\.\.\.R\.x\)\.multiplyScalar\(k\)/);
   const adegan = readFileSync("components/stasiun/adegan.js", "utf8");

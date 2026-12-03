@@ -473,7 +473,7 @@ test("globe: kamera di luar bumi, Jakarta menghadap kamera, bumi utuh di bingkai
   for (const j of satu("serah-globe")) for (const e of RAPAT_SERAH) for (const q of lapisan(pada(j, e))) if (q.tahap === "globe") pose.push([`${j.nama} ${e}`, q, j.bingkai]);
   for (const [nama, q, bingkai] of pose) {
     const c = new THREE.Vector3(...q.posisi);
-    // serah terima mulai dari kamera peta yang dipindah ke bola (ADR 0057), sekitar 1,15 jari-jari bumi di atas
+    // serah terima mulai dari kamera peta yang dipindah ke bola (ADR 0059), sekitar 1,15 jari-jari bumi di atas
     // permukaan; babak penutup jauh lebih tinggi
     assert.ok(c.length() > (nama.startsWith("serah") ? 2 * R_BUMI : 220), `${nama}: kamera ${c.length()} dari pusat bumi`);
     const jkt = new THREE.Vector3(...JAKARTA_BOLA);

@@ -106,3 +106,16 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   `camera.updateMatrixWorld()` sebelum memproyeksikan.
 - **`poseJalur` hanya menyalin bidang yang disebut** (posisi, lihat, silang, awan, penanda). Bidang baru di pose
   jalur (di sini `portal`) harus ditambahkan di sana, atau diam-diam hilang. Ketahuan lewat angka uji per bingkai.
+- **Benda yang bentuknya diubah shader harus punya bahan pass normal yang sama bentuknya** (4 Des 2026, kulit peta
+  ADR 0059). Pass normal dan depth memakai `overrideMaterial` untuk seluruh adegan, jadi kulit datar tergambar
+  sebagai bola di sana. Akibatnya bagian datar di luar piringan bumi terbaca latar dan diwarnai langit (biru gelap
+  dan hitam). Lain kali, benda seperti itu digambar sebagai lapisan sesudah adegan (slot `userData.awan`) dengan
+  `userData.normal` yang memakai rumus posisi yang sama.
+- **Nilai yang disimpan sekali dari keadaan adegan jadi salah saat keadaan itu mulai bergerak.** Selisih warna langit
+  globe diukur dari latar adegan pada bingkai pertama; sejak globe pertama kali tampil di tengah serah terima (latar
+  masih siang), angkasa jadi hitam. Lain kali, ukur dari nilai dasar yang tetap (`scene.userData.latar`).
+- **Build pratinjau Vercel menjalankan `npm test`.** Komit perantara dengan tes merah tidak punya pratinjau. Kalau
+  RAM PC tinggal sedikit (1 GB dari 32 GB pada 4 Des 2026, bundel dev 32 MB gagal dimuat dengan
+  `ERR_INSUFFICIENT_RESOURCES`), ukur di pratinjau Vercel, bukan di `next dev`.
+- **Heredoc di alat Bash memadatkan `\n` di dalam string JS jadi baris baru sungguhan** (terulang 4 Des 2026). Kode
+  shader dalam string ditulis dengan Edit atau Write, bukan lewat skrip Python dalam heredoc.

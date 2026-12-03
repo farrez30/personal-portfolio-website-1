@@ -393,7 +393,7 @@ const JALUR = {
     if (w >= 1) return { ...lapis, ...efek };
     return { ...kota, fov: a.fov, tahap: "gedung", ...efek, fokus: [...ATAP_KLIEN.pusat], silang: { ...lapis, w } };
   },
-  // Serah terima peta ke globe (ADR 0037, dirombak ADR 0050). Seperti Mapbox, MapLibre, dan Cesium: satu lembar peta
+  // Serah terima peta ke globe (ADR 0037, dirombak ADR 0059). Seperti Mapbox, MapLibre, dan Cesium: satu lembar peta
   // yang melengkung jadi bola, bukan dua gambar yang dipudarkan. Begitu perpindahan mulai, peta datar ditukar ke
   // kulit peta di adegan globe yang berimpit persis (bidang singgung di titik lihat peta), lalu kamera naik dengan
   // laju zoom tetap pada log ketinggian (van Wijk dan Nuij untuk zoom murni) sambil kulitnya melengkung, langit
@@ -574,7 +574,7 @@ function poseFokus(p, c, jarak, u, uLihat) {
   const arah = arahDari(yaw, pitch);
   return { posisi: lihat.map((x, i) => x - arah[i] * jarak), lihat };
 }
-// Peta ke globe (ADR 0050). Tukar peta datar ke kulit peta globe di awal sekali (keduanya berimpit).
+// Peta ke globe (ADR 0059). Tukar peta datar ke kulit peta globe di awal sekali (keduanya berimpit).
 export const SILANG_GLOBE = [0, 0.05];
 // rampa: bagian awal dan akhir yang mempercepat dan memperlambat zoom (pada log ketinggian).
 // lengkung: kulit peta melengkung dari datar ke bola selama ketinggian naik dari h0 sampai bagian ini dari jalan log

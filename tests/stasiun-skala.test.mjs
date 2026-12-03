@@ -109,7 +109,7 @@ test("kota ke peta: awan peta utuh saat tukar lalu melebur dan habis, penanda me
 
 test("peta ke globe: kulit peta berimpit dengan peta datar saat ditukar, lalu melengkung, langit masuk, dan malam turun berurutan", () => {
   for (const [b, u] of PETA) {
-    // ADR 0057: peta datar ditukar ke kulit peta di adegan globe yang berimpit persis (bidang singgung yang sama), jadi
+    // ADR 0059: peta datar ditukar ke kulit peta di adegan globe yang berimpit persis (bidang singgung yang sama), jadi
     // silang sekejap tidak menggeser kota mana pun. Dulu bola globe langsung dipudarkan di atas peta datar dan Medan
     // bergeser 0,12 NDC.
     assert.ok(u.geserSilang < 0.01, `${b[0]}: kota di peta dan di kulit globe terpisah ${u.geserSilang} NDC`);
