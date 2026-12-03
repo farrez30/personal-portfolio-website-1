@@ -1,10 +1,13 @@
-// Skenario petunjuk kapur per halaman (permintaan Farrez 3 Des 2026): sasaran yang dilingkari dan
-// catatannya. Pembuka.jsx menampilkannya sendiri di kunjungan pertama bila `otomatis`, dan tombol
-// "?" di bilah (TombolBantuan) memutarnya ulang kapan saja.
+// Skenario petunjuk kapur per bagian halaman (permintaan Farrez 3 Des 2026): sasaran yang dilingkari
+// dan catatannya. Tombol "?" di bilah tahu pengunjung sedang di bagian mana: bagian yang punya
+// petunjuk membuat tombolnya berdenyut hangat, dan kliknya memutar petunjuk bagian itu di tempat;
+// bagian tanpa petunjuk membuka pilihan "Mau ke mana?" (TombolBantuan.jsx). Pembuka.jsx juga
+// menampilkan skenario `otomatis` sendiri sekali di kunjungan pertama.
 //
-// sasaran: { id, cari: selektor atau fungsi () => Element, judul?, teks, teksSentuh? }
-// ruang: selektor seksi yang harus ada di layar dulu (petunjuk rak di arsip CD).
+// seksi: "puncak" (puncak halaman) atau selektor bagian; aktif bila bagian itu menutupi tengah layar.
+// penuh: bagian harus menutupi seluruh layar dulu (rak arsip yang menempel).
 // siap: selektor yang menandai bagian itu siap dipakai (dunia 3D, rak).
+// sasaran: { id, cari: selektor atau fungsi () => Element, judul?, teks, teksSentuh? }
 
 const MUSIK = {
   id: "musik",
@@ -13,10 +16,19 @@ const MUSIK = {
   teks: { id: "Musiknya di sini. Putar atau jeda kapan saja.", en: "The soundtrack lives here. Play or pause anytime." },
 };
 
+// Elemen pertama yang cocok dan terlihat di layar (baris proyek, misalnya).
+const pertamaTerlihat = (sel) => () =>
+  [...document.querySelectorAll(sel)].find((el) => {
+    const r = el.getBoundingClientRect();
+    return r.top > 80 && r.bottom < innerHeight - 40;
+  }) ?? null;
+
 export const SKENARIO = [
   {
     id: "beranda-imersif",
-    cocok: (jalur, mode) => jalur === "/" && mode === "imersif",
+    halaman: (jalur, mode) => jalur === "/" && mode === "imersif",
+    seksi: "puncak",
+    label: { id: "Cara masuk", en: "Getting started" },
     otomatis: true,
     siap: ".stasiun[data-siap]",
     lipatMusik: true,
@@ -39,9 +51,28 @@ export const SKENARIO = [
     ],
   },
   {
-    id: "beranda-ringan",
-    cocok: (jalur, mode) => jalur === "/" && mode === "ringan",
-    otomatis: false,
+    id: "imersif-kontak",
+    halaman: (jalur, mode) => (jalur === "/" || jalur === "/arsip/cd") && mode === "imersif",
+    seksi: "#kontak",
+    label: { id: "Kontak", en: "Contact" },
+    sasaran: [
+      {
+        id: "brief",
+        cari: ".kontak__brief",
+        teks: { id: "Pilih yang paling cocok; jawabannya ikut tersusun di pesan.", en: "Pick what fits; your answers get written into the message." },
+      },
+      {
+        id: "jalur",
+        cari: ".kontak__jalur",
+        teks: { id: "Atau langsung lewat email, WhatsApp, LinkedIn, atau GitHub.", en: "Or go straight to email, WhatsApp, LinkedIn, or GitHub." },
+      },
+    ],
+  },
+  {
+    id: "ringan-atas",
+    halaman: (jalur, mode) => jalur === "/" && mode === "ringan",
+    seksi: ".ringan-pahlawan",
+    label: { id: "Bagian atas", en: "The top" },
     lipatMusik: true,
     sasaran: [
       {
@@ -66,10 +97,45 @@ export const SKENARIO = [
     ],
   },
   {
+    id: "ringan-kerja",
+    halaman: (jalur, mode) => jalur === "/" && mode === "ringan",
+    seksi: "#kerja",
+    label: { id: "Daftar proyek", en: "Project list" },
+    sasaran: [
+      {
+        id: "baris",
+        cari: pertamaTerlihat(".ringan-baris"),
+        teks: { id: "Arahkan kursor ke baris untuk melihat gambarnya, klik untuk cerita lengkapnya.", en: "Hover a row to see its picture, click it for the full story." },
+        teksSentuh: { id: "Ketuk baris untuk cerita lengkapnya.", en: "Tap a row for the full story." },
+      },
+    ],
+  },
+  {
+    id: "ringan-kontak",
+    halaman: (jalur, mode) => jalur === "/" && mode === "ringan",
+    seksi: "#kontak-ringan",
+    label: { id: "Kontak", en: "Contact" },
+    sasaran: [
+      {
+        id: "surel",
+        cari: ".ringan-penutup .ringan-surel",
+        teks: { id: "Klik untuk menyalin email saya.", en: "Click to copy my email." },
+        teksSentuh: { id: "Ketuk untuk menyalin email saya.", en: "Tap to copy my email." },
+      },
+      {
+        id: "sosial",
+        cari: ".ringan-sosial",
+        teks: { id: "Atau sapa lewat platform yang paling enak buat Anda.", en: "Or say hi wherever suits you best." },
+      },
+    ],
+  },
+  {
     id: "arsip-rak-imersif",
-    cocok: (jalur, mode) => jalur === "/arsip/cd" && mode === "imersif",
+    halaman: (jalur, mode) => jalur === "/arsip/cd" && mode === "imersif",
+    seksi: "#rak",
+    penuh: true,
+    label: { id: "Rak CD", en: "The CD rack" },
     otomatis: true,
-    ruang: "#rak",
     siap: '.panggung[data-siap="1"]',
     sasaran: [
       {
@@ -88,14 +154,15 @@ export const SKENARIO = [
   },
   {
     id: "arsip-rak-ringan",
-    cocok: (jalur, mode) => jalur === "/arsip/cd" && mode === "ringan",
+    halaman: (jalur, mode) => jalur === "/arsip/cd" && mode === "ringan",
+    seksi: "#rak",
+    label: { id: "Rak CD", en: "The CD rack" },
     otomatis: true,
-    ruang: "#rak",
     siap: ".rak__album",
     sasaran: [
       {
         id: "album",
-        cari: ".rak__album",
+        cari: pertamaTerlihat(".rak__album"),
         teks: { id: "Klik sampul album untuk membaca ceritanya.", en: "Click a cover to read the story behind it." },
         teksSentuh: { id: "Ketuk sampul album untuk membaca ceritanya.", en: "Tap a cover to read the story behind it." },
       },
@@ -103,6 +170,27 @@ export const SKENARIO = [
   },
 ];
 
-export const cariSkenario = (jalur, mode) => SKENARIO.find((s) => s.cocok(jalur, mode)) ?? null;
+// Tujuan cepat di pilihan "Mau ke mana?" per halaman dan mode: seksi proyek dan kontak.
+export const TUJUAN = {
+  imersif: { proyek: "#modul-lab", kontak: "#kontak" },
+  ringan: { proyek: "#kerja", kontak: "#kontak-ringan" },
+  arsip: { proyek: "#rak", kontak: "#kontak" },
+};
+export const tujuanHalaman = (jalur, mode) => (jalur === "/arsip/cd" ? TUJUAN.arsip : jalur === "/" ? TUJUAN[mode] ?? null : null);
+
+export const skenarioHalaman = (jalur, mode) => SKENARIO.filter((s) => s.halaman(jalur, mode));
+
+// Bagian yang sedang aktif: "puncak" di puncak halaman, selain itu bagian yang menutupi tengah
+// layar (atau seluruh layar untuk `penuh`). Hanya berjalan di browser.
+export function seksiAktif(s) {
+  if (s.seksi === "puncak") return scrollY <= 40;
+  const el = document.querySelector(s.seksi);
+  if (!el || !el.offsetParent) return false;
+  const r = el.getBoundingClientRect();
+  if (s.penuh) return r.top <= 40 && r.bottom >= innerHeight;
+  return r.top <= innerHeight * 0.5 && r.bottom >= innerHeight * 0.5;
+}
+
+export const skenarioAktif = (daftar) => daftar.find((s) => seksiAktif(s) && (!s.siap || document.querySelector(s.siap))) ?? null;
 
 export const kunciLihat = (s) => `petunjuk:${s.id}`;

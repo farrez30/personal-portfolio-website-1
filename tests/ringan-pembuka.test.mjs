@@ -8,7 +8,7 @@ import { JENIS_PROYEK, URUTAN_PROYEK, RINGAN } from "../content/ringan.js";
 import { proyek } from "../content/proyek.js";
 import { KLIEN } from "../content/klien.js";
 import { tataCatatan, tumpang, jadwalSasaran, tinggiCatatan } from "../components/pembuka/tata.js";
-import { SKENARIO, cariSkenario } from "../components/pembuka/skenario.js";
+import { SKENARIO, skenarioHalaman, tujuanHalaman } from "../components/pembuka/skenario.js";
 import { acak, lingkar, panah, kapsul, VARIAN } from "../components/pembuka/coretan.js";
 import { pilihModeAwal } from "../components/mode/pilihMode.js";
 
@@ -184,29 +184,37 @@ test("perkiraan tinggi catatan naik dengan panjang teks dan judul", () => {
   assert.ok(tinggiCatatan(TEKS_SAKLAR, 240, "Judul") > tinggiCatatan(TEKS_SAKLAR, 240));
 });
 
-test("skenario: tiap halaman punya sasaran dua bahasa; beranda Imersif dan arsip tampil sendiri, Ringan hanya lewat tombol", () => {
+test("skenario per bagian: sasaran dan label dua bahasa, id unik, otomatis hanya pembuka beranda dan rak arsip", () => {
+  assert.equal(new Set(SKENARIO.map((x) => x.id)).size, SKENARIO.length);
   for (const sk of SKENARIO) {
-    assert.ok(sk.sasaran.length > 0, sk.id);
+    assert.ok(sk.sasaran.length > 0 && sk.seksi && sk.label.id && sk.label.en, sk.id);
     for (const x of sk.sasaran) assert.ok(x.teks.id && x.teks.en && x.cari, `${sk.id}/${x.id}`);
   }
-  assert.equal(cariSkenario("/", "imersif").id, "beranda-imersif");
-  assert.equal(cariSkenario("/", "ringan").otomatis, false);
-  assert.equal(cariSkenario("/arsip/cd", "imersif").ruang, "#rak");
-  assert.equal(cariSkenario("/arsip/cd", "ringan").id, "arsip-rak-ringan");
-  assert.equal(cariSkenario("/proyek/jeda", "ringan"), null);
+  assert.deepEqual(SKENARIO.filter((x) => x.otomatis).map((x) => x.id), ["beranda-imersif", "arsip-rak-imersif", "arsip-rak-ringan"]);
+  const id = (j, m) => skenarioHalaman(j, m).map((x) => x.id);
+  assert.deepEqual(id("/", "imersif"), ["beranda-imersif", "imersif-kontak"]);
+  assert.deepEqual(id("/", "ringan"), ["ringan-atas", "ringan-kerja", "ringan-kontak"]);
+  assert.deepEqual(id("/arsip/cd", "imersif"), ["imersif-kontak", "arsip-rak-imersif"]);
+  assert.deepEqual(id("/proyek/jeda", "ringan"), []);
+  assert.deepEqual(tujuanHalaman("/", "ringan"), { proyek: "#kerja", kontak: "#kontak-ringan" });
+  assert.equal(tujuanHalaman("/proyek/jeda", "ringan"), null);
 });
 
-test("petunjuk: dipasang sekali di layout, tombol ? di bilah memutar ulang, colekan sekali saja", () => {
+test("tombol ?: bagian berpetunjuk berdenyut dan memutar petunjuknya di tempat; bagian lain membuka pilihan tujuan", () => {
   assert.match(baca("app/[locale]/layout.jsx"), /<Pembuka \/>/);
   assert.doesNotMatch(baca("app/[locale]/page.jsx"), /Pembuka/);
   const pb = baca("components/pembuka/Pembuka.jsx");
-  assert.match(pb, /window\.addEventListener\("petunjuk:buka", buka\)/);
-  assert.match(pb, /localStorage\.setItem\(kunciLihat\(skenario\), "1"\)/);
-  assert.match(pb, /new CustomEvent\("musik:lipat"\)/);
+  assert.match(pb, /const x = daftar\.find\(\(c\) => c\.id === e\.detail\?\.id\);\s*if \(x\) tampilkan\(x\);/);
+  assert.doesNotMatch(pb, /scrollIntoView/, "petunjuk tidak boleh menggulir sendiri");
   const tb = baca("components/pembuka/TombolBantuan.jsx");
-  assert.match(tb, /if \(!ada\) return null;/);
-  assert.match(tb, /new CustomEvent\("petunjuk:buka"\)/);
-  assert.match(tb, /localStorage\.setItem\(KUNCI_COLEK, "1"\)/);
+  assert.match(tb, /if \(aktif\) return window\.dispatchEvent\(new CustomEvent\("petunjuk:buka", \{ detail: \{ id: aktif \} \}\)\);\s*setMenu\(\(m\) => !m\);/);
+  assert.match(tb, /data-ada=\{aktif \? "" : undefined\}/);
+  assert.match(tb, /Bingung\? Petunjuknya di sini\./);
+  // Colekan tiap kali kembali ke puncak, bukan sekali saja.
+  assert.doesNotMatch(tb, /KUNCI_COLEK/);
+  assert.match(tb, /turun = false;/);
+  const css = baca("components/pembuka/pembuka.css");
+  assert.match(css, /\.tombol-bantuan\[data-ada\]::after \{[^}]*animation: bantuan-denyut 2\.6s/s);
   assert.match(baca("components/bilah/Bilah.jsx"), /<TombolBantuan \/>/);
 });
 

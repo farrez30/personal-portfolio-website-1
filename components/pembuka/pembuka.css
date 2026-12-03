@@ -116,6 +116,11 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   width: auto;
 }
 
+.pembuka-tengah--atas {
+  top: 5.5rem;
+  bottom: auto;
+}
+
 .pembuka-ayo--kecil {
   min-width: 0;
   min-height: 40px;
@@ -309,66 +314,127 @@ html[data-pembuka] .gerbang__tempel > .wadah {
   }
 }
 
-/* Tombol "?" di bilah. Colekan: goyang tiga kali dan lingkaran kapur menggambar dirinya. */
+/* Tombol "?" di bilah. Di bagian yang punya petunjuk: denyut hangat pelan (cincin aksen yang
+   mengembang dan memudar tiap 2,6 detik). */
 .tombol-bantuan {
   position: relative;
 }
 
-.tombol-bantuan[data-colek] {
-  animation: bantuan-goyang 900ms ease-in-out 2;
+.tombol-bantuan[data-ada] {
+  color: var(--aksen);
+  border-color: color-mix(in srgb, var(--aksen) 55%, var(--line));
 }
 
-.tombol-bantuan__kapur {
+.tombol-bantuan[data-ada]::after {
+  content: "";
   position: absolute;
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
-  overflow: visible;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--aksen) 45%, transparent);
+  animation: bantuan-denyut 2.6s ease-out infinite;
   pointer-events: none;
 }
 
-.tombol-bantuan__kapur path {
-  fill: none;
-  stroke: var(--aksen);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: var(--panjang, 200);
-  stroke-dashoffset: var(--panjang, 200);
-  animation: pembuka-gores 650ms var(--pembuka-gores) 150ms forwards, pembuka-pudar-keluar 500ms ease 2100ms forwards;
-}
-
-@keyframes bantuan-goyang {
-  0%,
+@keyframes bantuan-denyut {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--aksen) 45%, transparent), 0 0 14px 0 color-mix(in srgb, var(--aksen) 25%, transparent);
+  }
+  70%,
   100% {
-    rotate: 0deg;
-  }
-  20% {
-    rotate: -14deg;
-  }
-  40% {
-    rotate: 12deg;
-  }
-  60% {
-    rotate: -8deg;
-  }
-  80% {
-    rotate: 4deg;
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--aksen) 0%, transparent), 0 0 14px 0 color-mix(in srgb, var(--aksen) 0%, transparent);
   }
 }
 
-@keyframes pembuka-pudar-keluar {
+/* Pilihan "Mau ke mana?" di bawah tombol. Membuka dengan pegas kecil dari pojok kanan atas. */
+.bantuan-menu {
+  position: fixed;
+  z-index: 98;
+  min-width: 14rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.3);
+  transform-origin: top right;
+  animation: bantuan-buka 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bantuan-buka {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    translate: 0 -6px;
+  }
+}
+
+.bantuan-menu__judul {
+  margin: 0.15rem 0.5rem 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.bantuan-menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bantuan-menu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.bantuan-menu button svg {
+  flex: none;
+  color: var(--aksen);
+}
+
+.bantuan-menu button:hover,
+.bantuan-menu button:focus-visible {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+/* Colekan di sekitar tombol: kapur aksen dan teks tinta, terbaca di tema terang dan gelap. */
+.colek {
+  animation: colek-hilang 500ms ease 3700ms forwards;
+}
+
+.colek__catatan {
+  color: var(--ink);
+  text-shadow: 0 1px 6px var(--bg);
+}
+
+.colek__coret path {
+  stroke: var(--aksen);
+}
+
+@keyframes colek-hilang {
   to {
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html .tombol-bantuan[data-colek] {
+  html .tombol-bantuan[data-ada]::after {
     animation: none;
+    box-shadow: 0 0 12px 0 color-mix(in srgb, var(--aksen) 30%, transparent);
   }
 
-  html .tombol-bantuan__kapur path {
-    stroke-dasharray: none;
-    animation: pembuka-pudar 300ms ease both, pembuka-pudar-keluar 500ms ease 2100ms forwards !important;
+  html .bantuan-menu {
+    animation-name: pembuka-pudar !important;
   }
 }

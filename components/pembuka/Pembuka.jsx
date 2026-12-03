@@ -6,7 +6,7 @@ import { usePathname } from "@/i18n/navigation";
 import { useMode } from "@/components/mode/ModeProvider";
 import { VARIAN } from "./coretan";
 import { tataCatatan } from "./tata";
-import { cariSkenario, kunciLihat } from "./skenario";
+import { skenarioHalaman, seksiAktif, kunciLihat } from "./skenario";
 import "./pembuka.css";
 
 // Petunjuk kapur (Farrez 3 Des 2026; awalnya pembuka beranda, varian 1 di
@@ -35,7 +35,8 @@ export default function Pembuka() {
   const svg = useRef(null);
   const tombol = useRef(null);
   const L = (x) => x?.[locale] ?? x?.en;
-  const s = cariSkenario(jalur, mode);
+  const daftar = skenarioHalaman(jalur, mode);
+  const idDaftar = daftar.map((x) => x.id).join(",");
 
   const tampilkan = useCallback((sk) => {
     setKeluar(false);
@@ -43,46 +44,41 @@ export default function Pembuka() {
     setSkenario(sk);
   }, []);
 
-  // Otomatis: belum pernah melihat skenario ini (untuk beranda Imersif: juga belum pernah memilih
-  // mode sendiri), bagiannya siap, dan sudah di layar (puncak halaman, atau seksi `ruang`).
+  // Otomatis: skenario `otomatis` yang belum pernah dilihat, saat bagiannya aktif dan siap. Beranda
+  // Imersif juga dilewati bila pengunjung pernah memilih mode sendiri.
   useEffect(() => {
-    if (!s?.otomatis || skenario) return;
-    let lihat = null;
-    let pilihMode = null;
-    try {
-      lihat = localStorage.getItem(kunciLihat(s));
-      pilihMode = localStorage.getItem("mode");
-    } catch {}
-    if (lihat || /uji-/.test(location.search)) return;
-    if (s.id === "beranda-imersif" && (pilihMode || scrollY > 40)) return;
+    if (skenario || /uji-/.test(location.search)) return;
+    const calon = daftar.filter((x) => {
+      if (!x.otomatis) return false;
+      try {
+        if (localStorage.getItem(kunciLihat(x))) return false;
+        if (x.id === "beranda-imersif" && (localStorage.getItem("mode") || scrollY > 40)) return false;
+      } catch {}
+      return true;
+    });
+    if (!calon.length) return;
     const mulai = performance.now();
-    let jam;
-    const cek = () => {
-      if (performance.now() - mulai > TUNGGU_SIAP && !s.ruang) return clearInterval(jam);
-      if (s.siap && !document.querySelector(s.siap)) return;
-      if (s.ruang) {
-        const r = document.querySelector(s.ruang)?.getBoundingClientRect();
-        if (!r || r.top > 40 || r.bottom < innerHeight) return;
-      } else if (scrollY > 40) return clearInterval(jam);
-      clearInterval(jam);
-      tampilkan(s);
-    };
-    jam = setInterval(cek, 250);
+    const jam = setInterval(() => {
+      const x = calon.find((c) => seksiAktif(c) && (!c.siap || document.querySelector(c.siap)));
+      if (x) {
+        clearInterval(jam);
+        tampilkan(x);
+      } else if (calon.every((c) => c.seksi === "puncak") && (performance.now() - mulai > TUNGGU_SIAP || scrollY > 40)) clearInterval(jam);
+    }, 250);
     return () => clearInterval(jam);
-  }, [s, skenario, tampilkan]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idDaftar, skenario, tampilkan]);
 
-  // Diputar ulang dari tombol "?": ke puncak halaman atau ke seksi `ruang`, lalu tampil.
+  // Diputar dari tombol "?" untuk bagian yang sedang dilihat, di tempat (tanpa menggulir).
   useEffect(() => {
-    const buka = () => {
-      if (!s) return;
-      const target = s.ruang ? document.querySelector(s.ruang) : null;
-      if (target) target.scrollIntoView({ block: "start" });
-      else scrollTo({ top: 0, behavior: "instant" });
-      setTimeout(() => tampilkan(s), 450);
+    const buka = (e) => {
+      const x = daftar.find((c) => c.id === e.detail?.id);
+      if (x) tampilkan(x);
     };
     window.addEventListener("petunjuk:buka", buka);
     return () => window.removeEventListener("petunjuk:buka", buka);
-  }, [s, tampilkan]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idDaftar, tampilkan]);
 
   const tutup = useCallback(() => {
     try {
@@ -93,8 +89,8 @@ export default function Pembuka() {
 
   // Pindah mode atau halaman saat terbuka: tutup.
   useEffect(() => {
-    if (skenario && s?.id !== skenario.id) tutup();
-  }, [s, skenario, tutup]);
+    if (skenario && !idDaftar.split(",").includes(skenario.id)) tutup();
+  }, [idDaftar, skenario, tutup]);
 
   useEffect(() => {
     if (!keluar) return;
@@ -138,7 +134,9 @@ export default function Pembuka() {
       const sidik = JSON.stringify(k, (_, v) => (typeof v === "number" ? Math.round(v / 4) : v));
       if (sidik === terakhir) return;
       terakhir = sidik;
-      setTata({ ...tataCatatan(k), teks: Object.fromEntries(sasaran.map((x) => [x.id, x])) });
+      // Tombol "Paham" (tanpa blok tengah) pindah ke atas bila ada sasaran di sepertiga bawah layar.
+      const bawah = sasaran.some((x) => x.kotak.y + x.kotak.h > innerHeight * 0.66);
+      setTata({ ...tataCatatan(k), teks: Object.fromEntries(sasaran.map((x) => [x.id, x])), pahamAtas: bawah });
     };
     ukur();
     tombol.current?.focus({ preventScroll: true });
@@ -206,7 +204,7 @@ export default function Pembuka() {
       <div className="pembuka-tirai" data-keluar={k} data-tipis={t ? undefined : ""} onClick={tutup} />
       <div
         ref={tengah}
-        className={`pembuka-tengah${t ? "" : " pembuka-tengah--kecil"}`}
+        className={`pembuka-tengah${t ? "" : " pembuka-tengah--kecil"}${!t && tata?.pahamAtas ? " pembuka-tengah--atas" : ""}`}
         data-keluar={k}
         role="dialog"
         aria-modal="false"
