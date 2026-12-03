@@ -485,7 +485,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const langitDari = (nama) =>
     (langitTahap[nama] ??= (() => {
       const cfg = kualitas.langit ? LAYAR[nama].langit : null;
-      const dasar = tahap[nama].scene.background;
+      // latar dasar tetap bila adegan mengubah latarnya sendiri (globe berganti dari siang ke angkasa selama serah terima,
+      // peta3d.js): selisih yang diukur dari latar siang membuat angkasa jadi hitam
+      const dasar = tahap[nama].scene.userData.latar ?? tahap[nama].scene.background;
       const selisih = (hex) => new THREE.Vector3(...(cfg && dasar?.isColor ? selisihLangit(hex, dasar) : [0, 0, 0]));
       return cfg ? { atas: selisih(cfg.atas), bawah: selisih(cfg.bawah) } : { atas: new THREE.Vector3(), bawah: new THREE.Vector3() };
     })());

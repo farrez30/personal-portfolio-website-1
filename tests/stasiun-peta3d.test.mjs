@@ -90,3 +90,33 @@ test("globe: rangkaDunia sama dengan letak stasiun yang tampak sesudah bumi dita
   const { rangkaStasiun } = await import("../components/stasiun/peta.js");
   assert.ok(new THREE.Vector3(...rangkaStasiun(5).pusat).distanceTo(p) > 1, "tarikan benar-benar memindahkan stasiun");
 });
+
+test("globe: serah terima dari peta memakai kulit peta di lapisan sendiri, latar siang ke angkasa, langit dan satelit tumbuh", async () => {
+  const THREE = await import("three");
+  const { POSE_PETA } = await import("../components/stasiun/peta.js");
+  const { LATAR_PETA, LATAR_GLOBE } = await import("../components/stasiun/peta3d.js");
+  const { scene, atur } = buatGlobe({ ramp: null, hp: false });
+  const lapis = scene.userData.awan;
+  const kulit = lapis.getObjectByName("kulit-peta");
+  // kulit bukan anak adegan: pass normal (bahan pengganti) tidak boleh menggambarnya sebagai bola
+  assert.equal(scene.getObjectByName("kulit-peta"), undefined);
+  assert.ok(kulit.userData.normal?.isShaderMaterial, "kulit punya bahan pass normal yang melengkung sama");
+  // latar dasar untuk warna langit tetap angkasa walau latar adegan sedang siang
+  assert.equal(scene.userData.latar.getHex(), LATAR_GLOBE);
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync("components/stasiun/adegan.js", "utf8"), /const dasar = tahap\[nama\]\.scene\.userData\.latar \?\? tahap\[nama\]\.scene\.background;/);
+  const awal = { lengkung: 0, langit: 0, kulit: 1, malam: 0, lihat: POSE_PETA.lihat };
+  atur(0, { serah: awal });
+  assert.equal(lapis.visible, true);
+  assert.equal(scene.background.getHex(), LATAR_PETA);
+  assert.equal(scene.getObjectByName("langit").visible, false);
+  assert.ok(scene.getObjectByName("stasiun").scale.x < 0.01, "stasiun belum tumbuh saat masih peta");
+  atur(0.1, { serah: { ...awal, lengkung: 1, langit: 1, kulit: 0, malam: 1 } });
+  assert.equal(lapis.visible, false);
+  assert.equal(scene.background.getHex(), LATAR_GLOBE);
+  assert.equal(scene.getObjectByName("langit").visible, true);
+  // tanpa serah terima (babak penutup): keadaan akhir
+  atur(0.2, {});
+  assert.equal(lapis.visible, false);
+  assert.equal(scene.background.getHex(), new THREE.Color(LATAR_GLOBE).getHex());
+});

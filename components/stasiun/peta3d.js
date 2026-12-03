@@ -183,6 +183,7 @@ export function buatPeta({ ramp, hp, siap }) {
 export function buatGlobe({ ramp, hp, siap }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(LATAR_GLOBE);
+  scene.userData.latar = new THREE.Color(LATAR_GLOBE);
   const tanpaTepi = (scene.userData.tanpaTepi = []);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
   const kunci = new THREE.DirectionalLight(0xffffff, 1.2);
