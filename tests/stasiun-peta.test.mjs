@@ -185,3 +185,11 @@ test("langit: matahari di belakang tepi bumi, Bulan sabit di bingkai desktop dan
     assert.ok(Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9 && q.z < 1, `${tegak ? "HP" : "desktop"}: Bulan di ${q.x.toFixed(2)}, ${q.y.toFixed(2)}`);
   }
 });
+
+test("langit: pusat Bima Sakti di bidang galaksi dan di belakang bumi dari kamera desktop", async () => {
+  const { LANGIT, POSE_GLOBE: P } = await import("../components/stasiun/peta.js");
+  const titik = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  assert.ok(Math.abs(titik(LANGIT.pusatGalaksi, LANGIT.kutubGalaksi)) < 1e-9, "pusat di bidang pita");
+  const keBumi = P.posisi.map((v) => -v / Math.hypot(...P.posisi));
+  assert.ok(titik(LANGIT.pusatGalaksi, keBumi) > 0.999);
+});

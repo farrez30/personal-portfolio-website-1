@@ -168,8 +168,10 @@ export const LANGIT = {
   bulan: arahDariPusat(SUDUT_BUMI * 2.9, -0.7, 1),
   // Bulan dibesarkan sekitar 3,5 kali (aslinya 0,26 derajat, kurang dari 10 piksel di layar)
   jariBulan: 0.016,
-  // Bima Sakti: pita miring yang lewat di belakang bumi dari kiri bawah ke kanan atas
+  // Bima Sakti: pita miring yang lewat di belakang bumi dari kiri bawah ke kanan atas, pusat galaksi (bagian
+  // terpadat) tepat di belakang bumi
   kutubGalaksi: ternormalLangit(tambahV(kameraLangit.kanan, kameraLangit.atas, -1)),
+  pusatGalaksi: kameraLangit.maju,
 };
 
 // ---- Skala orbit ---------------------------------------------------------------------------------
