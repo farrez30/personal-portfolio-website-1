@@ -132,7 +132,7 @@ export function buatPeta({ ramp, hp, siap }) {
       .replace(
         "#include <map_fragment>",
         `#include <map_fragment>
-        diffuseColor.rgb = mix(diffuseColor.rgb, lapisAwan(diffuseColor.rgb, arahPeta(vPosPeta), ${oktaf}), smoothstep(${MUNCUL_PETA[0]}., ${MUNCUL_PETA[1]}., cameraPosition.y));`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, lapisAwan(diffuseColor.rgb, arahPeta(vPosPeta), ${oktaf}), max(smoothstep(${MUNCUL_PETA.tinggi[0]}., ${MUNCUL_PETA.tinggi[1]}., cameraPosition.y), smoothstep(${MUNCUL_PETA.jarak[0]}., ${MUNCUL_PETA.jarak[1]}., distance(vPosPeta.xz, vec2(${JAKARTA_PETA[0]}, ${JAKARTA_PETA[2]})))));`,
       );
   };
   const bidang = new THREE.Mesh(new THREE.PlaneGeometry(BIDANG_PETA.lebar, BIDANG_PETA.dalam), bahanPeta);
@@ -275,6 +275,18 @@ export function buatGlobe({ ramp, hp, siap }) {
   // sama. Baris lewat kutub di bola melipat ke sisi seberang kutub (bujur + 180) dan teksturnya pita kutub, lalu
   // memudar sebelum lengkung penuh supaya tidak menumpuk dengan baris yang sudah ada di sana.
   const LEWAT_KUTUB = 40;
+  // Seberapa tampak kulit di satu titik, sama di pass warna dan pass normal: tepi lembar, baris lewat kutub yang hilang
+  // sebelum lengkung penuh, dan bagian yang tampak dari samping selama melengkung (lipatan di atas kutub dan tepi bujur
+  // yang menghadap samping menumpuk jadi garis tipis kalau tidak dipudarkan). Begitu lengkung hampir penuh, aturan
+  // terakhir dimatikan supaya tepi bola tetap utuh.
+  const PUDAR_KULIT = `
+  float pudarKulit(vec2 tepi, float luar, vec3 nV, vec3 posV, float lengkung) {
+    vec2 t = smoothstep(0., .03, tepi) * smoothstep(0., .03, 1. - tepi);
+    float hadap = abs(dot(normalize(nV), normalize(-posV)));
+    float miring = mix(smoothstep(.05, .25, hadap), 1., smoothstep(.9, 1., lengkung));
+    return t.x * t.y * (1. - luar * smoothstep(.4, .8, lengkung)) * miring;
+  }
+`;
   const kulit = (() => {
     const [b0, b1, s0, s1] = KOTAK_PETA;
     const [nx, ny] = hp ? [160, 110] : [240, 170];
@@ -320,17 +332,17 @@ export function buatGlobe({ ramp, hp, siap }) {
       sh.vertexShader = sh.vertexShader
         .replace(
           "#include <common>",
-          "#include <common>\nattribute vec2 aPeta, aBumiUv, aTepi;\nattribute float aLuar;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola;",
+          "#include <common>\nattribute vec2 aPeta, aBumiUv, aTepi;\nattribute float aLuar;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola, vNV, vPosV;",
         )
         .replace(
           "#include <begin_vertex>",
           // posisi datar di ruang dunia (grup dunia diam di sudut nol selama serah terima) dicampur dengan posisi bola
-          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvTepi = aTepi;\nvBumiUv = aBumiUv;\nvLuar = aLuar;\nvBola = position;",
+          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvTepi = aTepi;\nvBumiUv = aBumiUv;\nvLuar = aLuar;\nvBola = position;\nvNV = mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung));\nvPosV = (viewMatrix * vec4(transformed, 1.)).xyz;",
         );
       sh.fragmentShader = sh.fragmentShader
         .replace(
           "#include <common>",
-          "#include <common>\nuniform float alfa, lengkung, adaSiang;\nuniform sampler2D tSiang;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola;\n" + glslAwan(oktaf),
+          "#include <common>\nuniform float alfa, lengkung, adaSiang;\nuniform sampler2D tSiang;\nvarying vec2 vTepi, vBumiUv;\nvarying float vLuar;\nvarying vec3 vBola, vNV, vPosV;\n" + PUDAR_KULIT + glslAwan(oktaf),
         )
         .replace(
           "#include <map_fragment>",
@@ -346,7 +358,7 @@ export function buatGlobe({ ramp, hp, siap }) {
         .replace(
           "#include <opaque_fragment>",
           // tepi luar lembar (jauh di luar bingkai) tetap memudar; baris lewat kutub hilang sebelum lengkung penuh
-          "vec2 tepiK = smoothstep(0., .03, vTepi) * smoothstep(0., .03, 1. - vTepi);\ndiffuseColor.a = alfa * tepiK.x * tepiK.y * (1. - vLuar * smoothstep(.4, .8, lengkung));\n#include <opaque_fragment>",
+          "diffuseColor.a = alfa * pudarKulit(vTepi, vLuar, vNV, vPosV, lengkung);\n#include <opaque_fragment>",
         );
     };
     const k = new THREE.Mesh(g, m);
@@ -365,7 +377,7 @@ export function buatGlobe({ ramp, hp, siap }) {
         uniform float lengkung, sS;
         uniform vec3 sL, sE, sN;
         uniform vec2 sLihat;
-        varying vec3 vN;
+        varying vec3 vN, vPosV;
         varying vec2 vTepi;
         varying float vLuar;
         void main() {
@@ -373,18 +385,20 @@ export function buatGlobe({ ramp, hp, siap }) {
           vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
           vTepi = aTepi;
           vLuar = aLuar;
-          gl_Position = projectionMatrix * viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
+          vec4 v = viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
+          vPosV = v.xyz;
+          gl_Position = projectionMatrix * v;
         }`,
-      // Bagian yang memudar di pass warna (tepi lembar, baris lewat kutub) ditandai alfa 0,5: pass akhir tidak menarik
-      // garis tinta di sana, jadi tepi yang sudah pudar tidak tersisa sebagai garis yang melayang.
+      // Bagian yang memudar di pass warna (tepi lembar, baris lewat kutub, lipatan yang tampak dari samping) ditandai
+      // alfa 0,5: pass akhir tidak menarik garis tinta di sana, jadi tepi yang sudah pudar tidak tersisa sebagai garis.
       fragmentShader: `
         uniform float lengkung;
-        varying vec3 vN;
+        varying vec3 vN, vPosV;
         varying vec2 vTepi;
         varying float vLuar;
+        ${PUDAR_KULIT}
         void main() {
-          vec2 t = smoothstep(0., .03, vTepi) * smoothstep(0., .03, 1. - vTepi);
-          float pudar = t.x * t.y * (1. - vLuar * smoothstep(.4, .8, lengkung));
+          float pudar = pudarKulit(vTepi, vLuar, vN, vPosV, lengkung);
           gl_FragColor = vec4(normalize(vN) * .5 + .5, pudar < .97 ? .5 : 1.);
         }`,
     });

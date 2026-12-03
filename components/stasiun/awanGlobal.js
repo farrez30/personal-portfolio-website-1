@@ -9,9 +9,11 @@
 import { SKALA_PETA, PUSAT_PETA } from "./peta.js";
 
 // frek: ukuran sistem awan terbesar (sekitar 6.371/frek km); ambang dan lebar: tepi gumpal; pita: tambahan per lintang.
-export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.56, lebar: 0.06, itcz: 0.07, subtropis: 0.07, badai: 0.05 };
-// Peta datar: awan mulai tampak sesudah kamera melewati awan 3D serah terima kota (tinggi kamera peta, satuan peta).
-export const MUNCUL_PETA = [150, 300];
+export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.56, lebar: 0.06, itcz: 0.05, subtropis: 0.07, badai: 0.05 };
+// Peta datar: awan muncul di bawah dek awan 3D serah terima kota sesudah kamera melewatinya (tinggi kamera peta, satuan
+// peta), tetapi di luar jangkauan dek itu (jarak dari Jakarta, satuan peta; dek berjari-jari sekitar 54 sampai 80) sudah
+// penuh sejak awal, jadi dek 3D tidak terbaca cakram di atas peta kosong.
+export const MUNCUL_PETA = { tinggi: [150, 300], jarak: [55, 85] };
 const A = AWAN_GLOBAL;
 const f = (x) => x.toFixed(4);
 
@@ -54,7 +56,7 @@ vec3 lapisAwan(vec3 tanah, vec3 d, int n) {
   float v = nilaiTutup(d, n);
   float w = max(fwidth(v), 1e-4);
   float c = smoothstep(${f(A.ambang)} - w, ${f(A.ambang)} + w, v);
-  float puncak = smoothstep(${f(A.ambang + 0.035)} - w, ${f(A.ambang + 0.035)} + w, v);
+  float puncak = smoothstep(${f(A.ambang + 0.02)} - w, ${f(A.ambang + 0.02)} + w, v);
   float garis = 1. - smoothstep(0., 1.5 * w, abs(v - ${f(A.ambang)}));
   float bayang = tutupAwan(normalize(d + vec3(.004, .003, -.004)), 3);
   tanah *= 1. - .14 * bayang * (1. - c);

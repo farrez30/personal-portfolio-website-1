@@ -52,11 +52,13 @@ test("awan global: peta datar, kulit peta, dan bumi memakai fungsi yang sama; di
   }
   const fp = shader(peta).fragmentShader;
   assert.match(fp, /lapisAwan\(diffuseColor\.rgb, arahPeta\(vPosPeta\)/);
-  assert.match(fp, new RegExp(`smoothstep\\(${MUNCUL_PETA[0]}\\., ${MUNCUL_PETA[1]}\\., cameraPosition\\.y\\)`));
+  assert.match(fp, new RegExp(`smoothstep\\(${MUNCUL_PETA.tinggi[0]}\\., ${MUNCUL_PETA.tinggi[1]}\\., cameraPosition\\.y\\)`));
+  // di luar jangkauan dek awan 3D (jarak dari Jakarta) awan global sudah penuh sejak tukar
+  assert.match(fp, new RegExp(`smoothstep\\(${MUNCUL_PETA.jarak[0]}\\., ${MUNCUL_PETA.jarak[1]}\\., distance\\(vPosPeta\\.xz`));
   // kamera peta di pose babak (layar lebar dan tegak) sudah di atas MUNCUL_PETA, jadi awan peta penuh saat ditukar ke
   // kulit (yang selalu penuh)
   const i = ANCHOR_V5.findIndex((a) => a.id === "langkah-kecil");
-  for (const tegak of [false, true]) assert.ok(poseAnchor(i, tegak).posisi[1] > MUNCUL_PETA[1], `pose peta tegak=${tegak}`);
+  for (const tegak of [false, true]) assert.ok(poseAnchor(i, tegak).posisi[1] > MUNCUL_PETA.tinggi[1], `pose peta tegak=${tegak}`);
   // saat tukar kota ke peta awan global belum tampak (awan 3D yang menutup layar)
   const iKota = ANCHOR_V5.findIndex((a) => a.id === "ramai");
   for (const tegak of [false, true]) {
@@ -64,7 +66,7 @@ test("awan global: peta datar, kulit peta, dan bumi memakai fungsi yang sama; di
     for (let e = 0; e <= 1; e += 0.01) {
       const p = poseAntara(iKota, iKota + 1, a, z, e, { tegak });
       const q = p.tahap === "peta" ? p : p.silang;
-      if (p.silang) assert.ok(q.posisi[1] <= MUNCUL_PETA[0] + 5, `e=${e.toFixed(2)} tegak=${tegak}: awan global sudah tampak saat tukar (${q.posisi[1]})`);
+      if (p.silang) assert.ok(q.posisi[1] <= MUNCUL_PETA.tinggi[0] + 5, `e=${e.toFixed(2)} tegak=${tegak}: awan global sudah tampak saat tukar (${q.posisi[1]})`);
     }
   }
 });
