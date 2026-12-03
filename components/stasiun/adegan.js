@@ -887,7 +887,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Satelit seukuran di layar seperti di pose babak: mengecil saat kamera globe mendekat (zoom, serah terima).
     const poseGlobe = pose.tahap === "globe" ? pose : pose.silang?.tahap === "globe" ? pose.silang : null;
     const skalaSatelit = poseGlobe ? Math.min(1, Math.hypot(...poseGlobe.posisi) / jarakPenutup()) : 1;
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun() });
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun(), serah: poseGlobe?.serahGlobe ?? null });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);

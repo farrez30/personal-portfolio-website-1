@@ -8,7 +8,7 @@ import { pemicuAnchor as pemicuDasar, easeInOut } from "../dunia/naskah.js";
 import { BABAK_V5 } from "../../content/cerita-v5.js";
 import { POSE, TABLET, PILAR_LEWAT, notaTerbang } from "./lantai.js";
 import { POSE_KOTA, ATAP_KLIEN } from "./kota.js";
-import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN, PUSAT_PETA, SKALA_PETA, KM_PETA, KM_GLOBE, keBola } from "./peta.js";
+import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN, PUSAT_PETA, SKALA_PETA, KM_PETA, KM_GLOBE, keBola, bidangSinggung } from "./peta.js";
 import { susunLab, buatRel, poseRel, poseMasuk, JENDELA_LAB } from "./lab.js";
 import { proyek as PROYEK } from "../../content/proyek.js";
 
@@ -41,7 +41,7 @@ const KELUAR = {
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
   ramai: ["serah-peta", 3.4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
-  "langkah-kecil": ["serah-globe", 2, "peta terus menjauh dan melengkung jadi bumi"],
+  "langkah-kecil": ["serah-globe", 3, "peta terus menjauh dan melengkung jadi bumi, malam turun di atas Indonesia"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
 };
 
@@ -393,27 +393,27 @@ const JALUR = {
     if (w >= 1) return { ...lapis, ...efek };
     return { ...kota, fov: a.fov, tahap: "gedung", ...efek, fokus: [...ATAP_KLIEN.pusat], silang: { ...lapis, w } };
   },
-  // Serah terima peta ke globe (ADR 0037). Peta naik lurus di sumbu pandangnya; kamera globe adalah
-  // kamera peta yang sama dipindah ke bola (bujur, lintang, dan tinggi dari satuan peta), jadi di
-  // awal kedua gambar hampir sama dan silang di sana hanya menampakkan lengkung bumi. Sesudah itu
-  // kamera globe terus menjauh dan berputar ke pose babak penutup.
+  // Serah terima peta ke globe (ADR 0037, dirombak ADR 0050). Seperti Mapbox, MapLibre, dan Cesium: satu lembar peta
+  // yang melengkung jadi bola, bukan dua gambar yang dipudarkan. Begitu perpindahan mulai, peta datar ditukar ke
+  // kulit peta di adegan globe yang berimpit persis (bidang singgung di titik lihat peta), lalu kamera naik dengan
+  // laju zoom tetap pada log ketinggian (van Wijk dan Nuij untuk zoom murni) sambil kulitnya melengkung, langit
+  // berganti dari siang ke angkasa, dan malam turun di atas Indonesia (serahGlobe, peta3d.js).
   "serah-globe"(a, b, e) {
-    const l = rampa(e);
-    const A = arahPandang(a);
-    const arah = arahDari(A.yaw, A.pitch);
-    const naik = (j) => ({ posisi: a.lihat.map((x, i) => x - arah[i] * j), lihat: [...a.lihat] });
-    // kamera peta naik sampai kamera globe padanannya sejauh pose babak penutup dari pusat bumi, jadi
-    // di sisa jalan kamera globe hanya berkeliling tanpa mendekat lagi
-    const rB = Math.hypot(...b.posisi);
-    let [lo, hi] = [1, 40];
-    for (let k = 0; k < 40; k++) {
-      const m = Math.sqrt(lo * hi);
-      if (Math.hypot(...kePola(naik(A.jarak * m)).posisi) < rB) lo = m;
-      else hi = m;
-    }
-    const peta = naik(A.jarak * Math.pow(lo, l));
-    const globe = poseKeliling(kePola(peta), b, seg(e, SILANG_GLOBE[1], 1));
-    return silang(peta, { ...globe, tahap: "globe", fov: b.fov }, seg(e, ...SILANG_GLOBE), a.fov, "peta");
+    const G = kePola(a);
+    const S = skemaSerahGlobe(G, b);
+    const l = rampa(e, SERAH_GLOBE.rampa);
+    const h = S.h0 * Math.pow(S.h1 / S.h0, l);
+    const uArah = seg(l, ...SERAH_GLOBE.arah);
+    const arah = slerp(S.d0, S.d1, uArah);
+    const globe = {
+      posisi: arah.map((v) => v * (R_BUMI + h)),
+      lihat: lerp(G.lihat, b.lihat, uArah),
+      fov: a.fov + (b.fov - a.fov) * uArah,
+      tahap: "globe",
+      serahGlobe: { ...serahGlobePada(l), lihat: [...a.lihat] },
+    };
+    // tukar peta ke kulit peta: kedua gambar sama kecuali jaringan rute, jadi cukup pudar sekejap
+    return silang({ ...a, posisi: [...a.posisi], lihat: [...a.lihat] }, globe, seg(e, ...SILANG_GLOBE), a.fov, "peta");
   },
   "zoom-satelit"(a, b, e, bingkai) {
     return poseZoom(a, b, e, bingkai);
@@ -563,30 +563,32 @@ function poseFokus(p, c, jarak, u, uLihat) {
   const arah = arahDari(yaw, pitch);
   return { posisi: lihat.map((x, i) => x - arah[i] * jarak), lihat };
 }
-// Pose globe di u antara p dan q: kamera berkeliling pusat bumi (arah diputar, jarak dari pusat naik
-// secara log), titik lihat lurus. Dengan interpolasi arah pandang biasa titik lihat yang turun dari
-// Jakarta ke pusat bumi sempat menarik kamera mendekat lagi (zoom berbalik sesaat).
-function poseKeliling(p, q, u) {
-  const [r0, r1] = [Math.hypot(...p.posisi), Math.hypot(...q.posisi)];
-  const r = Math.exp(Math.log(r0) + (Math.log(r1) - Math.log(r0)) * u);
-  const arah = slerp(p.posisi.map((v) => v / r0), q.posisi.map((v) => v / r1), u);
-  return { posisi: arah.map((v) => v * r), lihat: lerp(p.lihat, q.lihat, u) };
+// Peta ke globe (ADR 0050). Tukar peta datar ke kulit peta globe di awal sekali (keduanya berimpit).
+export const SILANG_GLOBE = [0, 0.05];
+// rampa: bagian awal dan akhir yang mempercepat dan memperlambat zoom (pada log ketinggian).
+// lengkung: kulit peta melengkung dari datar ke bola selama ketinggian naik dari h0 sampai bagian ini dari jalan log
+// (Mapbox: zoom 6 ke 5, ketinggian kira-kira dua kali). langit: latar siang ke angkasa dan bintang masuk.
+// kulit: kulit peta memudar ke permukaan bumi sesudah melengkung penuh. malam: matahari bergeser dari atas Jakarta
+// ke belakang bumi. arah: kamera berbelok ke pose babak penutup.
+export const SERAH_GLOBE = { rampa: 0.3, lengkung: [0, 0.4], langit: [0.08, 0.5], kulit: [0.42, 0.55], malam: [0.45, 0.97], arah: [0.15, 1] };
+export function serahGlobePada(l) {
+  return {
+    lengkung: seg(l, ...SERAH_GLOBE.lengkung),
+    langit: seg(l, ...SERAH_GLOBE.langit),
+    kulit: 1 - seg(l, ...SERAH_GLOBE.kulit),
+    malam: seg(l, ...SERAH_GLOBE.malam),
+  };
 }
-// Peta ke globe: silang di seperempat awal, saat kedua kamera hampir di tempat yang sama. Dengan pose globe
-// di orbit nyata (1.400 satuan) kamera naik lebih cepat, jadi silang selesai sebelum sudut bingkai peta keluar
-// dari bidang peta (sekitar e 0,25).
-export const SILANG_GLOBE = [0.105, 0.25];
+function skemaSerahGlobe(G, b) {
+  const [r0, r1] = [Math.hypot(...G.posisi), Math.hypot(...b.posisi)];
+  return { h0: r0 - R_BUMI, h1: r1 - R_BUMI, d0: G.posisi.map((v) => v / r0), d1: b.posisi.map((v) => v / r1) };
+}
 // Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
 // (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
-// skala km. Memindah bujur dan lintang kamera sendiri tidak cukup: kamera peta 30 derajat di selatan
-// titik lihatnya, dan di bola lengkungnya membelokkan seluruh gambar.
-function kePola(p) {
-  const [lon, lat] = [p.lihat[0] / SKALA_PETA + PUSAT_PETA[0], -p.lihat[2] / SKALA_PETA + PUSAT_PETA[1]];
-  const L = keBola(lon, lat);
-  const U = satuan(L);
-  const E = satuan(keBola(lon + 0.01, lat).map((v, i) => v - L[i]));
-  const N = satuan(keBola(lon, lat + 0.01).map((v, i) => v - L[i]));
-  const s = KM_PETA / KM_GLOBE;
+// skala km (peta.js bidangSinggung). Kulit peta di globe memakai bidang yang sama, jadi di awal serah terima
+// gambarnya berimpit.
+export function kePola(p) {
+  const { L, U, E, N, s } = bidangSinggung(p.lihat[0], p.lihat[2]);
   const d = p.posisi.map((v, i) => v - p.lihat[i]);
   return { posisi: L.map((v, i) => v + s * (d[0] * E[i] + d[1] * U[i] - d[2] * N[i])), lihat: L };
 }
@@ -616,6 +618,8 @@ export function poseJalur(i, a, b, e, bingkai) {
   if (q.awanLebur !== undefined) Object.assign(hasil, { awanLebur: q.awanLebur, penanda: q.penanda, fokus: q.fokus });
   // kaca jendela stasiun tembus pandang selama zoom ke modul lab (poseZoom)
   if (q.portal) hasil.portal = q.portal;
+  // kulit peta, langit, dan malam selama serah terima peta ke globe (peta3d.js)
+  if (q.serahGlobe) hasil.serahGlobe = q.serahGlobe;
   return hasil;
 }
 

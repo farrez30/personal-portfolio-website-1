@@ -185,6 +185,21 @@ export const R_BUMI_KM = 6371;
 export const KM_PETA = 111.32 / SKALA_PETA;
 export const KM_GLOBE = R_BUMI_KM / R_BUMI;
 export const radiusDariKm = (km) => R_BUMI * (1 + km / R_BUMI_KM);
+// Bidang singgung bola di titik peta (x, z satuan peta): titik di bola L, arah timur E, atas U, utara N, dan skala s
+// satuan peta ke satuan globe. Titik peta (x', z') ada di L + s((x' - x)E - (z' - z)N). Dipakai kamera serah terima
+// peta ke globe (naskah.js kePola) dan kulit peta yang melengkung jadi bola (peta3d.js), jadi keduanya berimpit.
+const arahSatuan = (v) => v.map((c) => c / Math.hypot(...v));
+export function bidangSinggung(x, z) {
+  const [lon, lat] = [x / SKALA_PETA + PUSAT_PETA[0], -z / SKALA_PETA + PUSAT_PETA[1]];
+  const L = keBola(lon, lat);
+  return {
+    L,
+    U: arahSatuan(L),
+    E: arahSatuan(keBola(lon + 0.01, lat).map((v, i) => v - L[i])),
+    N: arahSatuan(keBola(lon, lat + 0.01).map((v, i) => v - L[i])),
+    s: KM_PETA / KM_GLOBE,
+  };
+}
 /** Kebalikan radiusDariKm: ketinggian nyata (km di atas permukaan) dari jari-jari orbit di globe. */
 export const ketinggianDariRadius = (r) => ((r - R_BUMI) * R_BUMI_KM) / R_BUMI;
 export const LAPISAN = {
