@@ -40,7 +40,7 @@ const KELUAR = {
   kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
   data: ["crane", 1.8, "plafon dibuka"],
   kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
-  ramai: ["serah-peta", 3.4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
+  ramai: ["serah-peta", 4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
   "langkah-kecil": ["serah-globe", 3, "peta terus menjauh dan melengkung jadi bumi, malam turun di atas Indonesia"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
 };
@@ -374,7 +374,7 @@ const JALUR = {
   // merah sampai titik Jakarta.
   "serah-peta"(a, b, e) {
     const S = skemaSerahPeta(a, b);
-    const l = rampa(e);
+    const l = rampaPeta(e);
     const V = S.v0 * Math.pow(S.v1 / S.v0, l); // jejak bingkai setara kota (km)
     // jarak tiap lapis tumbuh dengan rasio yang sama dengan jejak bingkai; begitu titik lihat sampai di
     // atap, jarak kota diukur ke atap (sama dengan jejak bingkai per kmJarak), jadi skala kota dan peta
@@ -503,18 +503,23 @@ function silang(utama, lapis, w, fov, tahap) {
 // Posisi 0..1 dengan kecepatan naik lurus sampai `a`, tetap di tengah, lalu turun lurus dari 1 - a.
 // Zoom antarskala memakai ini pada log jarak: lajunya tetap (seperti Powers of Ten dan flyTo Mapbox
 // tanpa geser), hanya mulai dan berhenti yang halus, tanpa henti di tengah saat tahap berganti.
-export function rampa(e, a = 0.18) {
+// `b` = panjang bagian melambat bila berbeda dari bagian mempercepat.
+export function rampa(e, a = 0.18, b = a) {
   const x = klamp(e);
-  const v = 1 / (1 - a);
+  const v = 1 / (1 - a / 2 - b / 2);
   if (x < a) return (v * x * x) / (2 * a);
-  if (x > 1 - a) return 1 - (v * (1 - x) ** 2) / (2 * a);
+  if (x > 1 - b) return 1 - (v * (1 - x) ** 2) / (2 * b);
   return v * (x - a / 2);
 }
+// Kota ke peta melambat panjang di ujung: dengan laju tetap bagian peta (sesudah tukar) hanya kebagian 14% jalan,
+// jadi awannya habis dalam setengah detik dan peta langsung diam (masukan Farrez 4 Des 2026).
+export const RAMPA_PETA = [0.18, 0.42];
+const rampaPeta = (e) => rampa(e, ...RAMPA_PETA);
 function balikRampa(l) {
   let [lo, hi] = [0, 1];
   for (let k = 0; k < 40; k++) {
     const m = (lo + hi) / 2;
-    if (rampa(m) < l) lo = m;
+    if (rampaPeta(m) < l) lo = m;
     else hi = m;
   }
   return (lo + hi) / 2;
@@ -525,9 +530,10 @@ function balikRampa(l) {
 // dalam km. Dengan jejak geografis yang sama, peta harus didekati sampai 11 km dan di sana tidak
 // ada detail; dengan titik merah yang sama besar (rancangan ADR 0036) lompatannya 5.000 kali.
 export const SERAH_PETA = { kelipatan: 135, inti: 0.82, tukar: 0.075, silang: 0.36 };
-// Awan peta melebur dalam log jejak bingkai, relatif ke titik tukar: mulai sesudah silang selesai
-// (saat itu peta mulai bergeser ke pose babak), lalu habis.
-export const BUKA_SERAH = [0.35, 1.1];
+// Awan peta melebur sepanjang sisa jalan sesudah tukar, sebagai bagian dari log jejak bingkai titik tukar sampai
+// pose babak: mulai sesudah silang selesai (saat itu peta mulai bergeser ke pose babak) dan habis menjelang akhir.
+// Dulu rentangnya tetap dalam satuan log (0,35 sampai 1,1), jadi di layar lebar awan habis dalam 0,45 s.
+export const BUKA_SERAH = [0.2, 0.97];
 const skema = new Map();
 export function skemaSerahPeta(a, b) {
   const kunci = `${a.posisi}|${b.posisi}|${a.fov}`;
@@ -538,18 +544,19 @@ export function skemaSerahPeta(a, b) {
   const tukar = SERAH_PETA.inti / SERAH_PETA.tukar;
   const tengah = balikRampa(Math.log(tukar / v0) / Math.log(v1 / v0));
   const h = SERAH_PETA.silang / 2 / ANCHOR_V5.find((x) => x.keluar === "serah-peta").durasi;
-  const S = { kmJarak, v0, v1, tukar, e0: tengah - h, e1: tengah + h, eGeser: balikRampa((Math.log(tukar / v0) + BUKA_SERAH[0]) / Math.log(v1 / v0)) };
+  const sisa = Math.log(v1 / tukar);
+  const S = { kmJarak, v0, v1, tukar, sisa, e0: tengah - h, e1: tengah + h, eGeser: balikRampa((Math.log(tukar / v0) + BUKA_SERAH[0] * sisa) / Math.log(v1 / v0)) };
   skema.set(kunci, S);
   return S;
 }
 // Leburnya awan peta (0 utuh, 1 habis; awan3d.js), dan penanda merah selebar tetap di layar (0..1).
 // Penanda muncul saat atap merah lebih kecil darinya dan pergi saat awan membuka titik Jakarta.
 export function efekSerahPeta(V, S) {
-  const x = Math.log(V / S.tukar);
+  const x = Math.log(V / S.tukar) / S.sisa;
   return {
     awanLebur: seg(x, ...BUKA_SERAH),
     // atap merah (41 m) lebih kecil dari penanda saat jejak bingkai di atas sekitar 4 km
-    penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0] + 0.1, (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2 + 0.1)),
+    penanda: seg(Math.log(V), Math.log(2.5), Math.log(4)) * (1 - seg(x, BUKA_SERAH[0] + 0.05, (BUKA_SERAH[0] + BUKA_SERAH[1]) / 2)),
   };
 }
 // Pose di antara `p` (u = 0) dan kamera tegak di atas titik `c` (u = 1), utara (-z) di atas gambar,

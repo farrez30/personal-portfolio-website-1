@@ -33,7 +33,8 @@ const awanVert = `
     vLebur = lb;
     vUrut = sifat.x;
     vObj = position;
-    s *= 1. - .3 * lb;
+    // gumpal yang melebur juga mengempis, seperti uap yang menipis, bukan hanya terkikis berlubang
+    s *= 1. - .75 * lb;
     im = mat3(instanceMatrix);
     p = instanceMatrix * vec4(position * s, 1.);
     p.xyz += g;
