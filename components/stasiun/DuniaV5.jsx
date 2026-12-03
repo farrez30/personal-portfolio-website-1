@@ -149,7 +149,7 @@ function DuniaImersif({ aktif }) {
         const { buatDuniaV5 } = await import("./adegan");
         if (batal) return;
         performance.mark("stasiun:modul");
-        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa], saatMasuk: (v) => kendaliLab.set({ masuk: v }) });
+        d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa], saatMasuk: (v) => kendaliLab.set({ masuk: v }), saatRantai: (v) => kendaliLab.set({ rantai: v }) });
         // Zona putar globe di seksi penutup (CeritaV5): mouse dan geseran mendatar memutar bumi bersama satelitnya.
         // Cubit dua jari di zona itu, Ctrl atau Cmd + gulir (termasuk cubit trackpad), dan tombol ZoomGlobe
         // mendekatkan atau menjauhkan bumi. Gulir biasa tetap menggulir halaman.
@@ -197,7 +197,7 @@ function DuniaImersif({ aktif }) {
       lepasZoom?.();
       delete document.documentElement.dataset.babakDunia;
       kendaliLab.layarLoker = null;
-      kendaliLab.set({ dunia: false, jeda: false, masuk: false });
+      kendaliLab.set({ dunia: false, jeda: false, masuk: false, rantai: false });
       setRuang(false);
       d?.dispose();
     };

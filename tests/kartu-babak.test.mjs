@@ -197,3 +197,43 @@ test("satu gerak kamera satu keluarga: keluar babak i sama dengan masuk babak i 
     assert.equal(varianMasuk(i, -1), varianKeluar(i, 1));
   }
 });
+
+// ---- Kartu menunggu kamera (masukan Farrez 4 Des 2026) -----------------------------------------
+// Gulir yang lebih cepat dari kamera membuat kamera menjalani rantai anchor. Kartu teks tujuan tidak
+// boleh sampai lebih dulu dari gambarnya: kartu lama tetap keluar, kartu baru masuk saat kamera sampai.
+test("kartu tujuan menunggu selama kamera menjalani rantai, lalu masuk saat rantai selesai", () => {
+  const titik = TITIK;
+  const p = buatPengendali({ jumlah: N });
+  p.langkah(titik[1].y + 10, TINGGI, titik, 0); // kartu babak pertama masuk lebih dulu
+  p.langkah(titik[1].y + 10, TINGGI, titik, SETEL_MS + 5);
+  assert.equal(p.aktif, 0);
+  // gulir cepat ke babak ke-6 saat kamera masih menjalani rantai
+  const y = titik[6].y + 10;
+  let t = 1000;
+  for (let k = 0; k < 40; k++, t += 50) {
+    const r = p.langkah(y, TINGGI, titik, t, true);
+    assert.ok(r.perubahan.every((c) => c.fase === "keluar"), "tidak ada kartu masuk selama rantai");
+    assert.equal(r.tunggu, null, "tidak ada pengatur waktu yang menunggu selama rantai");
+  }
+  assert.equal(p.aktif, -1, "kartu lama sudah keluar");
+  // rantai selesai: kartu tujuan masuk, paling lama setelah jeda penyetel
+  const sampai = t;
+  let masuk = null;
+  for (let k = 0; k < 20 && !masuk; k++, t += 20) {
+    const r = p.langkah(y, TINGGI, titik, t, false);
+    masuk = r.perubahan.find((c) => c.fase === "masuk");
+  }
+  assert.ok(masuk, "kartu tujuan masuk sesudah rantai");
+  assert.equal(masuk.i, 5);
+  assert.ok(t - sampai <= SETEL_MS + 40);
+});
+
+test("tanpa rantai perilaku lama tetap: kartu masuk setelah jeda penyetel", () => {
+  const titik = TITIK;
+  const p = buatPengendali({ jumlah: N });
+  const y = titik[3].y + 10;
+  assert.deepEqual(p.langkah(y, TINGGI, titik, 0).perubahan, []);
+  const r = p.langkah(y, TINGGI, titik, SETEL_MS + 1);
+  assert.equal(r.perubahan[0].fase, "masuk");
+  assert.equal(r.perubahan[0].i, 2);
+});

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useMode } from "@/components/mode/ModeProvider";
 import { pemicuAnchorV5 } from "./naskah";
 import { buatPengendali } from "./kartu";
+import { kendaliLab } from "./kendaliLab";
 import "./kartu.css";
 
 // Memasang pengendali kartu (kartu.js) ke babak cerita v5: tiap <li class="bab"> mendapat
@@ -45,7 +46,7 @@ export default function KartuBabak() {
     const langkah = () => {
       clearTimeout(timer);
       if (!titik.length) return;
-      const r = p.langkah(scrollY, innerHeight, titik, performance.now());
+      const r = p.langkah(scrollY, innerHeight, titik, performance.now(), kendaliLab.get().rantai);
       pasang(r.perubahan);
       if (r.tunggu != null) timer = setTimeout(langkah, r.tunggu + 4);
     };
@@ -60,12 +61,14 @@ export default function KartuBabak() {
     const ro = new ResizeObserver(ukurUlang);
     ro.observe(document.body);
     addEventListener("scroll", langkah, { passive: true });
+    const lepasKendali = kendaliLab.dengar(langkah);
     ukurUlang();
 
     return () => {
       clearTimeout(timer);
       ro.disconnect();
       removeEventListener("scroll", langkah);
+      lepasKendali();
       babak.forEach((li) => {
         delete li.dataset.kartu;
         delete li.dataset.varian;

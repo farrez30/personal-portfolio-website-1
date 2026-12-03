@@ -137,7 +137,7 @@ test("kendali: `masuk` mulai mati, bisa dinyalakan dan dimatikan, dan tidak ikut
   k.dengar((s) => kabar.push(s.masuk));
   k.set({ masuk: true });
   k.set({ masuk: true });
-  k.set({ masuk: false });
+  k.set({ masuk: false, rantai: false });
   assert.deepEqual(kabar, [true, false], "tanpa kabar ganda");
   // ModulLab melepas hover dan fokus saat keluar: `masuk` milik adegan, jadi dipertahankan
   const sumber = baca("components/stasiun/ModulLab.jsx");
@@ -151,7 +151,7 @@ test("adegan melapor `masuk` hanya saat anchor modul lab aktif dan perpindahan k
   const dunia = baca("components/stasiun/DuniaV5.jsx");
   assert.match(dunia, /saatMasuk: \(v\) => kendaliLab\.set\(\{ masuk: v \}\)/);
   // dibersihkan saat dunia dilepas, supaya daftar tidak tertinggal tampil
-  assert.match(dunia, /kendaliLab\.set\(\{ dunia: false, jeda: false, masuk: false \}\)/);
+  assert.match(dunia, /kendaliLab\.set\(\{ dunia: false, jeda: false, masuk: false, rantai: false \}\)/);
 });
 
 // ---- Teks -------------------------------------------------------------------------------------
