@@ -28,6 +28,8 @@ import {
   KM_PETA,
   JARINGAN,
   LANGIT,
+  KOTAK_PETA,
+  bidangSinggung,
 } from "./peta.js";
 import { SERAH_PETA } from "./naskah.js";
 import { buatAwan } from "./awan3d.js";
@@ -54,6 +56,8 @@ import {
 import { VARIAN, BAGIAN, tambalVertex } from "./satelit.js";
 
 const MERAH = 0xe0574b;
+// Nilai serah terima peta ke globe di luar serah terima: kulit hilang, langit penuh, malam (naskah.js serahGlobePada).
+const AKHIR_SERAH = { lengkung: 1, langit: 1, kulit: 0, malam: 1 };
 export const MERAH_PETA = MERAH;
 const ABU = 0x847e75;
 export const LATAR_PETA = 0xf3ece0;
@@ -179,6 +183,7 @@ export function buatPeta({ ramp, hp, siap }) {
 export function buatGlobe({ ramp, hp, siap }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(LATAR_GLOBE);
+  scene.userData.latar = new THREE.Color(LATAR_GLOBE);
   const tanpaTepi = (scene.userData.tanpaTepi = []);
   scene.add(new THREE.AmbientLight(0xffffff, 0.6));
   const kunci = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -228,6 +233,99 @@ export function buatGlobe({ ramp, hp, siap }) {
   };
   const bumi = new THREE.Mesh(bola(R_BUMI, hp ? 96 : 128, hp ? 64 : 96), bahanBumi);
   bumi.name = "bumi";
+  // Kulit peta (ADR 0059): lembar peta Nusantara yang sama dengan bidang peta (tekstur dan kotak bujur-lintangnya),
+  // sebagai grid yang tiap titiknya punya posisi datar di bidang singgung titik lihat peta (peta.js bidangSinggung) dan
+  // posisi di bola. Selama serah terima peta ke globe shader mencampur keduanya (lengkung 0 datar, 1 bola), seperti
+  // globe_raster.vertex.glsl Mapbox dan columbusViewMorph Cesium, lalu kulitnya memudar ke permukaan bumi yang
+  // warna siangnya sama. Normal = normal bola, jadi pass tinta melihat kulit sama dengan bumi di bawahnya.
+  const seragamKulit = {
+    lengkung: { value: 1 },
+    alfa: { value: 0 },
+    sL: { value: new THREE.Vector3() },
+    sE: { value: new THREE.Vector3() },
+    sN: { value: new THREE.Vector3() },
+    sS: { value: 1 },
+    sLihat: { value: new THREE.Vector2() },
+  };
+  const kulit = (() => {
+    const [b0, b1, s0, s1] = KOTAK_PETA;
+    const [nx, ny] = hp ? [120, 80] : [180, 120];
+    const pos = [], nor = [], uv = [], peta = [], idx = [];
+    for (let j = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++) {
+        const [lon, lat] = [b0 + ((b1 - b0) * i) / nx, s0 + ((s1 - s0) * j) / ny];
+        const p = keBola(lon, lat, R_BUMI * 1.002);
+        pos.push(...p);
+        nor.push(...p.map((v) => v / (R_BUMI * 1.002)));
+        uv.push(i / nx, j / ny);
+        const l = keLokal(lon, lat);
+        peta.push(l[0], l[2]);
+      }
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const a = j * (nx + 1) + i;
+        idx.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setIndex(idx);
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("aPeta", new THREE.Float32BufferAttribute(peta, 2));
+    const m = new THREE.MeshBasicMaterial({ color: 0xa9c4ec, transparent: true, side: THREE.DoubleSide });
+    muatTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp`).then((t) => {
+      m.map = t;
+      m.color.set(0xffffff);
+      m.needsUpdate = true;
+    });
+    m.customProgramCacheKey = () => "kulit-peta";
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, seragamKulit);
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec2 aPeta;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vKulit;")
+        .replace(
+          "#include <begin_vertex>",
+          // posisi datar di ruang dunia (grup dunia diam di sudut nol selama serah terima) dicampur dengan posisi bola
+          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvKulit = uv;",
+        );
+      // Tepi kulit memudar: di layar tegak tepi selatan bidang datar masuk bingkai sebelum melengkung, dan tepi lurus
+      // itu terbaca potongan. Di bola tepinya kutub dan sisi belakang, jadi pudarnya jatuh ke permukaan siang bumi.
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform float alfa;\nvarying vec2 vKulit;")
+        .replace(
+          "#include <opaque_fragment>",
+          "vec2 tepiK = smoothstep(0., .08, vKulit) * smoothstep(0., .08, 1. - vKulit);\ndiffuseColor.a = alfa * tepiK.x * tepiK.y;\n#include <opaque_fragment>",
+        );
+    };
+    const k = new THREE.Mesh(g, m);
+    k.name = "kulit-peta";
+    k.frustumCulled = false;
+    // Pass normal dan depth (tinta) memakai bahan pengganti untuk seluruh adegan, jadi kulit di sana tergambar sebagai
+    // bola. Kulit karena itu digambar sebagai lapisan sesudah adegan (slot awan, adegan.js gambarTahap) dengan bahan
+    // normal yang melengkung sama. Tanpa bahan itu (tidak menulis apa pun) siluet bola di belakangnya tergaris tinta
+    // menembus peta datar.
+    k.userData.normal = new THREE.ShaderMaterial({
+      uniforms: seragamKulit,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        attribute vec2 aPeta;
+        uniform float lengkung, sS;
+        uniform vec3 sL, sE, sN;
+        uniform vec2 sLihat;
+        varying vec3 vN;
+        void main() {
+          vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);
+          vN = normalize(mat3(viewMatrix) * normalize(mix(normalize(sL), normal, lengkung)));
+          gl_Position = projectionMatrix * viewMatrix * vec4(datar * (1. - lengkung) + position * lengkung, 1.);
+        }`,
+      fragmentShader: "varying vec3 vN; void main() { gl_FragColor = vec4(normalize(vN) * .5 + .5, 1.); }",
+    });
+    return k;
+  })();
+  const lapisKulit = new THREE.Scene();
+  lapisKulit.add(kulit);
+  lapisKulit.visible = false;
+  scene.userData.awan = lapisKulit;
   const halo = new THREE.Mesh(
     bola(R_BUMI * 1.035, 64, 48),
     new THREE.ShaderMaterial({
@@ -259,6 +357,8 @@ export function buatGlobe({ ramp, hp, siap }) {
   // jadi tidak ada paralaks walau kamera berpindah, dan bumi menutupinya lewat depth. Grup ini diputar oleh tarikan.
   const langit = new THREE.Group();
   langit.name = "langit";
+  // redup: langit masuk selama serah terima peta ke globe (0 siang, 1 angkasa); matahari: arah matahari di bola langit
+  const seragamLangit = { redup: { value: 1 }, matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
   const vertLangit = `
     vec4 diLangit(vec3 arah) {
       vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * mat3(modelMatrix) * arah, 1.);
@@ -275,7 +375,7 @@ export function buatGlobe({ ramp, hp, siap }) {
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(arah), 3));
     g.setAttribute("terang", new THREE.BufferAttribute(new Float32Array(terang), 1));
     const m = new THREE.ShaderMaterial({
-      uniforms: { ukuran: { value: ukuran * rasioPiksel }, warna: { value: new THREE.Color(warna) } },
+      uniforms: { ukuran: { value: ukuran * rasioPiksel }, warna: { value: new THREE.Color(warna) }, redup: seragamLangit.redup },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -286,8 +386,9 @@ export function buatGlobe({ ramp, hp, siap }) {
         void main() { vT = terang; gl_PointSize = ukuran * (0.6 + 0.4 * terang); gl_Position = diLangit(position); }`,
       fragmentShader: `
         uniform vec3 warna;
+        uniform float redup;
         varying float vT;
-        void main() { if (length(gl_PointCoord - .5) > .5) discard; gl_FragColor = vec4(warna * vT, 1.); }`,
+        void main() { if (length(gl_PointCoord - .5) > .5) discard; gl_FragColor = vec4(warna * vT * redup, 1.); }`,
     });
     const t = new THREE.Points(g, m);
     t.frustumCulled = false;
@@ -335,7 +436,8 @@ export function buatGlobe({ ramp, hp, siap }) {
     new THREE.IcosahedronGeometry(1, 5),
     new THREE.ShaderMaterial({
       uniforms: {
-        matahari: { value: new THREE.Vector3(...LANGIT.matahari) },
+        matahari: seragamLangit.matahari,
+        redup: seragamLangit.redup,
         bulan: { value: new THREE.Vector3(...LANGIT.bulan) },
         jariBulan: { value: LANGIT.jariBulan },
         kutub: { value: new THREE.Vector3(...LANGIT.kutubGalaksi) },
@@ -350,7 +452,7 @@ export function buatGlobe({ ramp, hp, siap }) {
         void main() { vD = position; gl_Position = diLangit(position); }`,
       fragmentShader: `
         uniform vec3 matahari, bulan, kutub, pusat;
-        uniform float jariBulan;
+        uniform float jariBulan, redup;
         varying vec3 vD;
         void main() {
           vec3 d = normalize(vD);
@@ -379,7 +481,7 @@ export function buatGlobe({ ramp, hp, siap }) {
             float tepi = 1. - smoothstep(jariBulan * .94, jariBulan, b);
             c += mix(vec3(.04, .045, .075), vec3(1., .96, .86), terang) * tepi;
           }
-          gl_FragColor = vec4(c, 1.);
+          gl_FragColor = vec4(c * redup, 1.);
         }`,
     }),
   );
@@ -616,6 +718,15 @@ export function buatGlobe({ ramp, hp, siap }) {
   /** t = jam globe (detik, beku saat dijeda atau di modul lab); jar = { jaringan, putar, tetap, dtNyata } dari adegan. */
   const qArah = new THREE.Quaternion();
   const qArahKini = new THREE.Quaternion();
+  // Matahari serah terima: tengah hari di atas Jakarta (peta siang), lalu ke arah babak penutup di belakang bumi.
+  const arahSiang = v3(keBola(...KOTA_PETA.jakarta)).normalize();
+  const arahMalam = v3(LANGIT.matahari).normalize();
+  const qMatahari = new THREE.Quaternion();
+  const qMataharKini = new THREE.Quaternion();
+  const warnaSiang = new THREE.Color(LATAR_PETA);
+  const warnaLangit = new THREE.Color(0x9fbde6);
+  const warnaAngkasa = new THREE.Color(LATAR_GLOBE);
+  const bahanLingkar = [lingkar.material, lingkarStasiun.material];
   const qNol = new THREE.Quaternion();
   const atur = (t, jar = { jaringan: false, putar: false, tetap: false }) => {
     const dt = tLalu == null ? 0 : Math.min(0.1, Math.max(0, t - tLalu));
@@ -628,7 +739,32 @@ export function buatGlobe({ ramp, hp, siap }) {
     // Menarik bumi = kamera mengorbit (seperti CesiumJS dan globe.gl), jadi bola langit ikut berputar sebesar
     // tarikan dan kemiringannya; putaran otomatis adalah rotasi bumi sendiri, langit tetap.
     langit.quaternion.copy(qMiring).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.langit));
-    seragamHalo.matahari.value.set(...LANGIT.matahari).applyQuaternion(langit.quaternion);
+    // Serah terima peta ke globe (jar.serah, naskah.js serahGlobePada): kulit peta melengkung lalu memudar, latar
+    // siang berganti angkasa dan langit masuk, cincin dan satelit tumbuh, dan matahari bergeser dari atas Jakarta ke
+    // belakang bumi (malam turun). Di luar serah terima semuanya di nilai akhir.
+    const S = jar.serah ?? AKHIR_SERAH;
+    lapisKulit.visible = S.kulit > 0.001;
+    if (lapisKulit.visible) {
+      const B = bidangSinggung(S.lihat[0], S.lihat[2]);
+      seragamKulit.sL.value.set(...B.L);
+      seragamKulit.sE.value.set(...B.E);
+      seragamKulit.sN.value.set(...B.N);
+      seragamKulit.sS.value = B.s;
+      seragamKulit.sLihat.value.set(S.lihat[0], S.lihat[2]);
+      seragamKulit.lengkung.value = S.lengkung;
+      seragamKulit.alfa.value = S.kulit;
+    }
+    // siang ke angkasa lewat biru langit: campuran langsung krem dan biru malam jadi kelabu keruh di tengah
+    if (S.langit < 0.5) scene.background.copy(warnaSiang).lerp(warnaLangit, S.langit * 2);
+    else scene.background.copy(warnaLangit).lerp(warnaAngkasa, S.langit * 2 - 1);
+    seragamLangit.redup.value = S.langit;
+    langit.visible = S.langit > 0.001;
+    bahanLingkar.forEach((b) => (b.opacity = 0.55 * S.langit));
+    stasiun.scale.setScalar(SKALA_STASIUN * Math.max(1e-3, S.langit));
+    qMatahari.setFromUnitVectors(arahSiang, arahMalam);
+    qMataharKini.slerpQuaternions(qNol, qMatahari, S.malam);
+    seragamLangit.matahari.value.copy(arahSiang).applyQuaternion(qMataharKini);
+    seragamHalo.matahari.value.copy(seragamLangit.matahari.value).applyQuaternion(langit.quaternion);
     // Jaringan memudar masuk sesudah kamera diam di babak penutup, dan keluar saat kamera pergi.
     // jam beku (dijeda, gerak dikurangi, modul lab): langsung ke nilai tujuan, tanpa menunggu waktu berjalan.
     const tujuanAlfa = jar.jaringan ? 1 : 0;
@@ -661,7 +797,7 @@ export function buatGlobe({ ramp, hp, siap }) {
     // satelit klien: sikap LVLH seperti stasiun (peta.js rangkaSatelit), piring dan laras sensor ke bumi
     // Satelit nyata 2 sampai 100 m, jadi modelnya dilebih-lebihkan. Ukurannya mengikuti jarak kamera (adegan.js
     // skalaSatelit): seukuran di layar saat bumi di-zoom, jadi dari dekat satelit tampak kecil terhadap bumi.
-    const k = jar.skalaSatelit ?? 1;
+    const k = (jar.skalaSatelit ?? 1) * Math.max(1e-3, S.langit);
     for (const x of slotSatelit) {
       const R = rangkaSatelit(x.o, x.i, t);
       m.makeBasis(vx.set(...R.x).multiplyScalar(k), vy.set(...R.y).multiplyScalar(k), vz.set(...R.z).multiplyScalar(k)).setPosition(...R.pusat);

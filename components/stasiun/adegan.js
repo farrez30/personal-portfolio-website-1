@@ -485,7 +485,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const langitDari = (nama) =>
     (langitTahap[nama] ??= (() => {
       const cfg = kualitas.langit ? LAYAR[nama].langit : null;
-      const dasar = tahap[nama].scene.background;
+      // latar dasar tetap bila adegan mengubah latarnya sendiri (globe berganti dari siang ke angkasa selama serah terima,
+      // peta3d.js): selisih yang diukur dari latar siang membuat angkasa jadi hitam
+      const dasar = tahap[nama].scene.userData.latar ?? tahap[nama].scene.background;
       const selisih = (hex) => new THREE.Vector3(...(cfg && dasar?.isColor ? selisihLangit(hex, dasar) : [0, 0, 0]));
       return cfg ? { atas: selisih(cfg.atas), bawah: selisih(cfg.bawah) } : { atas: new THREE.Vector3(), bawah: new THREE.Vector3() };
     })());
@@ -906,7 +908,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Satelit seukuran di layar seperti di pose babak: mengecil saat kamera globe mendekat (zoom, serah terima).
     const poseGlobe = pose.tahap === "globe" ? pose : pose.silang?.tahap === "globe" ? pose.silang : null;
     const skalaSatelit = poseGlobe ? Math.min(1, Math.hypot(...poseGlobe.posisi) / jarakPenutup()) : 1;
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun() });
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun(), serah: poseGlobe?.serahGlobe ?? null });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ANCHOR_V5, poseAnchor, poseAntara, skemaSerahPeta, SERAH_PETA, SILANG_GLOBE } from "../components/stasiun/naskah.js";
+import { ANCHOR_V5, poseAnchor, poseAntara, skemaSerahPeta, SERAH_PETA, SILANG_GLOBE, RAMPA_PETA } from "../components/stasiun/naskah.js";
 import { ukurSerah, BINGKAI_UKUR, fokusLayar } from "./ukur-skala-alat.mjs";
 
 const iKota = ANCHOR_V5.findIndex((a) => a.id === "ramai");
@@ -45,11 +45,12 @@ test("kota ke peta: zoom keluar tidak berhenti dan tidak berbalik, lajunya hampi
       assert.equal(l.mengecil, false, `${b[0]} ${t}: jejak bingkai mengecil`);
       assert.ok(l.lonjakan < 0.12, `${b[0]} ${t}: laju melonjak ${l.lonjakan} dekade per detik antarbingkai`);
     }
-    // laju lapis yang tampil di tengah jalan (rampa 0,18 sampai 0,82): tidak ada jeda, tidak ada sentakan
+    // laju lapis yang tampil di tengah jalan (antara bagian mempercepat dan melambat RAMPA_PETA): tidak ada jeda,
+    // tidak ada sentakan
     const laju = [];
     for (let k = 1; k < u.sampel.length; k++) {
       const [s0, s1] = [u.sampel[k - 1], u.sampel[k]];
-      if (s0.e < 0.2 || s1.e > 0.8) continue;
+      if (s0.e < RAMPA_PETA[0] + 0.02 || s1.e > 1 - RAMPA_PETA[1] - 0.02) continue;
       const [q0, q1] = [tampak(s0.p), tampak(s1.p)];
       if (q0.tahap !== q1.tahap) continue; // tukar lapis: skala berganti, bukan gerak
       const L = (q) => u.lapis[q.tahap].log.find(([e]) => e === (q === q0 ? s0.e : s1.e))[1];
@@ -106,26 +107,33 @@ test("kota ke peta: awan peta utuh saat tukar lalu melebur dan habis, penanda me
   }
 });
 
-test("peta ke globe: kamera globe adalah kamera peta di bola, kota-kota peta berimpit, silang singkat, jarak hanya naik", () => {
+test("peta ke globe: kulit peta berimpit dengan peta datar saat ditukar, lalu melengkung, langit masuk, dan malam turun berurutan", () => {
   for (const [b, u] of PETA) {
-    // dekat titik bidik kota berimpit sampai 0,02 NDC; Medan, 22 derajat di barat, bergeser sekitar 0,12 karena peta
-    // datar dan bola memang berbeda di sana (itulah peta yang melengkung selama silang 0,25 s; dengan pose globe di
-    // orbit nyata kamera naik lebih cepat, jadi silang selesai sedikit lebih tinggi). Memindah bujur dan lintang
-    // kamera sendiri (tanpa bidang singgung) memberi 0,28.
-    assert.ok(u.geserSilang < 0.13, `${b[0]}: kota di peta dan di globe terpisah ${u.geserSilang} NDC`);
-    assert.ok(u.silangDetik > 0.25 && u.silangDetik < 0.5, `${b[0]}: silang ${u.silangDetik} s`);
+    // ADR 0059: peta datar ditukar ke kulit peta di adegan globe yang berimpit persis (bidang singgung yang sama), jadi
+    // silang sekejap tidak menggeser kota mana pun. Dulu bola globe langsung dipudarkan di atas peta datar dan Medan
+    // bergeser 0,12 NDC.
+    assert.ok(u.geserSilang < 0.01, `${b[0]}: kota di peta dan di kulit globe terpisah ${u.geserSilang} NDC`);
+    assert.ok(u.silangDetik > 0 && u.silangDetik < 0.3, `${b[0]}: silang ${u.silangDetik} s`);
     assert.equal(u.lapis.peta.mengecil, false, `${b[0]}: peta mendekat`);
-    let r = 0;
+    let [r, lalu] = [0, null];
     for (const { e, p } of u.sampel) {
       const g = p.tahap === "globe" ? p : p.silang;
       if (!g) continue;
       const rg = Math.hypot(...g.posisi);
       assert.ok(rg >= r - 1e-9, `${b[0]} e=${e}: kamera globe mendekat ke bumi`);
       r = rg;
+      // tiap besaran hanya bergerak satu arah: kulit melengkung, langit masuk, kulit memudar, malam turun
+      const S = g.serahGlobe;
+      if (lalu) for (const k of ["lengkung", "langit", "malam"]) assert.ok(S[k] >= lalu[k] - 1e-12, `${b[0]} e=${e}: ${k} mundur`);
+      if (lalu) assert.ok(S.kulit <= lalu.kulit + 1e-12, `${b[0]} e=${e}: kulit menebal lagi`);
+      // kulit baru memudar sesudah melengkung penuh (kalau masih datar, peta tampak menembus bumi)
+      if (S.kulit < 1) assert.ok(S.lengkung > 0.99, `${b[0]} e=${e}: kulit memudar saat masih datar`);
+      lalu = S;
     }
+    assert.ok(lalu.lengkung === 1 && lalu.langit === 1 && lalu.kulit === 0 && lalu.malam === 1, `${b[0]}: belum sampai keadaan babak penutup`);
     for (const [t, l] of Object.entries(u.lapis)) assert.ok(l.lonjakan < 0.05, `${b[0]} ${t}: laju melonjak ${l.lonjakan}`);
   }
-  assert.ok(SILANG_GLOBE[1] < 0.5);
+  assert.ok(SILANG_GLOBE[1] < 0.1);
 });
 
 test("mundur memutar bingkai yang sama di kedua serah terima, termasuk kabut dan penanda", () => {

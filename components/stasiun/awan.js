@@ -63,8 +63,9 @@ export function susunAwan() {
         const medan = 0.5 + 0.25 * Math.sin(Math.cos(a) * d * 0.9 + l * 2.1) + 0.25 * Math.sin(Math.sin(a) * d * 0.7 - l);
         if (d > jauhDi(a) || hash(id, 2) > L.isi * (0.55 + 0.9 * medan)) continue;
         const r0 = 0.55 * s(d) * (0.7 + 0.6 * hash(id, 3));
-        // urutan lebur di peta: tepi dulu, lalu ke dalam, diacak supaya tidak serentak
-        const urut = 0.65 * (1 - d / L.jauh) + 0.35 * hash(id, 5);
+        // urutan lebur di peta: tersibak dari Jakarta ke luar, diacak supaya tidak serentak. Dulu tepi dulu lalu ke
+        // dalam, sehingga tersisa satu gumpal di tengah peta yang hilang sekaligus (masukan Farrez 4 Des 2026).
+        const urut = 0.45 * (d / L.jauh) + 0.55 * hash(id, 5);
         const x = Math.cos(a) * d;
         const z = Math.sin(a) * d;
         // satu badan besar dan tiga sampai lima gumpal kecil di tepinya: dari atas terbaca kumulus berlekuk,
@@ -196,7 +197,7 @@ export function jarakAwan(p, gumpal = susunAwan()) {
 }
 
 /** Tahap kikisan gumpal saat awan di peta melebur (lebur 0 utuh, 1 habis; 0 utuh, 1 hilang), menurut
- * urutnya: penutup celah dulu, lalu tepi lapis, lalu ke dalam. Sama dengan shader awan3d.js. */
+ * urutnya: penutup celah dulu, lalu dari tengah lapis ke tepinya. Sama dengan shader awan3d.js. */
 export const tahapLebur = (lebur, urut) => Math.min(1, Math.max(0, (lebur - urut * 0.6) / 0.4));
 
 /** Kuat kabut tipis (0..1) menurut tinggi kamera di atasnya (km). */
