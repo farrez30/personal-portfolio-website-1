@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'vitest';
+import { urutan } from './hooks.server.js';
+
+/**
+ * Jalankan handle seperti SvelteKit untuk satu permintaan dokumen.
+ * @param {string} path
+ * @param {Record<string, string>} [kepala]
+ */
+async function minta(path, kepala = {}) {
+	const url = new URL(path, 'https://contoh.test');
+	const request = new Request(url, { headers: { 'sec-fetch-dest': 'document', ...kepala } });
+	/** @type {string[]} */
+	const sampai = [];
+	const event = /** @type {any} */ ({ url, request });
+	/** @type {any} */
+	const resolve = async (/** @type {any} */ ev) => {
+		sampai.push(new URL(ev.request.url).pathname);
+		return new Response('<html lang="%paraglide.lang%">', { headers: { 'content-type': 'text/html' } });
+	};
+	// sequence() milik SvelteKit butuh request store internal yang hanya ada di server sungguhan,
+	// jadi urutan handle yang sama dirangkai di sini.
+	/** @type {any} */
+	const rantai = urutan.reduceRight(
+		(lanjut, h) => (/** @type {any} */ ev) => h({ event: ev, resolve: lanjut }),
+		resolve
+	);
+	try {
+		const res = await rantai(event);
+		return { status: res.status, lokasi: res.headers.get('location'), robots: res.headers.get('x-robots-tag'), sampai };
+	} catch (e) {
+		const r = /** @type {{ status: number, location: string }} */ (e);
+		return { status: r.status, lokasi: r.location, robots: null, sampai };
+	}
+}
+
+describe('bahasa di URL', () => {
+	test.each(['/en', '/id', '/en/proyek/viralytics'])('%s dijawab langsung, noindex', async (path) => {
+		const r = await minta(path);
+		expect(r.status).toBe(200);
+		expect(r.robots).toBe('noindex, nofollow');
+	});
+
+	test('awalan bahasa dilepas sebelum sampai ke rute', async () => {
+		expect((await minta('/id/proyek/x')).sampai).toEqual(['/proyek/x']);
+	});
+
+	test('akar tanpa bahasa dialihkan ke /en', async () => {
+		const r = await minta('/');
+		expect(r.status).toBe(307);
+		expect(new URL(/** @type {string} */ (r.lokasi)).pathname).toBe('/en');
+	});
+
+	test('akar dialihkan ke /id bila peramban berbahasa Indonesia', async () => {
+		const r = await minta('/', { 'accept-language': 'id-ID,id;q=0.9,en;q=0.8' });
+		expect(new URL(/** @type {string} */ (r.lokasi)).pathname).toBe('/id');
+	});
+
+	test.each([
+		['/de', '/en'],
+		['/nl/proyek/viralytics', '/en/proyek/viralytics']
+	])('bahasa lama %s dialihkan permanen ke %s', async (dari, ke) => {
+		const r = await minta(dari);
+		expect(r.status).toBe(308);
+		expect(r.lokasi).toBe(ke);
+	});
+});

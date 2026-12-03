@@ -4,6 +4,8 @@ import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+	// Folder situs lama yang dibaca lewat path sampai cut-over (ADR 0050).
+	server: { fs: { allow: ['../app', '../components', '../content'] } },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
@@ -17,7 +19,20 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			emitTsDeclarations: true
+			emitTsDeclarations: true,
+			// Kedua bahasa selalu berawalan, sama seperti situs lama (next-intl localePrefix "always").
+			// Tanpa awalan, bahasa dipilih dari cookie lalu Accept-Language, lalu en.
+			strategy: ['url', 'cookie', 'preferredLanguage', 'baseLocale'],
+			trailingSlash: 'never',
+			urlPatterns: [
+				{
+					pattern: '/:path(.*)?',
+					localized: [
+						['id', '/id/:path(.*)?'],
+						['en', '/en/:path(.*)?']
+					]
+				}
+			]
 		})
 	],
 	test: {
@@ -28,7 +43,7 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
-					include: ['src/**/*.{test,spec}.{js,ts}'],
+					include: ['src/**/*.{test,spec}.{js,ts}', 'scripts/**/*.test.js'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}
 			}
