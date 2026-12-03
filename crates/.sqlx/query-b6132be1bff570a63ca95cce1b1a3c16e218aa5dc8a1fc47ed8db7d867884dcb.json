@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from pengunjung.peristiwa where perangkat = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b6132be1bff570a63ca95cce1b1a3c16e218aa5dc8a1fc47ed8db7d867884dcb"
+}

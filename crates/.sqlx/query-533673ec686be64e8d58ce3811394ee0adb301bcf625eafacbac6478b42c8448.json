@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select diberikan from pengunjung.persetujuan where perangkat = $1 order by waktu desc, id desc limit 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "diberikan",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.persetujuan",
+            "name": "diberikan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "533673ec686be64e8d58ce3811394ee0adb301bcf625eafacbac6478b42c8448"
+}

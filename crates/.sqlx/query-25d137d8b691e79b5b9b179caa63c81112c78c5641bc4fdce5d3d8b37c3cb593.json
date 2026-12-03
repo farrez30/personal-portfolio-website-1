@@ -1,0 +1,74 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select id, nama, aktif, kedaluwarsa, terakhir_masuk from bank.kode order by id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "nama",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "nama"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "aktif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "aktif"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kedaluwarsa",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "kedaluwarsa"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "terakhir_masuk",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "terakhir_masuk"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "25d137d8b691e79b5b9b179caa63c81112c78c5641bc4fdce5d3d8b37c3cb593"
+}

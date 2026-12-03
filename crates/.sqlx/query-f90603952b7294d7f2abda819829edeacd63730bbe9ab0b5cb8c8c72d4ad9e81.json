@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into pengunjung.garam (tanggal, garam) values ($1, $2) on conflict do nothing",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Bytea"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f90603952b7294d7f2abda819829edeacd63730bbe9ab0b5cb8c8c72d4ad9e81"
+}

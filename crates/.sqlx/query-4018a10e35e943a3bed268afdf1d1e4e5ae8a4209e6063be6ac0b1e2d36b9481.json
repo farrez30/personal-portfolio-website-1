@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update bank.kode set terakhir_masuk = now() where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4018a10e35e943a3bed268afdf1d1e4e5ae8a4209e6063be6ac0b1e2d36b9481"
+}
