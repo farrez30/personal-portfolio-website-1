@@ -18,9 +18,9 @@ from the same script on the same PC.
 
 Findings that do not need the rewrite: the music player jumped from where the server drew it to its
 real place after hydration (0.297 on the Light home, all of it; fixed 4 Dec 2026 by hiding it until
-placed). The Immersive 0.714 also has a second cause in the same frame: the hero headline drops about
-100 px and the story section is pushed below the fold (about 0.5 left after the player fix, dev
-server, phone and desktop). 1.4 MB of the Light home is project illustrations loaded eagerly; the
+placed). The Immersive 0.714 also had a second cause in the same frame: the hero was drawn short and
+grew to 230vh once `HeadlineGulir` set `data-gerak` after hydration (0.54 left on desktop after the
+player fix; fixed 4 Dec 2026 by setting `data-gerak` on `<html>` in the pre-paint script). 1.4 MB of the Light home is project illustrations loaded eagerly; the
 Immersive home downloads about 2 MB of audio before the world is ready on mobile.
 
 ## Slices

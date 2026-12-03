@@ -17,7 +17,6 @@ export default function HeadlineGulir({ a, b, sorot, idJudul }) {
       el.style.setProperty("--p", "1");
       return;
     }
-    el.dataset.gerak = "1";
     const lepas = scroll(
       (p) => {
         el.style.setProperty("--p", p.toFixed(4));
