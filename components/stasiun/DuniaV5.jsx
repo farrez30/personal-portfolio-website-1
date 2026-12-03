@@ -48,6 +48,7 @@ function DuniaImersif({ aktif }) {
     let anchorKini = -1;
     let lewat = false;
     let lepasSeret = null;
+    let lepasZoom = null;
     // Modul lab: loker dari daftar proyek yang sama dengan daftar HTML (ModulLab.jsx).
     const daftar = proyek.map((p) => ({ slug: p.slug, judul: p.judul[bahasa], warna: p.warna }));
     const susunan = susunLab(daftar);
@@ -71,6 +72,8 @@ function DuniaImersif({ aktif }) {
         anchorKini = i;
         d.keAnchor(i);
         wadah.current.dataset.anchor = titik[i].id;
+        // tombol zoom bumi (ZoomGlobe) hanya tampil di babak penutup
+        document.documentElement.dataset.babakDunia = titik[i].id;
         // Babak yang dunianya belum dibangun (kota, peta, globe, modul lab): kanvas memudar.
         wadah.current.toggleAttribute("data-kosong", !ANCHOR_V5[i].pose);
       }
@@ -148,14 +151,28 @@ function DuniaImersif({ aktif }) {
         performance.mark("stasiun:modul");
         d = buatDuniaV5(wadah.current, { kurangiGerak, bahasa, uji, daftar, kontak: TEKS_LAB.kontak[bahasa], arsip: TEKS_LAB.arsip[bahasa], saatMasuk: (v) => kendaliLab.set({ masuk: v }) });
         // Zona putar globe di seksi penutup (CeritaV5): mouse dan geseran mendatar memutar bumi bersama satelitnya.
+        // Cubit dua jari di zona itu, Ctrl atau Cmd + gulir (termasuk cubit trackpad), dan tombol ZoomGlobe
+        // mendekatkan atau menjauhkan bumi. Gulir biasa tetap menggulir halaman.
+        const zoom = (f) => d?.zoom(f) ?? false;
         const zona = document.querySelector(".bab--penutup .bab__seret");
-        if (zona) lepasSeret = pasangSeret(zona, d.seret);
+        if (zona) lepasSeret = pasangSeret(zona, d.seret, { zoom });
+        const rodaZoom = (e) => {
+          if ((e.ctrlKey || e.metaKey) && zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.004))) e.preventDefault();
+        };
+        const tombolZoom = (e) => zoom(e.detail);
+        addEventListener("wheel", rodaZoom, { passive: false });
+        addEventListener("globe-zoom", tombolZoom);
+        lepasZoom = () => {
+          removeEventListener("wheel", rodaZoom);
+          removeEventListener("globe-zoom", tombolZoom);
+        };
         saatKendali(kendaliLab.get());
         kendaliLab.set({ dunia: true });
         hitungTitik();
         anchorKini = anchorAktif(scrollY, innerHeight, titik);
         d.keAnchor(anchorKini);
         wadah.current.dataset.anchor = titik[anchorKini].id;
+        document.documentElement.dataset.babakDunia = titik[anchorKini].id;
         wadah.current.toggleAttribute("data-kosong", !ANCHOR_V5[anchorKini].pose);
         await d.siapkan();
         if (batal) return;
@@ -177,6 +194,8 @@ function DuniaImersif({ aktif }) {
       ro.disconnect();
       lepasKendali();
       lepasSeret?.();
+      lepasZoom?.();
+      delete document.documentElement.dataset.babakDunia;
       kendaliLab.layarLoker = null;
       kendaliLab.set({ dunia: false, jeda: false, masuk: false });
       setRuang(false);

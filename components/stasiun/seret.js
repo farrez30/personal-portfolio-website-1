@@ -5,11 +5,23 @@
 const AMBANG_SENTUH = 6; // px mendatar sebelum geseran sentuh dianggap tarikan globe
 const AMBANG_GULIR = 8; // px tegak lebih dulu: ini gulir halaman, bukan tarikan
 
-export function pasangSeret(zona, seret, { sekarang = () => performance.now() } = {}) {
+// Cubit dua jari di zona yang sama memperbesar atau memperkecil bumi lewat `zoom(faktor)` (faktor > 1 menjauh);
+// begitu jari kedua turun, tarikan satu jari dilepas.
+export function pasangSeret(zona, seret, { sekarang = () => performance.now(), zoom = null } = {}) {
   let id = null;
   let sentuh = false;
   let jalan = false; // tarikan sudah dimulai di adegan
   let x0 = 0, y0 = 0, x = 0, y = 0, t = 0, tGerak = 0;
+  const jari = new Map(); // penunjuk sentuh yang sedang menempel: pointerId ke [x, y]
+  let cubit = null; // jarak dua jari terakhir
+  const jarakJari = () => {
+    const [a, b] = [...jari.values()];
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+  const lepasJari = (e) => {
+    jari.delete(e.pointerId);
+    if (jari.size < 2) cubit = null;
+  };
 
   const mulai = () => {
     if (!seret.mulai()) return false;
@@ -27,6 +39,16 @@ export function pasangSeret(zona, seret, { sekarang = () => performance.now() } 
     }
   };
   const turun = (e) => {
+    if (zoom && e.pointerType === "touch") {
+      jari.set(e.pointerId, [e.clientX, e.clientY]);
+      if (jari.size === 2) {
+        // jari kedua: berhenti menarik, mulai mencubit
+        if (id != null) akhir(null);
+        id = null;
+        cubit = jarakJari();
+        return;
+      }
+    }
     if (id != null || e.isPrimary === false || (e.pointerType === "mouse" && e.button !== 0)) return;
     sentuh = e.pointerType === "touch";
     id = e.pointerId;
@@ -43,6 +65,14 @@ export function pasangSeret(zona, seret, { sekarang = () => performance.now() } 
     } catch {}
   };
   const gerak = (e) => {
+    if (jari.has(e.pointerId)) jari.set(e.pointerId, [e.clientX, e.clientY]);
+    if (cubit != null && jari.size === 2) {
+      const d = jarakJari();
+      // jari merenggang = mendekat ke bumi (faktor < 1)
+      if (d > 0 && cubit > 0) zoom(cubit / d);
+      cubit = d;
+      return;
+    }
     if (e.pointerId !== id) return;
     if (!jalan) {
       // sentuh: tunggu niat. Tegak dulu = gulir halaman, jadi lepaskan tanpa menyentuh globe.
@@ -67,13 +97,17 @@ export function pasangSeret(zona, seret, { sekarang = () => performance.now() } 
 
   zona.addEventListener("pointerdown", turun);
   zona.addEventListener("pointermove", gerak);
-  zona.addEventListener("pointerup", akhir);
-  zona.addEventListener("pointercancel", akhir);
+  const naik = (e) => {
+    lepasJari(e);
+    akhir(e);
+  };
+  zona.addEventListener("pointerup", naik);
+  zona.addEventListener("pointercancel", naik);
   zona.addEventListener("lostpointercapture", akhir);
   zona.setAttribute("data-putar", "");
   return () => {
     akhir(null);
     zona.removeAttribute("data-putar");
-    for (const [n, f] of [["pointerdown", turun], ["pointermove", gerak], ["pointerup", akhir], ["pointercancel", akhir], ["lostpointercapture", akhir]]) zona.removeEventListener(n, f);
+    for (const [n, f] of [["pointerdown", turun], ["pointermove", gerak], ["pointerup", naik], ["pointercancel", naik], ["lostpointercapture", akhir]]) zona.removeEventListener(n, f);
   };
 }

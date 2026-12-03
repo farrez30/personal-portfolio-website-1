@@ -370,6 +370,12 @@ if (arg.includes("--seret")) {
     await foto(join(keluar, `seret-${derajat}.jpg`));
     await js(`window.__stasiunUji.waktu(null); true`);
   }
+  // Zoom (tombol ZoomGlobe lewat peristiwa globe-zoom): paling dekat lalu paling jauh, dipotret bersama tombolnya.
+  for (const [nama, f] of [["dekat", 0.01], ["jauh", 100]]) {
+    await js(`(() => { dispatchEvent(new CustomEvent("globe-zoom", { detail: ${f} })); return true; })()`);
+    await tidur(1500);
+    await foto(join(keluar, `zoom-${nama}.jpg`), false);
+  }
 }
 hasil.maksCalls = maks;
 writeFileSync(join(keluar, "ukur.json"), JSON.stringify(hasil, null, 2));

@@ -327,7 +327,7 @@ test("pasangan di adegan: satu grup dunia berputar (termasuk stasiun dan lintasa
   assert.match(peta3d, /scene\.add\(dunia, halo, langit\);/);
   const adegan = baca("components/stasiun/adegan.js");
   assert.match(adegan, /rangkaBeku = tahap\.globe\?\.rangkaDunia\(jamGlobe\(t\)\) \?\? rangkaStasiun\(jamGlobe\(t\)\);/);
-  assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt \}\);/);
+  assert.match(adegan, /tahap\.globe\?\.atur\(jamGlobe\(t\), \{ jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit \}\);/);
 });
 
 // Masukan Farrez 4 Des 2026: saat bumi ditarik, langit di belakangnya harus ikut bergeser. Menarik = kamera

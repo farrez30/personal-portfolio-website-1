@@ -43,3 +43,10 @@ exaggerated.
   hard toon terminator and a thin orange dusk band. From the closing pose the camera sits in Earth's shadow (the
   Sun is just behind the limb), so the visible limb is exactly at dawn; the day side shows once the Sun leaves the
   disc during the pull-back or when the globe is dragged (`ukur-stasiun.mjs --seret`).
+- Update 2026-12-04 (zoom): the hard terminator read as rough, so night blends to a dimmed, slightly warm day colour
+  and then to day over about 12 degrees. The globe can be zoomed in the closing scene with Ctrl or Cmd + wheel
+  (trackpad pinch included), two-finger pinch on the drag zone, and faint +/- buttons (`ZoomGlobe.jsx`, hideable,
+  choice kept in localStorage). Zoom scales the camera position and look-at from Earth's centre between 260 units
+  and 1.8 times the pose, and returns to 1 when the camera leaves the scene. Client satellites keep the same screen
+  size as in the pose (scaled by camera distance), so up close they look small against Earth; their heights stay
+  true and only their size is exaggerated.

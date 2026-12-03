@@ -5,6 +5,7 @@
 import { Link } from "@/i18n/navigation";
 import { BABAK_V5, JUDUL_V5 } from "@/content/cerita-v5";
 import KartuBabak from "./KartuBabak";
+import ZoomGlobe from "./ZoomGlobe";
 import "@/components/cerita/cerita.css";
 
 // Tinggi babak dalam layar saat dunia tampil; ruang server dan kebiasaan sedikit lebih panjang
@@ -22,6 +23,7 @@ export default function CeritaV5({ locale }) {
           <li key={b.id} className={`bab bab--${b.id}`} aria-labelledby={`bab-${b.id}`} data-babak={b.id} style={{ "--bobot": BOBOT[b.id] ?? 1.3 }}>
             {/* Zona kosong untuk memutar globe (seret.js): di bawah teks, hanya aktif di mode imersif. */}
             {b.id === "penutup" && <div className="bab__seret" />}
+            {b.id === "penutup" && <ZoomGlobe locale={locale} />}
             <div className="wadah bab__isi">
               <div className="bab__teks">
                 {/* Kartu pembuka babak besar (Buat, Sambungkan, Jaga) di meja pertama tiap babak. */}

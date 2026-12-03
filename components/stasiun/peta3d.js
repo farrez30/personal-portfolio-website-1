@@ -191,7 +191,8 @@ export function buatGlobe({ ramp, hp, siap }) {
   const seragamHalo = { matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
   const { m: bahanBumi, janji: janjiMalam } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp`, 0x2b3656, siap);
   // Siang dan malam: belahan yang menghadap matahari memakai tekstur siang (warna peta Nusantara), sisanya malam
-  // dengan lampu kota. Batasnya tegas seperti toon, dengan pita senja jingga yang tipis. Dari pose babak penutup
+  // dengan lampu kota. Batasnya bergradasi lewat pita senja yang hangat (masukan Farrez: batas tegas terasa kasar).
+  // Dari pose babak penutup
   // matahari di belakang bumi, jadi yang tampak hanya sabit siang tipis di tepi kiri atas; saat bumi ditarik,
   // belahan siangnya ikut terlihat.
   const seragamBumi = { tSiang: { value: null }, adaSiang: { value: 0 }, matahari: seragamHalo.matahari };
@@ -216,13 +217,11 @@ export function buatGlobe({ ramp, hp, siap }) {
         {
           float s = dot(normalize(vArahDunia), matahari);
           vec3 siang = texture2D(tSiang, vMapUv).rgb;
-          // dua nada toon di sisi siang: dekat batas sedikit lebih gelap
-          siang *= mix(0.82, 1., step(0.3, s));
-          float terang = smoothstep(-0.015, 0.015, s) * adaSiang;
-          vec3 c = mix(diffuseColor.rgb, siang, terang);
-          // pita senja jingga di sekitar batas
-          float senja = (1. - smoothstep(0., 0.09, abs(s))) * adaSiang;
-          diffuseColor.rgb = mix(c, vec3(1., 0.62, 0.38) * max(c, vec3(.35)), senja * 0.45);
+          // Malam ke senja ke siang dalam pita sekitar 12 derajat (senja sipil dan nautika): senja adalah warna siang
+          // yang diredupkan dan sedikit dihangatkan, jadi pitanya tidak keruh seperti jingga yang dicampur ke malam.
+          float t = smoothstep(-0.11, 0.11, s) * adaSiang;
+          vec3 senja = siang * vec3(0.95, 0.8, 0.78) * 0.5;
+          diffuseColor.rgb = t < 0.5 ? mix(diffuseColor.rgb, senja, t * 2.) : mix(senja, siang, t * 2. - 1.);
         }
         #endif`,
       );
@@ -655,9 +654,12 @@ export function buatGlobe({ ramp, hp, siap }) {
       titikKota.instanceMatrix.needsUpdate = true;
     }
     // satelit klien: sikap LVLH seperti stasiun (peta.js rangkaSatelit), piring dan laras sensor ke bumi
+    // Satelit nyata 2 sampai 100 m, jadi modelnya dilebih-lebihkan. Ukurannya mengikuti jarak kamera (adegan.js
+    // skalaSatelit): seukuran di layar saat bumi di-zoom, jadi dari dekat satelit tampak kecil terhadap bumi.
+    const k = jar.skalaSatelit ?? 1;
     for (const x of slotSatelit) {
       const R = rangkaSatelit(x.o, x.i, t);
-      m.makeBasis(vx.set(...R.x), vy.set(...R.y), vz.set(...R.z)).setPosition(...R.pusat);
+      m.makeBasis(vx.set(...R.x).multiplyScalar(k), vy.set(...R.y).multiplyScalar(k), vz.set(...R.z).multiplyScalar(k)).setPosition(...R.pusat);
       satelit[x.v].setMatrixAt(x.slot, m);
     }
     for (const v of VARIAN) satelit[v].instanceMatrix.needsUpdate = true;
