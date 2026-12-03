@@ -1,69 +1,37 @@
 <script>
-	import { page } from '$app/state';
-	import { gsap } from 'gsap';
+	// Beranda versi Ringan (app/[locale]/page.jsx). Cerita Imersif dan dunia 3D menyusul di slice 4;
+	// sampai itu, beranda baru selalu memakai susunan Ringan.
 	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, locales, localizeHref } from '#lib/paraglide/runtime.js';
+	import { localizeHref } from '#lib/paraglide/runtime.js';
+	import { L } from '#lib/lokal.js';
+	import { PiArrowRightBold, PiVinylRecordBold } from '#lib/ikon.js';
+	import Ikon from '#lib/komponen/Ikon.svelte';
+	import Kepala from '#lib/komponen/Kepala.svelte';
+	import Ringan from '#lib/komponen/Ringan.svelte';
+	import './arsip-cd.css';
 
-	/** @type {HTMLElement} */
-	let isi;
+	/** @type {{ data: import('./$types').PageServerData }} */
+	let { data } = $props();
 
-	// Kerangka slice 0 (docs/tulis-ulang.md): isi halaman sungguhan datang di slice 1. Pola GSAP
-	// yang dipakai semua komponen nanti: gsap.context() di $effect, revert() saat dibongkar.
-	$effect(() => {
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-		const ctx = gsap.context(() => {
-			gsap.from('[data-masuk]', { y: 16, opacity: 0, duration: 0.6, stagger: 0.08, ease: 'power2.out' });
-		}, isi);
-		return () => ctx.revert();
-	});
+	const ARSIP = {
+		label: { id: 'Versi lama', en: 'Previous version' },
+		judul: { id: 'Rak CD', en: 'The CD rack' },
+		sub: { id: 'Toko musik 3D, sepuluh bab, tiga belas album di rak.', en: 'A 3D record shop, ten chapters, thirteen albums on the rack.' }
+	};
 </script>
 
-<svelte:head>
-	<title>{m.meta_title()}</title>
-	<meta name="description" content={m.meta_description()} />
-	{#each locales as l (l)}
-		<link rel="alternate" hreflang={l} href={new URL(localizeHref('/', { locale: l }), page.url.href).href} />
-	{/each}
-</svelte:head>
+<Kepala judul={m.meta_title()} deskripsi={m.meta_description()} />
 
-<main class="wadah kerangka" bind:this={isi}>
-	<p class="mono" data-masuk>{m.meta_siteName()}</p>
-	<h1 data-masuk>{m.meta_title()}</h1>
-	<p class="ringkas" data-masuk>{m.meta_description()}</p>
-	<nav aria-label="Language" data-masuk>
-		{#each locales as l (l)}
-			<a
-				class="tombol"
-				class:tombol--utama={l === getLocale()}
-				href={localizeHref('/', { locale: l })}
-				hreflang={l}
-				aria-current={l === getLocale() ? 'page' : undefined}
-				data-sveltekit-reload>{l.toUpperCase()}</a
-			>
-		{/each}
-	</nav>
-</main>
+<Ringan proyek={data.proyek} klien={data.klien} situs={data.situs} />
 
-<style>
-	.kerangka {
-		min-height: 100svh;
-		display: grid;
-		align-content: center;
-		gap: 1.25rem;
-	}
-	h1 {
-		font-size: clamp(2rem, 5vw, 3.5rem);
-		max-width: 20ch;
-	}
-	.ringkas {
-		color: var(--ink-2);
-		max-width: 60ch;
-	}
-	nav {
-		display: flex;
-		gap: 0.5rem;
-	}
-	.mono {
-		color: var(--ink-3);
-	}
-</style>
+<div class="wadah arsip-cd">
+	<a href={localizeHref('/arsip/cd')} class="arsip-cd__kartu">
+		<img src="/assets/cerita/rilis.webp" alt="" width="1376" height="774" loading="lazy" decoding="async" class="arsip-cd__gambar" />
+		<span class="arsip-cd__teks">
+			<span class="mono arsip-cd__label"><Ikon ikon={PiVinylRecordBold} /> {L(ARSIP.label)}</span>
+			<span class="arsip-cd__judul">{L(ARSIP.judul)}</span>
+			<span class="arsip-cd__sub">{L(ARSIP.sub)}</span>
+		</span>
+		<Ikon ikon={PiArrowRightBold} class="arsip-cd__panah" />
+	</a>
+</div>

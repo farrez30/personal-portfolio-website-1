@@ -1,0 +1,15 @@
+[Unit]
+Description=Cloudflare quick tunnel ke API portofolio (sementara, sampai ada domain)
+After=network-online.target portofolio-api.service
+
+[Service]
+# Quick tunnel: alamat trycloudflare.com acak dan berganti tiap kali layanan ini mulai ulang.
+# Alamat terbaru dibaca `pasang.sh alamat`. Ganti ke tunnel bernama begitu domain ada (ADR 0060).
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8787
+Restart=on-failure
+RestartSec=5
+MemoryMax=120M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

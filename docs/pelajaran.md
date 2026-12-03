@@ -199,3 +199,29 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   deskripsi status (`gh api .../statuses`) sebelum menunggu preview, dan pakai server dev lokal untuk cek
   visual. Server dev lama milik worktree yang sama bisa rusak ("Jest worker encountered 2 child process
   exceptions"); hentikan lewat PID dari pesan "Another next dev server is already running", lalu mulai ulang.
+
+
+## 4 Des 2026, API Rust slice 2 (ADR 0060)
+
+- **Database Payload ternyata di us-east-1, bukan Singapura seperti tertulis di ADR 0053.** `neonctl projects
+  list --org-id org-bold-block-94771037` menunjukkan `farrez-portfolio` di `aws-us-east-1`. Lain kali, wilayah
+  database dicek dengan neonctl sebelum ADR menyebutnya.
+- **Penahan tebakan per IP di belakang rewrite Vercel mengunci semua tamu sekaligus,** karena semua permintaan
+  datang dari IP Vercel. Lain kali, server situs meneruskan IP pengunjung di header bersama rahasia bersama, dan
+  API hanya memercayai header itu bila rahasianya cocok (`crates/api/src/klien.rs`).
+- **Uji mutasi menemukan tes yang buta.** Mutan "jendela penahan tidak pernah mulai ulang" lolos dari 21 tes, karena
+  tidak ada tes yang menebak salah lagi sesudah jendela pertama lewat. Lain kali, logika jendela waktu diuji
+  minimal dua jendela berturut-turut.
+- **PowerShell 5.1 menambah BOM dan CRLF saat mem-pipe ke `ssh`** (`od -c`: `357 273 277 ... CR LF`). Kode yang
+  dibuat lewat pipa tersimpan benar, tetapi kode yang sama dengan BOM ditolak saat masuk. Sejak itu `rapikan` di
+  `kode.rs` membuang BOM dan karakter zero-width. Lain kali, input yang diketik ulang manusia dibersihkan dari
+  karakter tak terlihat, dan uji jalur PowerShell memakai skrip di server, bukan perintah ber-kutip ganda.
+- **`vercel link` menulis `.env.local` berisi env development** di folder tempat ia dijalankan. Lain kali, link di
+  folder sementara dan hapus `.env.local` itu tanpa dibaca.
+- **Sveltia memperlakukan `api_root` selain api.github.com sebagai GitHub Enterprise** dan memanggil
+  `<api_root>/api/v3/...` serta `<api_root>/api/graphql` (`normalizeBaseURL` di sumbernya). Lain kali, proxy
+  untuk Sveltia melayani dua awalan itu.
+- **Popup login Sveltia tidak jalan di panel browser** (popup jadi navigasi di tab yang sama, `window.opener`
+  hilang) dan Chrome lewat ekstensi membeku di halaman Sveltia. Chrome headless yang dikemudikan CDP mentah
+  (Node `WebSocket`, `Input.dispatchMouseEvent` untuk klik sungguhan) membuka popup dengan benar. Tombol Sveltia
+  memuat karakter isolasi U+2068/U+2069, jadi pencocokan teks tombol harus membuangnya dulu.

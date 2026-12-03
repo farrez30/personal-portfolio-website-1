@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into bank.percobaan (alamat, mulai, n) values ($1, now(), 1)\n         on conflict (alamat) do update set\n           mulai = case when bank.percobaan.mulai <= now() - make_interval(secs => $2) then now() else bank.percobaan.mulai end,\n           n     = case when bank.percobaan.mulai <= now() - make_interval(secs => $2) then 1 else bank.percobaan.n + 1 end",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9e0828166f32b4d010c411ae381555c9efed034118373d33a3ad3bbdae002e87"
+}

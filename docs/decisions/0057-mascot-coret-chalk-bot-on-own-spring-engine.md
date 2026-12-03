@@ -25,6 +25,7 @@ Farrez's words on the result: "Nah, seperti ini mantap". Drafted by the agent fr
 
 ## Consequences
 - The mascot lives in the SvelteKit front end (ADR 0047) as an overlay, not as a three.js Sprite in the world.
+  Amended by ADR 0061: it ships in the current Next.js site first, and the SvelteKit port follows.
 - Reduced motion: no spring, fade only; the site pause button also stops the idle breathing.
 - Still unchecked: feel on a real phone, and the swap test with three lay people before launch.
 - Taste recipe for future character work: `kit/references/selera-gerak-karakter.md` in ai-farrez (PR #129).

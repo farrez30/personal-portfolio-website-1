@@ -4,13 +4,13 @@
 # Buka vault sekali per terminal:   $env:BW_SESSION = bw unlock --raw
 #
 # Produksi (bawaan):                npm run bank:kode -- -Nama Zidni
-#   DATABASE_URI dan PAYLOAD_SECRET produksi bertipe sensitive di Vercel, jadi tidak bisa ditarik
-#   ke laptop. Skrip menaruh kode di clipboard; tempel di /admin, koleksi "Kode bank gerak",
-#   kolom "Kode baru", lalu Save. Clipboard dikosongkan sesudah Enter.
-# Lokal (DB uji di .env.local):     npm run bank:kode -- -Nama Zidni -Lokal
+#   Sejak slice 2 tulis ulang (ADR 0060) kode tamu tinggal di API Rust di ayam-pod. Kode dikirim
+#   dari Bitwarden lewat stdin SSH ke `pasang.sh kode-bank buat`, tidak lewat argumen atau layar.
+# Lokal (DB uji Payload di .env.local): npm run bank:kode -- -Nama Zidni -Lokal
 #
-# Mencabut: /admin, Kode bank gerak, matikan Aktif. Kodenya dibagikan dari item Bitwarden
-# "Bank gerak: <nama> (produksi)".
+# Daftar:  ssh ayam-pod '~/portofolio-api/pasang.sh kode-bank daftar'
+# Cabut:   ssh ayam-pod '~/portofolio-api/pasang.sh kode-bank cabut --id <id>'
+# Kodenya dibagikan dari item Bitwarden "Bank gerak: <nama> (produksi)".
 param(
   [Parameter(Mandatory = $true)][string]$Nama,
   [switch]$Lokal
@@ -22,7 +22,7 @@ $asal = if ($Lokal) { "http://localhost:3000" } else { "https://farrez.vercel.ap
 
 $item = & $kit -Nama "Bank gerak: $Nama ($label)" -Username $Nama -Url "$asal/bank/masuk" `
   -Folder "Pribadi/Portofolio/Bank gerak" -Panjang 16 -TanpaSimbol `
-  -Catatan "Kode tamu katalog bank gerak di farrez.vercel.app/bank (ADR 0028 portofolio). Kode ini dibagikan ke $Nama. Mencabut: /admin, Kode bank gerak, matikan Aktif. Ganti kode: ganti sandi item ini, lalu tempel ulang di kolom Kode baru."
+  -Catatan "Kode tamu katalog bank gerak di farrez.vercel.app/bank (ADR 0028 dan 0060 portofolio). Kode ini dibagikan ke $Nama. Disimpan di API portofolio di ayam-pod. Mencabut: ssh ayam-pod '~/portofolio-api/pasang.sh kode-bank cabut --id <id>' (id dari kode-bank daftar)."
 
 if ($Lokal) {
   $env:NODE_OPTIONS = ""
@@ -31,11 +31,8 @@ if ($Lokal) {
   return
 }
 
-& bw get password $item.Id | Set-Clipboard
-Write-Host "Kode untuk $Nama ada di clipboard (dan di Bitwarden)."
-Write-Host "1. Buka $asal/admin/collections/kode-bank/create"
-Write-Host "2. Untuk siapa: $Nama"
-Write-Host "3. Kode baru: tempel (Ctrl+V), lalu Save"
-Read-Host "Tekan Enter sesudah tersimpan untuk mengosongkan clipboard" | Out-Null
-Set-Clipboard -Value $null
-Write-Host "Clipboard dikosongkan."
+if ($Nama -notmatch '^[\p{L}\p{N} ._-]{1,60}$') { throw "Nama hanya huruf, angka, spasi, titik, garis bawah, tanda hubung." }
+# Kode lewat stdin SSH; pasang.sh membuang BOM dan CR dari pipa PowerShell 5.1.
+& bw get password $item.Id | ssh -o BatchMode=yes -o ConnectTimeout=15 ayam-pod "~/portofolio-api/pasang.sh kode-bank buat --nama '$Nama'"
+if ($LASTEXITCODE -ne 0) { throw "Kode bank gagal disimpan di API." }
+Write-Host "Kode untuk $Nama tersimpan di API (dan di Bitwarden). Bagikan dari item Bitwarden-nya."

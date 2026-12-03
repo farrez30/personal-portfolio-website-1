@@ -61,6 +61,51 @@ Open items from slice 0:
 - `web/project.inlang/settings.json` loads the message-format plugin from jsDelivr at build time, pinned
   to 4.6.3; a jsDelivr outage fails the build.
 
+**Slice 1: done 4 Dec 2026** (PR #207). Light home, project page, architecture page with the live
+diagram, lab hub, and the brief contact form (`Kontak.svelte`, ported but mounted only once slice 4 has
+the Immersive home) in `web/`. How it reads content, styles, icons and images: `web/README.md`.
+
+Measured with the baseline's A/B script (`ab.mjs`, Lighthouse 12.8.2 mobile, simulated throttling,
+production and the preview alternated in one Chrome session on Farrez's PC). Production had already
+lost its 0.297 CLS to the player fix, so it is shown as measured that day too:
+
+| Page | Baseline 3 Dec | Production 4 Dec (A) | Svelte preview (B) |
+|---|---|---|---|
+| Light home `/en`, median of 5 | 45, LCP 3,950, TBT 2,391, CLS 0.297 | 66, LCP 3,029, TBT 2,209, CLS 0.002 | **86, LCP 2,217, TBT 489, CLS 0.009** |
+| Project `/en/proyek/viralytics`, median of 3 | 83, LCP 2,742, TBT 494, CLS 0 | 84, LCP 2,313, TBT 601, CLS 0 | **99, LCP 1,600, TBT 56, CLS 0** |
+
+Raw runs: `_referensi/portofolio-arah/tulis-ulang/baseline/slice-1-4des/`. Full-page screenshots of
+8 pages at 1440 and 412 px, old against new, matched in height except the home's client list; no console
+errors on either side.
+
+Known gaps after slice 1:
+- Content comes from `content/*.js`, not Payload, so clients hidden in the CMS still show on the new
+  home (Masaya Food, SayChick, Success Career, StudentChanges!, Rumah Sehat Terasol, Tumtim). Slice 3.
+- The bar has name, language and theme only; the mode switch, motion pause, sound and hints come with
+  slice 4. `/arsip/cd` (slice 8) and `/lab/flash-sale/*` (slice 5) do not exist on the new site yet.
+- Pages are rendered per request (`X-Vercel-Cache: MISS`); prerendering or ISR is left until the CMS
+  content path of slice 3 is known.
+- `npm run check` reports 43 errors, all in old-site files imported by path (`content/`, `components/`),
+  none in `web/src`.
+
+## Slice 2 status (4 Dec 2026)
+
+Done. `crates/api` runs on ayam-pod as `portofolio-api.service` (127.0.0.1:8787), reached only through
+`portofolio-tunnel.service`, a Cloudflare quick tunnel (ADR 0060: no domain yet, so no WAF rule and the address
+changes when that service restarts). Data in Neon `portofolio-api` (Singapore), role `portofolio_api` with table
+grants only. `/api/bank/masuk` and `/sesi` on the Next site forward to it when `BANK_API_ASAL` is set.
+
+- Endpoints: `GET /health`, `POST /bank/masuk`, `GET /bank/sesi`, `POST /bank/keluar`,
+  `POST /pengunjung/peristiwa|persetujuan|hapus`.
+- Operate on the server: `~/portofolio-api/pasang.sh pasang|env|migrasi|kode-bank|alamat` (`crates/api/deploy/`).
+  New guest code: `npm run bank:kode -- -Nama <name>`. Current tunnel address: `pasang.sh alamat`; when it changes,
+  update `BANK_API_ASAL` on Vercel (`farrez-cstz`, production) and redeploy.
+- Build off the VPS: `rust:1.100-bookworm` in Docker on the PC with `SQLX_OFFLINE=true`, copy the binary with scp,
+  then `pasang.sh pasang`. Migrations run once with the owner URL (`pasang.sh migrasi`, URL on stdin).
+- Spike answer (ADR 0051): Sveltia honours `api_root`; the proxy must serve `/api/v3` and `/api/graphql`.
+- Left for later slices: owner login through Google (slice 3, replaces the Payload session check), named tunnel
+  and WAF rule once a domain exists, uptime check and front-end fallback message (ADR 0052).
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of

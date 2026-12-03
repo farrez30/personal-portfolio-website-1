@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select garam from pengunjung.garam where tanggal = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "garam",
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.garam",
+            "name": "garam"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "9bae18b2a6b3d2f39bb73ba5efeece88152ab3eea0d5dcc5112e39ad119d3cd2"
+}

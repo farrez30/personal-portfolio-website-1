@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select n from bank.percobaan where alamat = $1 and mulai > now() - make_interval(secs => $2)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "n",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "bank.percobaan",
+            "name": "n"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Float8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1acc53564f890be7cc5539302dbeb25fd673aeb09205fd818202db0fffeda185"
+}
