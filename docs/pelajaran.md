@@ -81,3 +81,11 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   berpindah diukur ulang, bukan sekali.
 - **Kotak catatan dan judul di belakang tirai saling tembus saat tirai memudar.** Judul hero baru
   dimunculkan setelah pembuka lepas (`html[data-pembuka]`), bukan bersamaan.
+- **Orbit nyata menuntut kamera mundur, dan itu menggeser semua yang bergantung pada jarak kamera** (opsi B Farrez,
+  4 Des 2026). Kamera globe 470 ke 1.400 membuat kamera peta naik lebih cepat saat serah terima, jadi tepi bidang
+  peta masuk bingkai sesudah e 0,25; silang dipindah ke 0,105 sampai 0,25. Stasiun setinggi ISS (6,6 satuan)
+  dengan model yang dibesarkan menyentuh atmosfer, jadi skalanya turun ke 0,5 dan busur jaringan dibatasi 3. Lain
+  kali, sebelum mengubah skala orbit, daftar dulu semua yang membaca jarak kamera atau ketinggian orbit.
+- **Bulan yang tampak di bingkai bumi malam hampir searah matahari, jadi sabit aslinya setipis rambut.** Cahayanya
+  dicondongkan supaya sabit terbaca, seperti ukurannya. Pendar matahari yang lebar (exp(-a*5)) menyaput seluruh
+  langit jadi kelabu; cukup silau kecil di sekitar cakram.

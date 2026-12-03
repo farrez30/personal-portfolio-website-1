@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { VARIAN, BAGIAN, kotakBagian, SATELIT_JARI, ukuranVarian } from "../components/stasiun/satelit.js";
 import {
-  R_BUMI, R_BUMI_KM, radiusDariKm, ketinggianDariRadius, LAPISAN, ORBIT_KLIEN, ORBIT_STASIUN, rangkaSatelit, posisiSatelit, varianSatelit,
+  POSE_GLOBE, R_BUMI, R_BUMI_KM, radiusDariKm, ketinggianDariRadius, LAPISAN, ORBIT_KLIEN, ORBIT_STASIUN, rangkaSatelit, posisiSatelit, varianSatelit,
 } from "../components/stasiun/peta.js";
 
 const rata = (x) => x.reduce((a, b) => a + b, 0) / x.length;
@@ -90,11 +90,11 @@ test("rangka satelit: sumbu saling tegak, z menjauhi bumi (piring ke bumi), y se
   }
 });
 
-test("skala: radius dari ketinggian nyata, LEO tepat, MEO dan GEO dimampatkan tetapi tetap berurutan", () => {
+test("skala: semua ketinggian nyata, dan kamera babak penutup jauh di luar GEO", () => {
   assert.equal(R_BUMI_KM, 6371);
   assert.ok(Math.abs(radiusDariKm(0) - R_BUMI) < 1e-9);
   assert.ok(Math.abs(radiusDariKm(400) - R_BUMI * (1 + 400 / R_BUMI_KM)) < 1e-9, "400 km tepat 6,28 satuan");
-  assert.ok(Math.abs(radiusDariKm(2000) - R_BUMI * (1 + 2000 / R_BUMI_KM)) < 1e-9, "tepat sampai batas atas LEO");
+  for (const km of [2000, 20200, 35786]) assert.ok(Math.abs(radiusDariKm(km) - R_BUMI * (1 + km / R_BUMI_KM)) < 1e-9, `tepat di ${km}`);
   let lalu = 0;
   for (let km = 0; km <= 40000; km += 250) {
     const r = radiusDariKm(km);
@@ -103,12 +103,11 @@ test("skala: radius dari ketinggian nyata, LEO tepat, MEO dan GEO dimampatkan te
     assert.ok(Math.abs(ketinggianDariRadius(r) - km) < 1e-6, `balik di ${km}`);
   }
   assert.ok(radiusDariKm(20200) < radiusDariKm(35786));
-  assert.ok(radiusDariKm(35786) < 215, "GEO tetap di dalam bingkai kamera (jarak 470, fov 38)");
-  assert.ok(radiusDariKm(20200) - radiusDariKm(2000) > 30, "MEO jelas di atas LEO");
-  assert.ok(radiusDariKm(35786) - radiusDariKm(20200) > 15, "GEO jelas di atas MEO");
+  // satelit GEO tidak pernah lewat dekat lensa: kamera di desktop dan HP jauh di luar cincin GEO
+  for (const pose of [POSE_GLOBE, POSE_GLOBE.tegak]) assert.ok(Math.hypot(...pose.posisi) > radiusDariKm(35786) + 300);
 });
 
-test("lapisan: kelompok klien menempati LEO, MEO, dan GEO; stasiun di LEO atas; jarak antar lapisan lega", () => {
+test("lapisan: kelompok klien menempati LEO, MEO, dan GEO; stasiun setinggi ISS di bawah LEO klien", () => {
   assert.deepEqual(Object.keys(LAPISAN), ["leo", "meo", "geo"]);
   const leo = LAPISAN.leo.km, meo = LAPISAN.meo.km, geo = LAPISAN.geo.km;
   assert.ok(leo >= 400 && leo <= 2000, "LEO nyata 400 sampai 2.000 km");
@@ -117,8 +116,8 @@ test("lapisan: kelompok klien menempati LEO, MEO, dan GEO; stasiun di LEO atas; 
   const r = Object.fromEntries(ORBIT_KLIEN.map((o) => [o.lapisan, o.r]));
   assert.deepEqual(Object.keys(r).sort(), ["geo", "leo", "meo"]);
   for (const o of ORBIT_KLIEN) assert.ok(Math.abs(o.r - radiusDariKm(LAPISAN[o.lapisan].km)) < 1e-9);
-  assert.ok(r.leo < ORBIT_STASIUN.r && ORBIT_STASIUN.r < r.meo);
-  assert.ok(ketinggianDariRadius(ORBIT_STASIUN.r) < 2100, "stasiun masih di tepi atas LEO");
+  assert.ok(ORBIT_STASIUN.r < r.leo);
+  assert.ok(Math.abs(ketinggianDariRadius(ORBIT_STASIUN.r) - 420) < 1e-6, "stasiun setinggi ISS");
   assert.ok(r.meo - r.leo >= 40 && r.geo - r.meo >= 15);
   assert.ok(rata(ORBIT_KLIEN.map((o) => o.klien.length)) > 0);
 });

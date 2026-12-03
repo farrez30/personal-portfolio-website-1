@@ -555,9 +555,10 @@ function poseKeliling(p, q, u) {
   const arah = slerp(p.posisi.map((v) => v / r0), q.posisi.map((v) => v / r1), u);
   return { posisi: arah.map((v) => v * r), lihat: lerp(p.lihat, q.lihat, u) };
 }
-// Peta ke globe: silang di sepertiga awal, saat kedua kamera hampir di tempat yang sama dan kamera
-// globe sudah di luar cincin satelit GEO (jari-jari 205).
-export const SILANG_GLOBE = [0.2, 0.42];
+// Peta ke globe: silang di seperempat awal, saat kedua kamera hampir di tempat yang sama. Dengan pose globe
+// di orbit nyata (1.400 satuan) kamera naik lebih cepat, jadi silang selesai sebelum sudut bingkai peta keluar
+// dari bidang peta (sekitar e 0,25).
+export const SILANG_GLOBE = [0.105, 0.25];
 // Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
 // (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
 // skala km. Memindah bujur dan lintang kamera sendiri tidak cukup: kamera peta 30 derajat di selatan

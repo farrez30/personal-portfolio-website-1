@@ -118,67 +118,92 @@ export function keBola(lon, lat, r = R_BUMI) {
 export const JAKARTA_BOLA = keBola(...KOTA_PETA.jakarta);
 export const TITIK_BOLA = { jakarta: 1.2, cabang: 0.8 };
 
-// Pose babak penutup (previs ADEGAN.penutup): kamera di atas Jakarta dan sedikit ke utara, bumi
-// dan orbit satelit masuk bingkai.
+// Pose babak penutup: kamera di atas Jakarta dan sedikit ke utara. Dengan orbit nyata kamera mundur sampai bumi
+// sekitar seperlima tinggi bingkai dan cincin GEO (r 662) terbaca sebagai lingkar besar yang keluar bingkai di
+// tepinya; kamera tetap jauh di luar GEO, jadi satelit GEO tidak pernah lewat dekat lensa.
 const arahJkt = JAKARTA_BOLA.map((v) => v / R_BUMI);
 const pos = (jarak, naik) => arahJkt.map((v, i) => v * jarak + (i === 1 ? naik : 0));
 export const POSE_GLOBE = {
   tahap: "globe",
-  posisi: pos(470, 90),
+  posisi: pos(1400, 268),
   lihat: [arahJkt[0] * 10 - 40, 10, arahJkt[2] * 10],
   fov: 38,
-  // HP: lebih dekat dari previs (560) supaya bumi mengisi bagian di atas teks, bukan sepertiganya. Titik bidik +34
-  // menurunkan bumi ke tengah ruang di atas kartu teks (adegan.js menggeser bingkai HP 14% ke atas)
-  tegak: { posisi: pos(440, 70), lihat: [0, 34, 0], fov: 52 },
+  // HP: lebih dekat dari desktop supaya bumi tetap terbaca di layar sempit; cincin MEO dan GEO keluar di kiri dan
+  // kanan. Titik bidik dinaikkan sebanding jarak, jadi bumi tetap di tengah ruang di atas kartu teks (adegan.js
+  // menggeser bingkai HP 14% ke atas)
+  tegak: { posisi: pos(1000, 159), lihat: [0, 77, 0], fov: 52 },
+};
+
+// ---- Langit globe -------------------------------------------------------------------------------
+// Matahari, Bulan, dan Bima Sakti di bola langit (arah satuan, sebelum langit diputar oleh tarikan; masukan Farrez
+// 4 Des 2026). Ditata dari kamera babak penutup desktop: bumi malam menghadap kamera, jadi matahari ada di belakang
+// bumi, sedikit di dalam tepi kiri atasnya. Yang tampak dari situ adalah fajar di orbit: tepi atmosfer menyala jingga
+// dan silau matahari mengintip dari balik tepi bumi. Bulan di atas kiri bumi, di arah yang hampir searah matahari,
+// jadi tampak sebagai sabit tipis (sisi terangnya menghadap matahari). Saat bumi ditarik, langit berputar dan
+// matahari bisa keluar dari balik bumi, sama seperti kamera yang benar-benar mengorbit.
+const tambahV = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const kameraLangit = (() => {
+  const d = POSE_GLOBE.posisi.map((v) => -v);
+  const maju = ternormalLangit(d);
+  const kanan = ternormalLangit([maju[1] * 0 - maju[2] * 1, maju[2] * 0 - maju[0] * 0, maju[0] * 1 - maju[1] * 0]);
+  const atas = [kanan[1] * maju[2] - kanan[2] * maju[1], kanan[2] * maju[0] - kanan[0] * maju[2], kanan[0] * maju[1] - kanan[1] * maju[0]];
+  return { maju, kanan, atas, jarak: Math.hypot(...d) };
+})();
+function ternormalLangit(v) {
+  const j = Math.hypot(...v) || 1;
+  return v.map((x) => x / j);
+}
+/** Arah di bola langit `sudut` radian dari pusat bumi (dilihat dari kamera desktop), condong ke `kanan` dan `atas`. */
+function arahDariPusat(sudut, kanan, atas) {
+  const { maju, kanan: K, atas: A } = kameraLangit;
+  const j = Math.hypot(kanan, atas);
+  const samping = tambahV(K.map((v) => (v * kanan) / j), A.map((v) => (v * atas) / j));
+  return ternormalLangit(tambahV(maju.map((v) => v * Math.cos(sudut)), samping, Math.sin(sudut)));
+}
+// Jari-jari sudut bumi dari kamera desktop (sekitar 4,1 derajat).
+export const SUDUT_BUMI = Math.asin(R_BUMI / kameraLangit.jarak);
+export const LANGIT = {
+  // pusat matahari 3% di dalam tepi bumi: sebagian besar cakramnya (0,27 derajat) tertutup, tepinya mengintip
+  matahari: arahDariPusat(SUDUT_BUMI * 0.97, -0.55, 1),
+  bulan: arahDariPusat(SUDUT_BUMI * 2.9, -0.7, 1),
+  // Bulan dibesarkan sekitar 3,5 kali (aslinya 0,26 derajat, kurang dari 10 piksel di layar)
+  jariBulan: 0.016,
+  // Bima Sakti: pita miring yang lewat di belakang bumi dari kiri bawah ke kanan atas
+  kutubGalaksi: ternormalLangit(tambahV(kameraLangit.kanan, kameraLangit.atas, -1)),
 };
 
 // ---- Skala orbit ---------------------------------------------------------------------------------
-// 1 satuan globe = 63,71 km (R_BUMI = 100 = 6.371 km). Ketinggian nyata: LEO 400 sampai 2.000 km (6 sampai 31 satuan di
-// atas permukaan), MEO sekitar 20.200 km (GPS, 317 satuan), GEO 35.786 km (562 satuan). Kamera babak penutup hanya
-// 470 satuan dari pusat, jadi MEO dan GEO nyata jatuh di belakang kamera. Kompromi (ADR 0031): sampai 2.000 km
-// skalanya nyata, di atasnya ketinggian dimampatkan secara logaritmik ke titik jangkar di bawah, tetap berurutan
-// dan berjarak jelas. Satelitnya sendiri jauh dilebih-lebihkan (satelit nyata 2 sampai 100 m, di sini sekitar 14
-// satuan lebar sayap = 900 km); tanpa itu satelit lebih kecil dari satu piksel.
+// 1 satuan globe = 63,71 km (R_BUMI = 100 = 6.371 km). Semua ketinggian nyata (masukan Farrez 4 Des 2026, opsi B
+// papan _referensi/portofolio-arah/kota-stasiun/skala-orbit, menggantikan pemampatan logaritmik ADR 0031): ISS
+// 420 km (6,6 satuan di atas permukaan), LEO 1.000 km, MEO 20.200 km (r 417), GEO 35.786 km (r 662). Kamera babak
+// penutup mundur supaya GEO masuk bingkai. Satelitnya sendiri tetap dilebih-lebihkan (satelit nyata 2 sampai
+// 100 m); tanpa itu satelit lebih kecil dari satu piksel.
 export const R_BUMI_KM = 6371;
 // km per satuan: peta (bujur di khatulistiwa, 6 satuan per derajat) dan globe (100 satuan = jari-jari bumi)
 export const KM_PETA = 111.32 / SKALA_PETA;
 export const KM_GLOBE = R_BUMI_KM / R_BUMI;
-const LEO_ATAS_KM = 2000;
-const JANGKAR = [
-  [LEO_ATAS_KM, R_BUMI * (1 + LEO_ATAS_KM / R_BUMI_KM)],
-  [20200, 180],
-  [35786, 205],
-];
-export function radiusDariKm(km) {
-  if (km <= LEO_ATAS_KM) return R_BUMI * (1 + km / R_BUMI_KM);
-  const i = km >= JANGKAR[1][0] ? 1 : 0;
-  const [[k0, r0], [k1, r1]] = [JANGKAR[i], JANGKAR[i + 1]];
-  return r0 + ((r1 - r0) * Math.log(km / k0)) / Math.log(k1 / k0);
-}
+export const radiusDariKm = (km) => R_BUMI * (1 + km / R_BUMI_KM);
 /** Kebalikan radiusDariKm: ketinggian nyata (km di atas permukaan) dari jari-jari orbit di globe. */
-export function ketinggianDariRadius(r) {
-  if (r <= JANGKAR[0][1]) return ((r - R_BUMI) * R_BUMI_KM) / R_BUMI;
-  const i = r >= JANGKAR[1][1] ? 1 : 0;
-  const [[k0, r0], [k1, r1]] = [JANGKAR[i], JANGKAR[i + 1]];
-  return k0 * Math.exp(((r - r0) * Math.log(k1 / k0)) / (r1 - r0));
-}
+export const ketinggianDariRadius = (r) => ((r - R_BUMI) * R_BUMI_KM) / R_BUMI;
 export const LAPISAN = {
-  leo: { km: 1000, nama: "LEO" },
+  // LEO klien di 1.600 km: masih LEO, dan cukup jauh di atas stasiun (420 km) supaya satelit yang dilebih-lebihkan
+  // tidak menembus stasiun saat bidang orbitnya bersilangan
+  leo: { km: 1600, nama: "LEO" },
   meo: { km: 20200, nama: "MEO" },
   geo: { km: 35786, nama: "GEO" },
 };
 
 // Satelit: semua klien (content/klien.js), satu bidang orbit tipis per kelompok seperti previs
 // portoStasiun (storyboard-build.md §4a), tiap kelompok di satu lapisan (LEO, MEO, GEO). Jumlahnya dihitung dari
-// data, tanpa satelit pengisi. Stasiun (modul lab, babak sesudahnya) mengorbit di bidangnya sendiri, di tepi atas
-// LEO (2.038 km).
+// data, tanpa satelit pengisi. Stasiun (modul lab, babak sesudahnya) mengorbit di bidangnya sendiri setinggi ISS
+// (420 km), di bawah LEO klien.
 const KELOMPOK_ORBIT = [
   { kelompok: "coderoach", lapisan: "leo", warna: 0xb9dcb0, miring: 0.35 },
   { kelompok: "mitraplus", lapisan: "meo", warna: 0xa9c4ec, miring: -0.25 },
   { kelompok: "pribadi", lapisan: "geo", warna: 0xf2d27a, miring: 0.8 },
 ];
 export const ORBIT_KLIEN = KELOMPOK_ORBIT.map((o) => ({ ...o, r: radiusDariKm(LAPISAN[o.lapisan].km), klien: KLIEN.filter((k) => k.kelompok === o.kelompok).map((k) => k.slug) }));
-export const ORBIT_STASIUN = { r: 132, miring: 0.5, sudut: 0.9 };
+export const ORBIT_STASIUN = { r: radiusDariKm(420), miring: 0.5, sudut: 0.9 };
 const MIRING_Z = 0.25;
 // Laju sudut (rad/s) mengikuti hukum Kepler: orbit dalam lebih cepat. Satu putaran orbit LEO sekitar 90 detik,
 // GEO sekitar 200 detik, cukup pelan untuk dibaca sambil menggulir.
@@ -234,7 +259,9 @@ export function rangkaStasiun(t) {
   const y = silangV(z, x);
   return { pusat, x, y, z };
 }
-export const SKALA_STASIUN = 1.4;
+// Stasiun di ketinggian ISS (6,6 satuan): pada skala 0,5 panel surya yang menghadap bumi tetap di atas pendar
+// atmosfer (R 103,5) di seluruh orbit. Panjangnya masih sekitar 1.100 km (ISS nyata 109 m).
+export const SKALA_STASIUN = 0.5;
 // Jendela modul lab A (lambung merah di x -5,2) di sisi +z, segaris dengan JENDELA_LAB di dalam.
 export const JENDELA_STASIUN = { lokal: [-6.74, 0, 2.17], r: 0.43 };
 export const keRangka = (R, lokal) => R.pusat.map((p, i) => p + SKALA_STASIUN * (lokal[0] * R.x[i] + lokal[1] * R.y[i] + lokal[2] * R.z[i]));

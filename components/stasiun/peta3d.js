@@ -27,6 +27,7 @@ import {
   JAKARTA_PETA,
   KM_PETA,
   JARINGAN,
+  LANGIT,
 } from "./peta.js";
 import { SERAH_PETA } from "./naskah.js";
 import { buatAwan } from "./awan3d.js";
@@ -188,30 +189,164 @@ export function buatGlobe({ ramp, hp, siap }) {
   const { m: bahanBumi, janji } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp`, 0x2b3656, siap);
   const bumi = new THREE.Mesh(bola(R_BUMI, hp ? 96 : 128, hp ? 64 : 96), bahanBumi);
   bumi.name = "bumi";
-  // Pendar atmosfer tipis di tepi (previs), tanpa garis tinta.
+  // Pendar atmosfer tipis di tepi (previs), tanpa garis tinta. Sisi yang menghadap matahari (di belakang bumi,
+  // peta.js LANGIT) menyala jingga: fajar di orbit.
+  const seragamHalo = { matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
   const halo = new THREE.Mesh(
     bola(R_BUMI * 1.035, 64, 48),
     new THREE.ShaderMaterial({
+      uniforms: seragamHalo,
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
-      vertexShader: "varying vec3 n; void main(){ n = normalize(normalMatrix*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
-      fragmentShader: "varying vec3 n; void main(){ float f = pow(clamp(0.6 - n.z, 0., 1.), 3.); gl_FragColor = vec4(0.55,0.68,0.95, f*0.6); }",
+      vertexShader: `
+        uniform vec3 matahari;
+        varying vec3 n, m;
+        void main() {
+          n = normalize(normalMatrix * normal);
+          m = normalize((viewMatrix * vec4(matahari, 0.)).xyz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        varying vec3 n, m;
+        void main() {
+          float f = pow(clamp(0.6 - n.z, 0., 1.), 3.);
+          // fajar: tepi yang searah matahari di layar, hanya saat matahari di belakang bumi
+          float searah = max(0., dot(normalize(n.xy + 1e-5), normalize(m.xy + 1e-5)));
+          float fajar = pow(searah, 5.) * smoothstep(0., -0.6, m.z);
+          vec3 c = mix(vec3(0.55, 0.68, 0.95), vec3(1., 0.66, 0.36), fajar);
+          gl_FragColor = vec4(c, f * (0.6 + 0.9 * fajar));
+        }`,
     }),
   );
-  // 900 bintang tetap (acak deterministik), titik 2 px tanpa garis tinta.
-  const N = 900;
-  const p = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    const a = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const z = 2 * Math.abs(a) - 1;
-    const th = i * 2.399963;
-    const r = Math.sqrt(1 - z * z);
-    p.set([Math.cos(th) * r * 2600, z * 2600, Math.sin(th) * r * 2600], i * 3);
+  // Langit di jarak tak hingga: semua bendanya digambar dengan arah saja (posisi kamera tidak dipakai) di bidang jauh,
+  // jadi tidak ada paralaks walau kamera berpindah, dan bumi menutupinya lewat depth. Grup ini diputar oleh tarikan.
+  const langit = new THREE.Group();
+  langit.name = "langit";
+  const vertLangit = `
+    vec4 diLangit(vec3 arah) {
+      vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * mat3(modelMatrix) * arah, 1.);
+      return vec4(p.xy, p.w * .9999, p.w);
+    }`;
+  const acak = (i, k) => {
+    const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  // ukuran titik dalam piksel CSS, seperti PointsMaterial (three mengalikannya dengan rasio piksel)
+  const rasioPiksel = typeof window === "undefined" ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
+  const titikLangit = (arah, terang, ukuran, warna) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(arah), 3));
+    g.setAttribute("terang", new THREE.BufferAttribute(new Float32Array(terang), 1));
+    const m = new THREE.ShaderMaterial({
+      uniforms: { ukuran: { value: ukuran * rasioPiksel }, warna: { value: new THREE.Color(warna) } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: vertLangit + `
+        uniform float ukuran;
+        attribute float terang;
+        varying float vT;
+        void main() { vT = terang; gl_PointSize = ukuran * (0.6 + 0.4 * terang); gl_Position = diLangit(position); }`,
+      fragmentShader: `
+        uniform vec3 warna;
+        varying float vT;
+        void main() { if (length(gl_PointCoord - .5) > .5) discard; gl_FragColor = vec4(warna * vT, 1.); }`,
+    });
+    const t = new THREE.Points(g, m);
+    t.frustumCulled = false;
+    return t;
+  };
+  // 900 bintang tetap (acak deterministik) dengan terang berbeda.
+  {
+    const arah = [];
+    const terang = [];
+    for (let i = 0; i < 900; i++) {
+      const z = 2 * acak(i, 1) - 1;
+      const th = i * 2.399963;
+      const r = Math.sqrt(1 - z * z);
+      arah.push(Math.cos(th) * r, z, Math.sin(th) * r);
+      terang.push(0.35 + 0.65 * Math.pow(acak(i, 2), 3));
+    }
+    const b = titikLangit(arah, terang, 2.4, 0xfff1d6);
+    b.name = "bintang";
+    langit.add(b);
   }
-  const gBintang = new THREE.BufferGeometry();
-  gBintang.setAttribute("position", new THREE.BufferAttribute(p, 3));
-  const bintang = new THREE.Points(gBintang, new THREE.PointsMaterial({ color: 0xfff1d6, size: 2, sizeAttenuation: false }));
+  // Bima Sakti: 2.600 bintang redup berkumpul di sekitar bidang galaksi, lebih rapat ke arah pusatnya.
+  {
+    const kutub = new THREE.Vector3(...LANGIT.kutubGalaksi);
+    const u = new THREE.Vector3().crossVectors(kutub, new THREE.Vector3(0, 1, 0)).normalize();
+    const w = new THREE.Vector3().crossVectors(kutub, u);
+    const arah = [];
+    const terang = [];
+    const v = new THREE.Vector3();
+    for (let i = 0; i < (hp ? 1600 : 2600); i++) {
+      // sudut sepanjang pita, lebih rapat di dekat pusat galaksi (sudut 0)
+      const a = (acak(i, 3) - 0.5) * 2 * Math.PI * Math.pow(acak(i, 4), 0.6);
+      // tebal pita: jumlah tiga acak mendekati sebaran normal
+      const lebar = ((acak(i, 5) + acak(i, 6) + acak(i, 7) - 1.5) / 1.5) * (0.16 + 0.1 * Math.cos(a));
+      v.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)).multiplyScalar(Math.cos(lebar)).addScaledVector(kutub, Math.sin(lebar));
+      arah.push(v.x, v.y, v.z);
+      terang.push(0.12 + 0.3 * acak(i, 8));
+    }
+    const b = titikLangit(arah, terang, 1.8, 0xd6dcff);
+    b.name = "bima-sakti";
+    langit.add(b);
+  }
+  // Matahari (silau dan cakram) dan Bulan (sabit, sisi terang menghadap matahari) di satu kubah.
+  const kubah = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1, 5),
+    new THREE.ShaderMaterial({
+      uniforms: {
+        matahari: { value: new THREE.Vector3(...LANGIT.matahari) },
+        bulan: { value: new THREE.Vector3(...LANGIT.bulan) },
+        jariBulan: { value: LANGIT.jariBulan },
+        kutub: { value: new THREE.Vector3(...LANGIT.kutubGalaksi) },
+      },
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: vertLangit + `
+        varying vec3 vD;
+        void main() { vD = position; gl_Position = diLangit(position); }`,
+      fragmentShader: `
+        uniform vec3 matahari, bulan, kutub;
+        uniform float jariBulan;
+        varying vec3 vD;
+        void main() {
+          vec3 d = normalize(vD);
+          float a = acos(clamp(dot(d, matahari), -1., 1.));
+          // cakram matahari 0,27 derajat dan silau kecil di sekitarnya; tanpa pendar lebar, yang menyaput seluruh
+          // langit jadi kelabu
+          vec3 c = vec3(1., .97, .9) * (1. - smoothstep(.0045, .006, a));
+          c += vec3(1., .82, .55) * (exp(-a * 70.) * .75 + exp(-a * 18.) * .07);
+          // Bima Sakti: rona pita yang sangat tipis di bawah bintang-bintangnya
+          float g = dot(d, kutub);
+          c += vec3(.33, .36, .55) * exp(-g * g / .02) * .05;
+          // Bulan: bola yang diterangi matahari, batas terang dan gelap tegas seperti toon, sisi gelap kena cahaya bumi.
+          // Bulan yang tampak di bingkai hampir searah matahari, jadi sabit aslinya setipis rambut; cahayanya
+          // dicondongkan ke samping (33 derajat dari arah pandang ke Bulan) supaya sabitnya terbaca, sama seperti
+          // ukurannya yang dibesarkan
+          vec3 samping = normalize(matahari - bulan * dot(matahari, bulan));
+          vec3 cahayaBulan = normalize(samping * .55 + bulan * .83);
+          float b = acos(clamp(dot(d, bulan), -1., 1.));
+          if (b < jariBulan) {
+            vec3 x = normalize(cross(bulan, vec3(0., 1., 0.)));
+            vec3 y = cross(x, bulan);
+            vec2 q = vec2(dot(d, x), dot(d, y)) / sin(jariBulan);
+            vec3 n = q.x * x + q.y * y - sqrt(max(0., 1. - dot(q, q))) * bulan;
+            float terang = smoothstep(-.04, .04, dot(n, cahayaBulan));
+            float tepi = 1. - smoothstep(jariBulan * .94, jariBulan, b);
+            c += mix(vec3(.04, .045, .075), vec3(1., .96, .86), terang) * tepi;
+          }
+          gl_FragColor = vec4(c, 1.);
+        }`,
+    }),
+  );
+  kubah.name = "matahari-bulan";
+  kubah.frustumCulled = false;
+  langit.add(kubah);
 
   // Jakarta dan satu cabang, lanjutan dari peta.
   const merah = new THREE.MeshBasicMaterial({ color: JARINGAN.malam });
@@ -340,7 +475,7 @@ export function buatGlobe({ ramp, hp, siap }) {
 
   // Jaringan kota dunia: 14 hub dengan busur utama, ratusan kota kecil di sekitarnya, garis putus-putus yang mengalir,
   // paket cahaya tipis yang cepat, dan kota yang berdenyut saat paket tiba (ADR 0030 dan 0031). Garis setinggi-tingginya
-  // 12 satuan di atas permukaan, di bawah orbit satelit terendah, jadi tidak pernah bersilangan dengan garis orbit.
+  // 3 satuan di atas permukaan, di bawah orbit stasiun, jadi tidak pernah bersilangan dengan garis orbit.
   const kutub = new THREE.Group();
   // Kota-kota yang sudah tersambung di peta tetap merah di globe.
   const gKota = SUSUNAN_RUTE.slice(1).map((r) => bola(TITIK_BOLA.cabang, 8, 6).translate(...keBola(...KOTA_PETA[r.ke])));
@@ -419,10 +554,10 @@ export function buatGlobe({ ramp, hp, siap }) {
   const dunia = new THREE.Group();
   dunia.name = "dunia";
   dunia.add(bumi, kutub, lingkar, lingkarStasiun, stasiun, ...Object.values(satelit));
-  scene.add(dunia, halo, bintang);
+  scene.add(dunia, halo, langit);
   // Garis, paket, dan titik kota tanpa tepi tinta: tepi dihitung dari lapisan normal, dan garis tipis tanpa normal
   // akan terlihat sebagai garis hitam.
-  tanpaTepi.push(halo, bintang, lingkar, lingkarStasiun, garis, paket, titikKota);
+  tanpaTepi.push(halo, ...langit.children, lingkar, lingkarStasiun, garis, paket, titikKota);
 
   const m = new THREE.Matrix4();
   const nolRot = new THREE.Quaternion();
@@ -448,7 +583,8 @@ export function buatGlobe({ ramp, hp, siap }) {
     dunia.quaternion.copy(qMiring.setFromAxisAngle(sumbuMiring, putaran.miring)).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.sudut));
     // Menarik bumi = kamera mengorbit (seperti CesiumJS dan globe.gl), jadi bola langit ikut berputar sebesar
     // tarikan dan kemiringannya; putaran otomatis adalah rotasi bumi sendiri, langit tetap.
-    bintang.quaternion.copy(qMiring).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.langit));
+    langit.quaternion.copy(qMiring).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.langit));
+    seragamHalo.matahari.value.set(...LANGIT.matahari).applyQuaternion(langit.quaternion);
     // Jaringan memudar masuk sesudah kamera diam di babak penutup, dan keluar saat kamera pergi.
     // jam beku (dijeda, gerak dikurangi, modul lab): langsung ke nilai tujuan, tanpa menunggu waktu berjalan.
     const tujuanAlfa = jar.jaringan ? 1 : 0;

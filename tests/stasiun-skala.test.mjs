@@ -108,10 +108,11 @@ test("kota ke peta: awan peta utuh saat tukar lalu melebur dan habis, penanda me
 
 test("peta ke globe: kamera globe adalah kamera peta di bola, kota-kota peta berimpit, silang singkat, jarak hanya naik", () => {
   for (const [b, u] of PETA) {
-    // dekat titik bidik kota berimpit sampai 0,02 NDC; Medan, 22 derajat di barat, bergeser sekitar 0,1 karena peta
-    // datar dan bola memang berbeda di sana (itulah peta yang melengkung selama silang 0,3 s). Memindah bujur dan
-    // lintang kamera sendiri (tanpa bidang singgung) memberi 0,28.
-    assert.ok(u.geserSilang < 0.12, `${b[0]}: kota di peta dan di globe terpisah ${u.geserSilang} NDC`);
+    // dekat titik bidik kota berimpit sampai 0,02 NDC; Medan, 22 derajat di barat, bergeser sekitar 0,12 karena peta
+    // datar dan bola memang berbeda di sana (itulah peta yang melengkung selama silang 0,25 s; dengan pose globe di
+    // orbit nyata kamera naik lebih cepat, jadi silang selesai sedikit lebih tinggi). Memindah bujur dan lintang
+    // kamera sendiri (tanpa bidang singgung) memberi 0,28.
+    assert.ok(u.geserSilang < 0.13, `${b[0]}: kota di peta dan di globe terpisah ${u.geserSilang} NDC`);
     assert.ok(u.silangDetik > 0.25 && u.silangDetik < 0.5, `${b[0]}: silang ${u.silangDetik} s`);
     assert.equal(u.lapis.peta.mengecil, false, `${b[0]}: peta mendekat`);
     let r = 0;
