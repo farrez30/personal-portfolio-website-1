@@ -19,6 +19,12 @@ export default function ModeProvider({ children }) {
     setModeState(pilihModeAwal(simpanan, lingkungan()));
   }, []);
 
+  // data-mode di <html>: CSS beranda memilih susunan Ringan atau cerita Imersif tanpa menunggu
+  // React. Skrip di TiraiDunia sudah mengisinya sebelum gambar pertama.
+  useEffect(() => {
+    if (mode) document.documentElement.dataset.mode = mode;
+  }, [mode]);
+
   const setMode = useCallback((m) => {
     try {
       localStorage.setItem("mode", m);

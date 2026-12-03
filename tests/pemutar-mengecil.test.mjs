@@ -114,8 +114,8 @@ test("komponen memasang pengecil: klik dan fokus luar, hover dan fokus dalam, X 
   assert.match(src, /tombolPutar\.current\?\.focus\(\)/);
 });
 
-test("css: transisi dua arah halus, instan saat gerak dikurangi", () => {
+test("css: transisi dua arah halus (pegas saat membesar), hanya memudar saat gerak dikurangi", () => {
   const css = baca("components/musik/pemutar.css");
-  assert.match(css, /\.vinyl-player \{[^}]*transition: transform 450ms[^}]*opacity 450ms[^}]*visibility/s);
-  assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*transition: none/s);
+  assert.match(css, /\.vinyl-player \{[^}]*transition:\s*transform var\(--pegas-durasi\) var\(--pegas\)[^}]*opacity[^}]*visibility/s);
+  assert.match(css, /prefers-reduced-motion: reduce\) \{[^}]*transition: opacity 200ms ease, visibility 0s linear 200ms/s);
 });

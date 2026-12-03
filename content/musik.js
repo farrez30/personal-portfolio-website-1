@@ -48,3 +48,46 @@ export const albumMusik = {
   // Halaman daftar lagu di buklet CD (components/imersif/adegan.js).
   daftarLagu: LAGU.map((l) => ({ judul: l.judul, artis: `${l.artis}, ${l.lisensi}`, durasi: l.durasi })),
 };
+
+// Suasana tiap lagu untuk daftar lagu di pemutar (permintaan Farrez 3 Des 2026): pengunjung memilih
+// suasana yang cocok dengan kerjanya, lalu antrean hanya memutar lagu bersuasana itu. Penggolongan
+// dari genre dan tempo karya yang dikenal; tiga yang belum didengar sendiri ditandai "dugaan".
+export const SUASANA = [
+  { id: "fokus", ikon: "otak", label: { id: "Fokus", en: "Focus" }, vibe: { id: "Piano tenang untuk kerja yang butuh konsentrasi.", en: "Calm piano for work that needs your full attention." } },
+  { id: "santai", ikon: "kopi", label: { id: "Santai", en: "Easy" }, vibe: { id: "Jazz lembut dan lounge, untuk kerja ringan atau rehat kopi.", en: "Soft jazz and lounge for light work or a coffee break." } },
+  { id: "semangat", ikon: "petir", label: { id: "Semangat", en: "Upbeat" }, vibe: { id: "Jazz dan blues lawas yang bikin kepala ikut mengangguk.", en: "Old-time jazz and blues that keep your head nodding." } },
+  { id: "melamun", ikon: "bulan", label: { id: "Melamun", en: "Dreamy" }, vibe: { id: "Pelan dan sedikit sendu, pas untuk malam.", en: "Slow and a little wistful, made for late nights." } },
+];
+
+export const SEMUA_SUASANA = { label: { id: "Semua", en: "All" }, vibe: { id: "Semua lagu, bergantian dari piano sampai jazz.", en: "Everything, from piano to jazz, in turn." } };
+
+export const SUASANA_LAGU = {
+  "/musik/satie-gymnopedie-1.mp3": "melamun",
+  "/musik/bossa-antigua.mp3": "santai",
+  "/musik/hesitating-blues-1919.mp3": "semangat",
+  "/musik/bach-goldberg-aria.mp3": "fokus",
+  "/musik/smooth-jazz-ballad-1.mp3": "santai",
+  "/musik/bach-prelude-1.mp3": "fokus",
+  "/musik/backbay-lounge.mp3": "santai",
+  "/musik/japanese-sandman-1920.mp3": "semangat",
+  "/musik/satie-gnossienne-1.mp3": "melamun",
+  "/musik/speakeasy.mp3": "semangat", // dugaan
+  "/musik/bach-goldberg-variasi-13.mp3": "fokus",
+  "/musik/lobby-time.mp3": "santai",
+  "/musik/hesitation-blues-1916.mp3": "semangat",
+  "/musik/chopin-nocturne-op9-2.mp3": "melamun",
+  "/musik/acoustic-jazz-quartet-1.mp3": "santai",
+  "/musik/chopin-nocturne-op62-2.mp3": "melamun",
+  "/musik/jazz-brunch.mp3": "semangat",
+  "/musik/jazz-me-blues-1921.mp3": "semangat",
+  "/musik/schumann-arabeske.mp3": "fokus",
+  "/musik/dig-monkey.mp3": "santai", // dugaan
+  "/musik/bach-goldberg-variasi-25.mp3": "melamun",
+  "/musik/smooth-lovin.mp3": "santai",
+  "/musik/pushing-the-pianist.mp3": "semangat", // dugaan
+};
+
+export const TEKS_PEMUTAR = {
+  daftar: { id: "Daftar lagu", en: "Song list" },
+  suasana: { id: "Suasana", en: "Mood" },
+};

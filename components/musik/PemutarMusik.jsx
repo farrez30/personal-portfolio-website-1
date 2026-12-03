@@ -2,15 +2,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
-import { PiPlayFill, PiPauseFill, PiXBold, PiMusicNotesBold, PiSkipForwardFill } from "react-icons/pi";
+import { PiPlayFill, PiPauseFill, PiXBold, PiMusicNotesBold, PiSkipForwardFill, PiPlaylistBold, PiBrainBold, PiCoffeeBold, PiLightningBold, PiMoonStarsBold, PiShuffleBold } from "react-icons/pi";
 import { useMode } from "@/components/mode/ModeProvider";
-import { LAGU, albumMusik } from "@/content/musik";
+import { LAGU, albumMusik, SUASANA, SEMUA_SUASANA, SUASANA_LAGU, TEKS_PEMUTAR } from "@/content/musik";
+import { antrianSuasana, laguBerikutnya, formatDurasi } from "./daftarLagu.js";
 import { buatPengecil } from "./pengecil.js";
 import "./pemutar.css";
 
+const IKON = { otak: PiBrainBold, kopi: PiCoffeeBold, petir: PiLightningBold, bulan: PiMoonStarsBold };
+const suasanaDari = (id) => SUASANA.find((x) => x.id === id) ?? null;
+
 // Satu pemutar musik untuk kedua mode, dari rekaman berlisensi bebas di /musik (ADR 0022).
-// Elemen audio baru dibuat saat pengunjung menekan putar, jadi sebelum itu tidak ada berkas
-// yang diunduh. Satu lagu dimuat pada satu waktu, lalu lanjut ke lagu berikutnya.
+// Elemen audio dibuat saat musik pertama kali diputar (sendiri di interaksi pertama, atau lewat
+// tombol), jadi sebelum itu tidak ada berkas yang diunduh. Satu lagu dimuat pada satu waktu, lalu lanjut ke lagu berikutnya.
 
 export default function PemutarMusik() {
   const t = useTranslations("pemutar");
@@ -19,6 +23,16 @@ export default function PemutarMusik() {
   const { mode } = useMode();
 
   const [indeks, setIndeks] = useState(0);
+  // Suasana yang dipilih di daftar lagu (null = semua); antrean hanya memutar lagu bersuasana itu.
+  const [suasana, setSuasana] = useState(null);
+  const [daftarBuka, setDaftarBuka] = useState(false);
+  const antrian = useMemo(() => antrianSuasana(LAGU, SUASANA_LAGU, suasana), [suasana]);
+  useEffect(() => {
+    try {
+      const s = localStorage.getItem("musik-suasana");
+      if (suasanaDari(s)) setSuasana(s);
+    } catch {}
+  }, []);
   const [jalan, setJalan] = useState(false);
   const [tersembunyi, setTersembunyi] = useState(false);
   // Dilipat sendiri selama buklet dibaca supaya panel tidak menutupi kolom teksnya;
@@ -76,9 +90,12 @@ export default function PemutarMusik() {
     tombolPutar.current?.focus();
   }, [sembunyi]);
 
-  const berikutnya = useCallback(() => setIndeks((i) => (i + 1) % LAGU.length), []);
-  const sebelumnya = useCallback(() => setIndeks((i) => (i - 1 + LAGU.length) % LAGU.length), []);
+  // Lagu berikutnya di antrean suasana; tanpa suasana sama dengan (i + 1) % LAGU.length.
+  const berikutnya = useCallback(() => setIndeks((i) => laguBerikutnya(i, antrian)), [antrian]);
+  const sebelumnya = useCallback(() => setIndeks((i) => laguBerikutnya(i, antrian, -1)), [antrian]);
 
+  const berikutnyaRef = useRef(berikutnya);
+  berikutnyaRef.current = berikutnya;
   const elemen = useCallback(() => {
     if (audio.current) return audio.current;
     const a = new Audio();
@@ -86,16 +103,16 @@ export default function PemutarMusik() {
     a.addEventListener("play", () => setJalan(true));
     a.addEventListener("pause", () => setJalan(false));
     a.addEventListener("playing", () => (gagalBeruntun.current = 0));
-    a.addEventListener("ended", berikutnya);
+    a.addEventListener("ended", () => berikutnyaRef.current());
     // Berkas yang gagal dimuat dilewati, tapi berhenti bila semuanya gagal (misalnya luring).
     a.addEventListener("error", () => {
       gagalBeruntun.current += 1;
-      if (mauPutar.current && gagalBeruntun.current < LAGU.length) berikutnya();
+      if (mauPutar.current && gagalBeruntun.current < LAGU.length) berikutnyaRef.current();
       else mauPutar.current = false;
     });
     audio.current = a;
     return a;
-  }, [berikutnya]);
+  }, []);
 
   const putar = useCallback(() => {
     mauPutar.current = true;
@@ -111,10 +128,79 @@ export default function PemutarMusik() {
     audio.current?.pause();
   }, []);
 
+  // Musik mulai sendiri di kunjungan pertama (permintaan Farrez 3 Des 2026). Browser menolak audio
+  // bersuara sebelum pengunjung mengklik, mengetuk, atau menekan tombol (gulir tidak dihitung), jadi:
+  // coba sekali saat terpasang, lalu putar pada interaksi pertama. Pengunjung yang pernah menjeda
+  // lewat tombol tidak dipaksa lagi. Klik di pemutar sendiri dibiarkan ke tombolnya.
+  const putarRef = useRef(putar);
+  putarRef.current = putar;
+  useEffect(() => {
+    let pilihan = null;
+    try {
+      pilihan = localStorage.getItem("musik");
+    } catch {}
+    if (pilihan === "jeda") return;
+    const coba = () => {
+      if (audio.current && !audio.current.paused) return;
+      putarRef.current();
+    };
+    coba();
+    const pertama = (e) => {
+      if (e.target?.closest?.(".vinyl-player, .vinyl-reopen")) return lepas();
+      lepas();
+      coba();
+    };
+    const jenis = ["pointerdown", "keydown", "touchend"];
+    const lepas = () => jenis.forEach((j) => removeEventListener(j, pertama, true));
+    jenis.forEach((j) => addEventListener(j, pertama, true));
+    return lepas;
+  }, []);
+
+  // Pilihan lewat tombol diingat: jeda berarti jangan mulai sendiri di kunjungan berikutnya.
+  const putarPengguna = useCallback(() => {
+    try {
+      localStorage.removeItem("musik");
+    } catch {}
+    putar();
+  }, [putar]);
+  const jedaPengguna = useCallback(() => {
+    try {
+      localStorage.setItem("musik", "jeda");
+    } catch {}
+    jeda();
+  }, [jeda]);
+
+  // Pilih lagu dari daftar: langsung diputar.
+  const pilihLagu = useCallback((i) => {
+    try {
+      localStorage.removeItem("musik");
+    } catch {}
+    mauPutar.current = true;
+    const a = elemen();
+    if (a.getAttribute("src") !== LAGU[i].berkas) a.src = LAGU[i].berkas;
+    a.play().catch(() => (mauPutar.current = false));
+    setIndeks(i);
+  }, [elemen]);
+
+  // Ganti suasana: lagu yang sedang jalan di luar suasana itu langsung diganti lagu pertamanya.
+  const pilihSuasana = useCallback(
+    (s) => {
+      setSuasana(s);
+      try {
+        if (s) localStorage.setItem("musik-suasana", s);
+        else localStorage.removeItem("musik-suasana");
+      } catch {}
+      const baru = antrianSuasana(LAGU, SUASANA_LAGU, s);
+      if (!baru.includes(indeks)) pilihLagu(baru[0]);
+    },
+    [indeks, pilihLagu],
+  );
+
   // Ganti lagu: hanya bila elemen audio sudah ada; sebelum itu cukup judulnya yang berganti.
   useEffect(() => {
     const a = audio.current;
     if (!a) return;
+    if (a.getAttribute("src") === LAGU[indeks].berkas) return;
     a.src = LAGU[indeks].berkas;
     if (mauPutar.current) a.play().catch(() => (mauPutar.current = false));
   }, [indeks]);
@@ -172,6 +258,13 @@ export default function PemutarMusik() {
     window.addEventListener("musik:redam", dengar);
     return () => window.removeEventListener("musik:redam", dengar);
   }, [putar, jeda]);
+
+  // Pembuka kunjungan pertama menunjuk tombol musik: panel dikecilkan dulu ke cakram supaya
+  // catatannya tidak menimpa panel dan sasarannya tidak berpindah di tengah jalan.
+  useEffect(() => {
+    window.addEventListener("musik:lipat", kecilkan);
+    return () => window.removeEventListener("musik:lipat", kecilkan);
+  }, [kecilkan]);
 
   useEffect(() => {
     const dengar = (e) => setDilipat(e.detail?.keadaan === "buklet");
@@ -245,8 +338,19 @@ export default function PemutarMusik() {
           </div>
 
           <div className="vinyl-controls">
-            <button type="button" ref={tombolPutar} className="vinyl-btn" onClick={jalan ? jeda : putar} aria-label={labelPutar} title={labelPutar}>
+            <button type="button" ref={tombolPutar} className="vinyl-btn" onClick={jalan ? jedaPengguna : putarPengguna} aria-label={labelPutar} title={labelPutar}>
               {jalan ? <PiPauseFill aria-hidden="true" /> : <PiPlayFill aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              className="vinyl-btn"
+              onClick={() => setDaftarBuka((b) => !b)}
+              aria-expanded={daftarBuka}
+              aria-controls="vinyl-daftar"
+              aria-label={TEKS_PEMUTAR.daftar[locale] ?? TEKS_PEMUTAR.daftar.en}
+              title={TEKS_PEMUTAR.daftar[locale] ?? TEKS_PEMUTAR.daftar.en}
+            >
+              <PiPlaylistBold aria-hidden="true" />
             </button>
             <button type="button" className="vinyl-btn" onClick={berikutnya} aria-label={t("berikutnya")} title={t("berikutnya")}>
               <PiSkipForwardFill aria-hidden="true" />
@@ -256,6 +360,8 @@ export default function PemutarMusik() {
             </button>
           </div>
         </div>
+
+        <DaftarLagu buka={daftarBuka} locale={locale} indeks={indeks} jalan={jalan} suasana={suasana} pilihSuasana={pilihSuasana} pilihLagu={pilihLagu} />
       </section>
 
       <button
@@ -277,5 +383,50 @@ export default function PemutarMusik() {
         <PiMusicNotesBold aria-hidden="true" />
       </button>
     </>
+  );
+}
+
+// Daftar lagu di dalam panel: pilihan suasana (dengan satu baris vibe-nya), lalu semua lagu dengan
+// ikon suasananya. Membuka dan menutup dengan tinggi yang mengalir (grid 0fr ke 1fr).
+function DaftarLagu({ buka, locale, indeks, jalan, suasana, pilihSuasana, pilihLagu }) {
+  const L = (x) => x?.[locale] ?? x?.en;
+  const aktif = suasanaDari(suasana);
+  const pilihan = [{ id: null, label: SEMUA_SUASANA.label, Ikon: PiShuffleBold }, ...SUASANA.map((x) => ({ id: x.id, label: x.label, Ikon: IKON[x.ikon] }))];
+  return (
+    <div id="vinyl-daftar" className="vinyl-daftar" data-buka={buka || undefined} inert={buka ? undefined : true}>
+      <div className="vinyl-daftar__isi">
+        <div className="vinyl-suasana" role="radiogroup" aria-label={L(TEKS_PEMUTAR.suasana)}>
+          {pilihan.map(({ id, label, Ikon }) => (
+            <button key={id ?? "semua"} type="button" role="radio" aria-checked={suasana === id} className="vinyl-suasana__pil" onClick={() => pilihSuasana(id)}>
+              <Ikon aria-hidden="true" />
+              {L(label)}
+            </button>
+          ))}
+        </div>
+        <p className="vinyl-vibe" aria-live="polite">{L((aktif ?? SEMUA_SUASANA).vibe)}</p>
+        <ol className="vinyl-lagu">
+          {LAGU.map((l, i) => {
+            const s = suasanaDari(SUASANA_LAGU[l.berkas]);
+            const Ikon = s ? IKON[s.ikon] : PiMusicNotesBold;
+            const redup = suasana && SUASANA_LAGU[l.berkas] !== suasana;
+            return (
+              <li key={l.berkas} data-redup={redup || undefined}>
+                <button type="button" className="vinyl-lagu__baris" aria-current={i === indeks ? "true" : undefined} onClick={() => pilihLagu(i)}>
+                  <span className="vinyl-lagu__ikon" title={s ? L(s.label) : undefined}>
+                    <Ikon aria-hidden="true" />
+                    <span className="sr-only">{s ? L(s.label) : ""}</span>
+                  </span>
+                  <span className="vinyl-lagu__judul">
+                    {l.judul}
+                    <small>{l.artis}</small>
+                  </span>
+                  <span className="vinyl-lagu__durasi">{i === indeks && jalan ? <PiPlayFill aria-hidden="true" /> : formatDurasi(l.durasi)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
   );
 }

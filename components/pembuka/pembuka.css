@@ -1,0 +1,274 @@
+/* Pembuka kunjungan pertama (Pembuka.jsx). Tiap bagian fixed sendiri-sendiri (bukan di satu
+   pembungkus, yang akan jadi satu lapisan): tirai dan blok tengah di bawah bilah (z 40) dan pemutar
+   musik (z 95), jadi saklar dan tombol musik tetap tajam dan bisa diklik; coretan dan catatan di
+   atas semuanya. */
+:root {
+  --kapur: #f5f0e6;
+  --pembuka-masuk: cubic-bezier(0.16, 1, 0.3, 1);
+  --pembuka-gores: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Keluar: semua bagian memudar bersama, lalu Pembuka melepasnya setelah 480 ms. Animasi, bukan
+   transisi, karena animasi masuk (fill both) akan menahan opacity. */
+:is(.pembuka-tirai, .pembuka-tengah, .pembuka-catatan, .pembuka-coret)[data-keluar] {
+  animation: pembuka-hilang 450ms var(--pembuka-masuk) forwards;
+  pointer-events: none;
+}
+
+@keyframes pembuka-hilang {
+  to {
+    opacity: 0;
+  }
+}
+
+.gerbang__tempel > .wadah {
+  transition: opacity 600ms var(--pembuka-masuk);
+}
+
+html[data-pembuka] .gerbang__tempel > .wadah {
+  opacity: 0;
+  transition: none;
+}
+
+.pembuka-tirai {
+  position: fixed;
+  z-index: 37;
+  inset: 0;
+  pointer-events: auto;
+  background: rgb(14 13 12 / 0.38);
+  backdrop-filter: blur(9px) saturate(0.85) brightness(0.62);
+  -webkit-backdrop-filter: blur(9px) saturate(0.85) brightness(0.62);
+  animation: pembuka-pudar 600ms var(--pembuka-masuk) both;
+}
+
+.pembuka-tengah {
+  position: fixed;
+  z-index: 38;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 34rem);
+  text-align: center;
+  color: var(--kapur);
+  pointer-events: auto;
+  animation: pembuka-naik 800ms var(--pembuka-masuk) 150ms both;
+}
+
+.pembuka-judul {
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.pembuka-sub {
+  margin: 0.9rem auto 1.6rem;
+  max-width: 30ch;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  color: rgb(245 240 230 / 0.78);
+  text-wrap: balance;
+}
+
+.pembuka-ayo {
+  min-width: 8.5rem;
+  justify-content: center;
+  transition: background var(--t-cepat) var(--ease), transform 120ms var(--ease);
+}
+
+.pembuka-ayo:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 44.9375rem) {
+  .pembuka-tengah {
+    top: 63%;
+  }
+}
+
+/* Petunjuk gulir: tetikus kapur dengan roda yang turun (layar sentuh: panah geser yang naik). */
+.pembuka-gulir {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin-top: 2.25rem;
+}
+
+.pembuka-tetikus {
+  width: 24px;
+  height: 38px;
+  /* ruang untuk panah turun yang digambar di bawahnya */
+  margin-bottom: 3.5rem;
+}
+
+@media (pointer: coarse) {
+  .pembuka-tetikus {
+    width: 26px;
+    height: 44px;
+  }
+}
+
+.pembuka-gulir__teks {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: rgb(245 240 230 / 0.82);
+  animation: pembuka-pudar 500ms var(--pembuka-masuk) 1300ms both;
+}
+
+.pembuka-roda {
+  fill: var(--kapur);
+  opacity: 0;
+  animation: pembuka-roda 1.6s var(--pembuka-masuk) 1500ms infinite;
+}
+
+@keyframes pembuka-roda {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+.pembuka-g-tetikus {
+  animation: pembuka-ayun 1.6s ease-in-out 1500ms infinite;
+}
+
+.pembuka-g-turun {
+  animation: pembuka-turun 1.6s ease-in-out 1900ms infinite;
+}
+
+/* Jari di layar ponsel: menyentuh bawah, menggeser ke atas, lalu lepas. */
+.pembuka-jari {
+  fill: var(--kapur);
+  opacity: 0;
+  animation: pembuka-geser 1.6s var(--pembuka-masuk) 1500ms infinite;
+}
+
+@keyframes pembuka-turun {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 6px;
+  }
+}
+
+@keyframes pembuka-ayun {
+  50% {
+    translate: 0 3px;
+  }
+}
+
+@keyframes pembuka-geser {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0;
+    translate: 0 -20px;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -20px;
+  }
+}
+
+/* Catatan kapur: teks mono kecil di samping garisnya, muncul setelah garisnya tergambar. */
+.pembuka-catatan {
+  position: fixed;
+  z-index: 97;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgb(245 240 230 / 0.82);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
+  animation: pembuka-naik 500ms var(--pembuka-masuk) var(--t, 0ms) both;
+}
+
+.pembuka-catatan b {
+  display: block;
+  font-weight: 500;
+  color: var(--kapur);
+}
+
+/* Coretan: varian 0 menggambar dirinya sendiri, lalu tiga varian bergantian (line boil). */
+.pembuka-coret {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.pembuka-coret path {
+  fill: none;
+  stroke: var(--kapur);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.35));
+}
+
+.pembuka-coret path.v0 {
+  stroke-dasharray: var(--panjang, 2000);
+  stroke-dashoffset: var(--panjang, 2000);
+  animation: pembuka-gores var(--d) var(--pembuka-gores) var(--t) forwards;
+}
+
+.pembuka-coret[data-b="0"] path.v0,
+.pembuka-coret[data-b="1"] path.v1,
+.pembuka-coret[data-b="2"] path.v2 {
+  opacity: 0.94;
+}
+
+@keyframes pembuka-gores {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pembuka-naik {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes pembuka-pudar {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Gerak dikurangi: tanpa goresan dan getar, garis langsung utuh, semua hanya memudar. */
+@media (prefers-reduced-motion: reduce) {
+  html .pembuka-coret path.v0 {
+    animation: pembuka-pudar 400ms ease both !important;
+    stroke-dasharray: none;
+  }
+
+  html .pembuka-tengah,
+  html .pembuka-catatan {
+    animation-name: pembuka-pudar !important;
+    animation-duration: 500ms !important;
+  }
+}
