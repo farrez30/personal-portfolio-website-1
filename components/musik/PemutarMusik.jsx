@@ -46,6 +46,12 @@ export default function PemutarMusik() {
   const lipatOtomatis = diCerita || lewatHero;
   const [dibukaManual, setDibukaManual] = useState(false);
   const sembunyi = tersembunyi || dilipat || (lipatOtomatis && !dibukaManual);
+  // Tempat panel baru diketahui setelah terpasang (mode, hero di HP). Sampai itu panel dan cakram
+  // tidak terlihat, supaya tidak tampil di kiri bawah lalu melompat (CLS 0,3 sampai 0,7).
+  const [siap, setSiap] = useState(false);
+  useEffect(() => {
+    if (mode) setSiap(true);
+  }, [mode]);
 
   const audio = useRef(null);
   const panel = useRef(null);
@@ -286,6 +292,9 @@ export default function PemutarMusik() {
       io?.disconnect();
       const hero = document.querySelector(".gerbang");
       if (!hero || !hp.matches) return setLewatHero(false);
+      // Dibaca langsung: callback pertama IntersectionObserver baru datang sebingkai kemudian.
+      // Di mode Ringan .gerbang tidak ditampilkan, jadi bottom-nya 0.
+      setLewatHero(hero.getBoundingClientRect().bottom <= 0);
       io = new IntersectionObserver(([e]) => setLewatHero(!e.isIntersecting));
       io.observe(hero);
     };
@@ -306,6 +315,7 @@ export default function PemutarMusik() {
       <section
         className={`vinyl-player ${mode === "imersif" ? "vinyl-player--imersif" : ""} ${lipatOtomatis ? "vinyl-player--lipat" : ""} ${sembunyi ? "is-hidden" : ""}`}
         ref={panel}
+        data-siap={siap || undefined}
         onPointerEnter={() => pengecil.tahan("pointer", true)}
         onPointerLeave={() => pengecil.tahan("pointer", false)}
         onFocus={() => pengecil.tahan("fokus", true)}
@@ -367,6 +377,7 @@ export default function PemutarMusik() {
       <button
         type="button"
         ref={tombolBuka}
+        data-siap={siap || undefined}
         className={`vinyl-reopen ${mode === "imersif" ? "vinyl-reopen--imersif" : ""} ${lipatOtomatis ? "vinyl-reopen--lipat" : ""} ${sembunyi ? "is-shown" : ""}`}
         onClick={() => {
           setTersembunyi(false);

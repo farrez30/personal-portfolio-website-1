@@ -538,3 +538,11 @@
     background: color-mix(in srgb, var(--bg-2) 96%, transparent);
   }
 }
+
+/* Sebelum terpasang server menggambar panel di kiri bawah, padahal tempatnya bergantung pada mode
+   dan hero. Disembunyikan tanpa transisi sampai data-siap supaya tidak melompat (CLS). */
+.vinyl-player:not([data-siap]),
+.vinyl-reopen:not([data-siap]) {
+  visibility: hidden;
+  transition: none;
+}
