@@ -150,7 +150,7 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   assert.equal(durasiAntara(-1, 0), 0);
   // serah terima ke peta dan ke globe memakai durasinya; keluar ke anchor tanpa dunia: potongan
   const rm = ANCHOR_V5.findIndex((a) => a.id === "ramai");
-  assert.equal(durasiAntara(rm, rm + 1), 2.6);
+  assert.equal(durasiAntara(rm, rm + 1), 3.4);
   assert.equal(durasiAntara(rm + 2, rm + 1), 2);
   // zoom dari globe ke modul lab: serah terima makro 5,5 s, dua arah
   assert.equal(durasiAntara(rm + 2, rm + 3), 5.5);

@@ -84,25 +84,24 @@ test("kota ke peta: ditukar saat inti kota dan titik Jakarta seukuran, silang 0,
   }
 });
 
-test("kota ke peta: kabut menutup sekeliling saat tukar lalu menipis dan habis, penanda merah menjembatani", () => {
+test("kota ke peta: awan peta utuh saat tukar lalu melebur dan habis, penanda merah menjembatani", () => {
   for (const [b, u] of KOTA) {
     const a = poseAnchor(iKota, b[1].tegak);
     const S = skemaSerahPeta(a, poseAnchor(iPeta, b[1].tegak));
     const di = (e) => u.sampel.reduce((x, s) => (Math.abs(s.e - e) < Math.abs(x.e - e) ? s : x)).p;
-    assert.equal(di(0).kabut ?? 0, 0, `${b[0]}: kabut di awal`);
     assert.equal(di(0).penanda ?? 0, 0, `${b[0]}: penanda di awal`);
     for (const e of [S.e0, (S.e0 + S.e1) / 2, S.e1]) {
-      assert.ok(di(e).kabut > 0.75, `${b[0]} e=${e}: kabut ${di(e).kabut}`);
+      // awan peta harus sama persis dengan awan kota selama silang, jadi belum melebur sedikit pun
+      assert.equal(di(e).awanLebur, 0, `${b[0]} e=${e}: awan melebur ${di(e).awanLebur} saat silang`);
       assert.ok(di(e).penanda > 0.99, `${b[0]} e=${e}: penanda ${di(e).penanda}`);
-      // lingkaran bening sekitar fokus sebesar inti kota, bukan seluruh bingkai
-      assert.ok(di(e).kabutJari > 0.01 && di(e).kabutJari < 0.08, `${b[0]} e=${e}: jari-jari bening ${di(e).kabutJari}`);
     }
-    // sesudah silang kabut hanya menipis, dan habis sebelum peta selesai bergeser ke pose babak
-    let lalu = Infinity;
+    // sesudah silang awan hanya melebur, dan habis sebelum peta selesai bergeser ke pose babak
+    let lalu = -Infinity;
     for (const { e, p } of u.sampel) if (e >= S.e1) {
-      assert.ok((p.kabut ?? 0) <= lalu + 1e-12, `${b[0]} e=${e}: kabut menebal lagi`);
-      lalu = p.kabut ?? 0;
-      if (e > 0.95) assert.ok(!p.kabut && !p.penanda, `${b[0]} e=${e}: kabut atau penanda belum habis`);
+      const l = p.awanLebur ?? 1;
+      assert.ok(l >= lalu - 1e-12, `${b[0]} e=${e}: awan menebal lagi`);
+      lalu = l;
+      if (e > 0.95) assert.ok(l === 1 && !p.penanda, `${b[0]} e=${e}: awan atau penanda belum habis`);
     }
   }
 });
@@ -139,11 +138,13 @@ test("mundur memutar bingkai yang sama di kedua serah terima, termasuk kabut dan
   }
 });
 
-test("adegan.js: kabut dan penanda digambar di pass akhir sesudah silang, tanpa komposit kabur dan target tambahan", () => {
+test("adegan.js: penanda digambar di pass akhir sesudah silang, tanpa komposit kabur dan target tambahan", () => {
   const kode = readFileSync(new URL("../components/stasiun/adegan.js", import.meta.url), "utf8");
   const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false"));
-  const [silang, kabut, penanda, vignette] = ["if (lapis > 0.)", "if (kabut.w > 0.)", "if (penanda.w > 0.)", "if (vignette > 0.)"].map((x) => frag.indexOf(x));
-  assert.ok(silang > 0 && silang < kabut && kabut < penanda && penanda < vignette, "urutan: silang, kabut, penanda, vignette");
+  const [silang, penanda, vignette] = ["if (lapis > 0.)", "if (penanda.w > 0.)", "if (vignette > 0.)"].map((x) => frag.indexOf(x));
+  assert.ok(silang > 0 && silang < penanda && penanda < vignette, "urutan: silang, penanda, vignette");
+  // awan sekarang benda 3D (awan3d.js), bukan lapisan layar
+  assert.doesNotMatch(frag, /kabut|awanFbm/);
   assert.doesNotMatch(kode, /ZOOM_SILANG|KABUR_SILANG|rtMasuk|adeganKomposit/);
   assert.equal(SERAH_PETA.kelipatan, 135);
 });

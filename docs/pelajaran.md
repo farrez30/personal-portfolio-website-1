@@ -45,3 +45,14 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   bukan di koordinat layar.
 - **Kilau garis yang memakai satu jam untuk semua garis terbaca serentak dan buatan.** Lain kali, tiap garis
   diberi fase dan laju sendiri (atribut per titik) dan jeda antarkiriman.
+- **Lapis awan di layar tetap datar walau polanya diikat ke dunia** (masukan Farrez 4 Des 2026, putaran
+  kedua). Tanpa paralaks antarlapis dan antargumpal, kamera tidak terasa menembus apa pun. Lain kali, benda
+  yang harus dilewati kamera dibuat benda 3D sungguhan (instanced, satu draw call), dan risetnya dicari
+  dulu: situs sejenis (Atmos, drei Clouds) memakai geometri, bukan tirai layar.
+- **Bola bertumpuk yang digaris tinta terbaca busa sabun.** Garis tinta dari depth dan normal menggaris
+  tiap bola. Yang berhasil: awan menulis depth dengan normal nol di pass normal, dan pass akhir melewati
+  tepi di antara dua piksel awan; tepi awan terhadap tanah tetap digaris. Menyembunyikan awan dari pass
+  normal membuat garis benda di belakang awan dan rona langit tembus ke depan.
+- **Benda yang tampil di dua adegan saat silang harus berimpit di layar,** dan itu perlu skala kamera yang
+  persis. Kamera kota diukur ke titik lihat lama, bukan ke atap, jadi selisih 2,4% dengan kamera peta. Lain
+  kali, uji berimpitnya dengan memproyeksikan titik yang sama di kedua kamera, bukan hanya inti kota.

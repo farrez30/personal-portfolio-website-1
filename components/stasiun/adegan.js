@@ -23,6 +23,8 @@ import { rangkaStasiun } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
+import { ATAP_KLIEN } from "./kota.js";
+import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
@@ -293,6 +295,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       scene.add(m);
     }
     tanpaTepi.push(...kota.tanpaTepi);
+    scene.userData.awan = kota.awan.adegan;
     kotor = true;
     return kota;
   };
@@ -431,28 +434,23 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         langitBawah: { value: new THREE.Vector3() },
         vignette: { value: 0 },
         butir: { value: 0 },
-        // kabut layar serah terima (warna, kuat), jari-jari lingkaran bening (bagian tinggi bingkai),
-        // dan penanda merah (x, y di uv, jari-jari piksel, kuat), keduanya berpusat di titik fokus
-        kabut: { value: new THREE.Vector4(0, 0, 0, 0) },
-        kabutJari: { value: 0 },
-        // lapisan awan: jejak bingkai di titik fokus (km) dan tinggi bingkai per km jarak
-        awan: { value: new THREE.Vector2(1, 1) },
+        // penanda merah serah terima kota ke peta (x, y di uv, jari-jari piksel, kuat), di titik fokus
         penanda: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
         merah: { value: new THREE.Color(MERAH_PETA) },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir, kabutJari; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 kabut, penanda; uniform vec2 awan; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
-        float awanAcak(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        float awanNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(awanAcak(i), awanAcak(i + vec2(1., 0.)), f.x), mix(awanAcak(i + vec2(0., 1.)), awanAcak(i + vec2(1., 1.)), f.x), f.y); }
-        float awanFbm(vec2 p){ return .5 * awanNoise(p) + .25 * awanNoise(p * 2.03) + .125 * awanNoise(p * 4.1) + .0625 * awanNoise(p * 8.3); }
         void main(){
           vec2 px = tebal / res; float z0 = texture2D(tDepth, vUv).x; float d0 = jarak(vUv); float dm = d0; vec3 n0 = nor(vUv); float tepi = 0.;
           vec2 arah[8]; arah[0] = vec2(px.x, 0.); arah[1] = vec2(-px.x, 0.); arah[2] = vec2(0., px.y); arah[3] = vec2(0., -px.y);
           arah[4] = px * .7; arah[5] = -px * .7; arah[6] = vec2(px.x, -px.y) * .7; arah[7] = vec2(-px.x, px.y) * .7;
+          // awan menulis normal nol (awan3d.js): antara dua piksel awan tidak ada garis tinta
+          bool awan0 = texture2D(tNormal, vUv).b < .1;
           for (int i = 0; i < 8; i++) { float d = jarak(vUv + arah[i]); vec3 n = nor(vUv + arah[i]); dm = min(dm, d);
+            if (awan0 && texture2D(tNormal, vUv + arah[i]).b < .1) continue;
             tepi = max(tepi, smoothstep(0.006, 0.02, abs(d - d0) / min(d, d0)));
             tepi = max(tepi, smoothstep(0.25, 0.45, 1. - dot(n, n0))); }
           vec4 w = texture2D(tWarna, vUv);
@@ -461,35 +459,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
           vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
-          if (kabut.w > 0.) {
-            // Tiga lapis awan di 1,9, 2,6, dan 3,4 km (ADR 0042, masukan Farrez 4 Des 2026): pola diikat ke
-            // dunia, jadi saat kamera naik menghadap ke bawah, lapis yang sedang dilewati tampak raksasa
-            // memenuhi layar, lalu mengecil di bawah kamera. Celah di atas fokus juga diikat ke dunia
-            // (jari-jari kabutJari kali jejak bingkai), jadi mengecil sendiri seperti lubang awan sungguhan.
-            vec2 q = (vUv - penanda.xy) * vec2(res.x / res.y, 1.);
-            float amb = mix(.97, .43, min(1., kabut.w * 1.6));
-            // saat awan menipis (sisi peta) seluruh lapis memudar, bukan pecah jadi serpihan
-            float alfa = smoothstep(0., .45, kabut.w);
-            for (int i = 0; i < 3; i++) {
-              float fi = float(i);
-              float F = awan.x - (1.9 + .75 * fi) * awan.y;
-              if (F <= .01) continue;
-              // jauh di atas lapis, polanya berhenti mengecil: gumpalan tetap terbaca, tidak jadi bintik
-              vec2 w = q * min(F, 4. + 1.5 * fi);
-              float uk = .7 + .35 * fi;
-              vec2 o = vec2(fi * 17.3, -fi * 9.1);
-              float n = awanFbm(w / uk + o);
-              float d = length(q * F);
-              // tepi celah bergumpal di skala tanah (0,35 km), supaya tidak terbaca sebagai lingkaran
-              float lubang = kabutJari * awan.x * (.7 + .6 * awanFbm(q * F / .35 + o));
-              float s = min((n - amb) / max(fwidth(n), 1e-5), (d - lubang) / max(fwidth(d), 1e-5));
-              if (s <= 0.) continue;
-              // inti tebal krem, tepi lilac, garis tinta di batas
-              vec3 awanC = mix(vec3(.78, .72, .89), kabut.rgb, step(amb + .05, n));
-              if (s < 1.2) awanC = mix(awanC, tinta, .55);
-              c = mix(c, awanC, alfa);
-            }
-          }
           if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
           if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
           gl_FragColor = vec4(c, 1.);
@@ -531,7 +500,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     u.langitBawah.value.copy(langit.bawah);
     u.vignette.value = akhir?.vignette ?? 0;
     u.butir.value = akhir?.butir ?? 0;
-    u.kabut.value.w = akhir?.kabut ?? 0;
     u.penanda.value.w = akhir?.penanda ?? 0;
     // titik cahaya (glow, debu) berukuran meter: skala piksel per meter mengikuti kamera dan target
     const px = pikselPerSatuan(rtWarna.height, camera.fov);
@@ -546,8 +514,24 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     sc.overrideMaterial = null;
     sc.background = latarSc;
     tanpa.forEach((o, i) => (o.visible = lalu[i]));
+    // awan (awan3d.js): adegan sendiri, digambar sesudah adegan induk di kedua pass
+    const awan = sc.userData.awan?.visible ? sc.userData.awan : null;
+    if (awan) {
+      renderer.autoClear = false;
+      awan.overrideMaterial = awan.userData.normal;
+      awan.userData.tanpaTepi.forEach((o) => (o.visible = false));
+      renderer.render(awan, camera);
+      awan.overrideMaterial = null;
+      awan.userData.tanpaTepi.forEach((o) => (o.visible = true));
+      renderer.autoClear = true;
+    }
     renderer.setRenderTarget(rtWarna);
     renderer.render(sc, camera);
+    if (awan) {
+      renderer.autoClear = false;
+      renderer.render(awan, camera);
+      renderer.autoClear = true;
+    }
     u.lapis.value = lapis;
     u.tLapis.value = lapis > 0 ? rtLapis.texture : null;
     renderer.setRenderTarget(keluar);
@@ -562,20 +546,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     vignette: kualitas.vignette ? LAYAR[nama].vignette + (LAYAR[silang].vignette - LAYAR[nama].vignette) * w : 0,
     butir: kualitas.butir ? BUTIR : 0,
   });
-  // Tirai awan dan penanda serah terima kota ke peta (naskah.js efekSerahPeta), dipusatkan di titik fokus
-  // pose utama yang diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di
-  // kedua tahap.
+  // Penanda serah terima kota ke peta (naskah.js efekSerahPeta), di titik fokus pose utama yang
+  // diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di kedua tahap. Awannya
+  // benda 3D di kedua adegan (awan3d.js), bukan lapisan layar.
   const fokusLayar = new THREE.Vector3();
-  const warnaKabut = new THREE.Color(0xfffaf0);
   const efekSerah = (p, akhir) => {
-    if (!p.kabut && !p.penanda) return akhir;
+    if (!p.penanda) return akhir;
     const u = quad.material.uniforms;
     fokusLayar.set(...p.fokus).project(camera);
     u.penanda.value.set((fokusLayar.x + 1) / 2, (fokusLayar.y + 1) / 2, PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height)), 0);
-    u.kabut.value.set(warnaKabut.r, warnaKabut.g, warnaKabut.b, 0);
-    u.kabutJari.value = p.kabutJari ?? 0;
-    u.awan.value.set(p.awanV ?? 1, p.awanK ?? 1);
-    return { ...akhir, kabut: p.kabut ?? 0, penanda: p.penanda ?? 0 };
+    return { ...akhir, penanda: p.penanda };
   };
   const gambar = (p) => {
     renderer.info.autoReset = false;
@@ -856,6 +836,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
     }
+    tahap.peta?.awan({ tampak: true, lebur: pose.awanLebur ?? 1 });
     gambar(pose);
     kotor = false;
     return true;
@@ -884,6 +865,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (tampak) bangunKota();
     if (!kota) return;
     for (const m of kota.mesh) m.visible = tampak;
+    kota.awan.atur({ tampak: tampak && camera.position.y - ATAP_KLIEN.pusat[1] > AWAN_TAMPAK * 1000 });
     kota.kulitAtas.visible = tampak && Math.max(indeks, asal) >= iRamai;
     // hari bergeser ke senja selama babak ramai dan tetap senja selama serah terima ke peta
     // selama perpindahan ke babak ramai dari babak sesudahnya (gulir mundur dari peta) kota tetap senja,
@@ -920,6 +902,23 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.setRenderTarget(rtWarna);
     await renderer.compileAsync(sc, camera);
     renderer.setRenderTarget(null);
+    await kompilasiAwan(sc);
+  };
+  // Awan tersembunyi sampai kamera naik: programnya tetap dikompilasi lebih dulu, supaya naik pertama
+  // tidak tersendat kompilasi.
+  const kompilasiAwan = async (sc) => {
+    const awan = sc.userData.awan;
+    if (!awan) return;
+    const tampak = awan.visible;
+    awan.visible = true;
+    awan.overrideMaterial = awan.userData.normal;
+    renderer.setRenderTarget(rtNormal);
+    await renderer.compileAsync(awan, camera);
+    awan.overrideMaterial = null;
+    renderer.setRenderTarget(rtWarna);
+    await renderer.compileAsync(awan, camera);
+    renderer.setRenderTarget(null);
+    awan.visible = tampak;
   };
   const kompilasi = async () => {
     const tampak = kota?.mesh.map((m) => m.visible);
@@ -937,6 +936,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     efek.semua.forEach((m, i) => (m.visible = efekTampak[i]));
     renderer.setRenderTarget(null);
     kota?.mesh.forEach((m, i) => (m.visible = tampak[i]));
+    await kompilasiAwan(scene);
   };
 
   const api = {

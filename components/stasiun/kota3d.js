@@ -6,8 +6,9 @@
 // normal halus: dari ratusan meter bentuknya tetap bulat dan garis tinta tidak muncul di sisi dalamnya.
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
-import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, MOBIL } from "./kota.js";
+import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, MOBIL, ATAP_KLIEN } from "./kota.js";
 import { TURBIN, pusatRotor, susunJendela, sumberDiam, hubTerdekat, titikBenang, SUAR_KLIEN, BENANG, SENJA } from "./kotaHidup.js";
+import { buatAwan } from "./awan3d.js";
 
 // Geometri cetakan berindeks (ukuran 1), lalu digandakan per benda: digeser dan diskalakan, normal
 // ikut skala tak seragam (dibagi skala, lalu dinormalkan). `halus`: normal = arah titik dari pusat.
@@ -270,5 +271,7 @@ export function buatKota({ bahanToon, hp }) {
     bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
   atur(0, 0.35);
-  return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang], diam, kulitAtas, mobil, bilah, drone, jendela, benang, tanpaTepi: [jendela, benang], atur, aturSenja };
+  // awan serah terima ke peta (awan.js): gumpal berlapis dan kabut tipis di jalur kamera
+  const awan = buatAwan({ satuan: 1000, pusat: ATAP_KLIEN.pusat, kabut: true });
+  return { mesh: [diam, kulitAtas, mobil, bilah, drone, jendela, benang], diam, kulitAtas, mobil, bilah, drone, jendela, benang, awan, tanpaTepi: [jendela, benang], atur, aturSenja };
 }
