@@ -282,15 +282,20 @@ export function buatGlobe({ ramp, hp, siap }) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, seragamKulit);
       sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec2 aPeta;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;")
+        .replace("#include <common>", "#include <common>\nattribute vec2 aPeta;\nuniform float lengkung, sS;\nuniform vec3 sL, sE, sN;\nuniform vec2 sLihat;\nvarying vec2 vKulit;")
         .replace(
           "#include <begin_vertex>",
           // posisi datar di ruang dunia (grup dunia diam di sudut nol selama serah terima) dicampur dengan posisi bola
-          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;",
+          "vec3 datar = sL * 1.002 + sS * ((aPeta.x - sLihat.x) * sE - (aPeta.y - sLihat.y) * sN);\nvec3 transformed = datar * (1. - lengkung) + position * lengkung;\nvKulit = uv;",
         );
+      // Tepi kulit memudar: di layar tegak tepi selatan bidang datar masuk bingkai sebelum melengkung, dan tepi lurus
+      // itu terbaca potongan. Di bola tepinya kutub dan sisi belakang, jadi pudarnya jatuh ke permukaan siang bumi.
       sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform float alfa;")
-        .replace("#include <opaque_fragment>", "diffuseColor.a = alfa;\n#include <opaque_fragment>");
+        .replace("#include <common>", "#include <common>\nuniform float alfa;\nvarying vec2 vKulit;")
+        .replace(
+          "#include <opaque_fragment>",
+          "vec2 tepiK = smoothstep(0., .08, vKulit) * smoothstep(0., .08, 1. - vKulit);\ndiffuseColor.a = alfa * tepiK.x * tepiK.y;\n#include <opaque_fragment>",
+        );
     };
     const k = new THREE.Mesh(g, m);
     k.name = "kulit-peta";
