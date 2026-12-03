@@ -5,7 +5,7 @@ import { usePathname } from "@/i18n/navigation";
 import { PiPlayFill, PiPauseFill, PiXBold, PiMusicNotesBold, PiSkipForwardFill, PiPlaylistBold, PiBrainBold, PiCoffeeBold, PiLightningBold, PiMoonStarsBold, PiShuffleBold } from "react-icons/pi";
 import { useMode } from "@/components/mode/ModeProvider";
 import { LAGU, albumMusik, SUASANA, SEMUA_SUASANA, SUASANA_LAGU, TEKS_PEMUTAR } from "@/content/musik";
-import { antrianSuasana, laguBerikutnya, formatDurasi } from "./daftarLagu.js";
+import { antrianSuasana, laguBerikutnya, formatDurasi, suasanaOtomatis } from "./daftarLagu.js";
 import { buatPengecil } from "./pengecil.js";
 import "./pemutar.css";
 
@@ -25,13 +25,22 @@ export default function PemutarMusik() {
   const [indeks, setIndeks] = useState(0);
   // Suasana yang dipilih di daftar lagu (null = semua); antrean hanya memutar lagu bersuasana itu.
   const [suasana, setSuasana] = useState(null);
+  // Suasana pilihan otomatis dari hari dan jam pengunjung; hilang begitu pengunjung memilih sendiri.
+  const [otomatis, setOtomatis] = useState(null);
   const [daftarBuka, setDaftarBuka] = useState(false);
   const antrian = useMemo(() => antrianSuasana(LAGU, SUASANA_LAGU, suasana), [suasana]);
   useEffect(() => {
+    let s = null;
     try {
-      const s = localStorage.getItem("musik-suasana");
-      if (suasanaDari(s)) setSuasana(s);
+      s = localStorage.getItem("musik-suasana");
     } catch {}
+    if (suasanaDari(s)) return setSuasana(s);
+    // Belum pernah memilih: suasana menurut hari dan jam di perangkat pengunjung, dan lagu pertamanya
+    // lagu pertama suasana itu (dipakai juga saat musik mulai sendiri).
+    const o = suasanaOtomatis(new Date());
+    setSuasana(o.suasana);
+    setOtomatis(o);
+    setIndeks(antrianSuasana(LAGU, SUASANA_LAGU, o.suasana)[0]);
   }, []);
   const [jalan, setJalan] = useState(false);
   const [tersembunyi, setTersembunyi] = useState(false);
@@ -186,6 +195,7 @@ export default function PemutarMusik() {
   const pilihSuasana = useCallback(
     (s) => {
       setSuasana(s);
+      setOtomatis(null);
       try {
         if (s) localStorage.setItem("musik-suasana", s);
         else localStorage.removeItem("musik-suasana");
@@ -361,7 +371,7 @@ export default function PemutarMusik() {
           </div>
         </div>
 
-        <DaftarLagu buka={daftarBuka} locale={locale} indeks={indeks} jalan={jalan} suasana={suasana} pilihSuasana={pilihSuasana} pilihLagu={pilihLagu} />
+        <DaftarLagu buka={daftarBuka} locale={locale} indeks={indeks} jalan={jalan} suasana={suasana} otomatis={otomatis} pilihSuasana={pilihSuasana} pilihLagu={pilihLagu} />
       </section>
 
       <button
@@ -388,7 +398,7 @@ export default function PemutarMusik() {
 
 // Daftar lagu di dalam panel: pilihan suasana (dengan satu baris vibe-nya), lalu semua lagu dengan
 // ikon suasananya. Membuka dan menutup dengan tinggi yang mengalir (grid 0fr ke 1fr).
-function DaftarLagu({ buka, locale, indeks, jalan, suasana, pilihSuasana, pilihLagu }) {
+function DaftarLagu({ buka, locale, indeks, jalan, suasana, otomatis, pilihSuasana, pilihLagu }) {
   const L = (x) => x?.[locale] ?? x?.en;
   const aktif = suasanaDari(suasana);
   const pilihan = [{ id: null, label: SEMUA_SUASANA.label, Ikon: PiShuffleBold }, ...SUASANA.map((x) => ({ id: x.id, label: x.label, Ikon: IKON[x.ikon] }))];
@@ -403,8 +413,13 @@ function DaftarLagu({ buka, locale, indeks, jalan, suasana, pilihSuasana, pilihL
             </button>
           ))}
         </div>
-        <p className="vinyl-vibe" aria-live="polite">{L((aktif ?? SEMUA_SUASANA).vibe)}</p>
-        <ol className="vinyl-lagu">
+        <p className="vinyl-vibe" aria-live="polite">
+          {otomatis && <span className="vinyl-vibe__otomatis">{TEKS_PEMUTAR.otomatis[locale === "id" ? "id" : "en"](otomatis.hari, otomatis.bagian)}</span>}
+          {L((aktif ?? SEMUA_SUASANA).vibe)}
+        </p>
+        {/* data-lenis-prevent: roda tetikus di atas daftar menggulir daftarnya, bukan halaman (Lenis
+            menangkap roda untuk seluruh halaman). */}
+        <ol className="vinyl-lagu" data-lenis-prevent="">
           {LAGU.map((l, i) => {
             const s = suasanaDari(SUASANA_LAGU[l.berkas]);
             const Ikon = s ? IKON[s.ikon] : PiMusicNotesBold;

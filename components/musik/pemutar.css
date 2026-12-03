@@ -364,6 +364,10 @@
   color: var(--ink-2);
 }
 
+.vinyl-vibe__otomatis {
+  color: var(--ink);
+}
+
 .vinyl-lagu {
   list-style: none;
   margin: 0;
