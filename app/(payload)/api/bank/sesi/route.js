@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { bacaTiket, COOKIE_TAMU, kodeBerlaku, kunciBank } from "@/lib/bank/akses";
+import { asalApi, tanyaSesi } from "@/lib/bank/api";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,13 @@ export async function GET(req) {
 
   const { user } = await payload.auth({ headers: req.headers }).catch(() => ({ user: null }));
   if (user?.collection === "users") return jawab({ peran: "pemilik" });
+
+  // Tamu dicek API Rust bila BANK_API_ASAL diisi (slice 2 tulis ulang); pemilik tetap dari sesi CMS.
+  if (asalApi()) {
+    const r = await tanyaSesi(req).catch(() => null);
+    if (!r) return jawab({ peran: null, galat: "api" }, 503);
+    return r.isi?.peran === "tamu" ? jawab({ peran: "tamu", nama: r.isi.nama }) : jawab({ peran: null }, 401);
+  }
 
   const id = bacaTiket(req.cookies.get(COOKIE_TAMU)?.value, kunciBank(payload.secret));
   if (id) {

@@ -88,6 +88,24 @@ Known gaps after slice 1:
 - `npm run check` reports 43 errors, all in old-site files imported by path (`content/`, `components/`),
   none in `web/src`.
 
+## Slice 2 status (4 Dec 2026)
+
+Done. `crates/api` runs on ayam-pod as `portofolio-api.service` (127.0.0.1:8787), reached only through
+`portofolio-tunnel.service`, a Cloudflare quick tunnel (ADR 0060: no domain yet, so no WAF rule and the address
+changes when that service restarts). Data in Neon `portofolio-api` (Singapore), role `portofolio_api` with table
+grants only. `/api/bank/masuk` and `/sesi` on the Next site forward to it when `BANK_API_ASAL` is set.
+
+- Endpoints: `GET /health`, `POST /bank/masuk`, `GET /bank/sesi`, `POST /bank/keluar`,
+  `POST /pengunjung/peristiwa|persetujuan|hapus`.
+- Operate on the server: `~/portofolio-api/pasang.sh pasang|env|migrasi|kode-bank|alamat` (`crates/api/deploy/`).
+  New guest code: `npm run bank:kode -- -Nama <name>`. Current tunnel address: `pasang.sh alamat`; when it changes,
+  update `BANK_API_ASAL` on Vercel (`farrez-cstz`, production) and redeploy.
+- Build off the VPS: `rust:1.100-bookworm` in Docker on the PC with `SQLX_OFFLINE=true`, copy the binary with scp,
+  then `pasang.sh pasang`. Migrations run once with the owner URL (`pasang.sh migrasi`, URL on stdin).
+- Spike answer (ADR 0051): Sveltia honours `api_root`; the proxy must serve `/api/v3` and `/api/graphql`.
+- Left for later slices: owner login through Google (slice 3, replaces the Payload session check), named tunnel
+  and WAF rule once a domain exists, uptime check and front-end fallback message (ADR 0052).
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of

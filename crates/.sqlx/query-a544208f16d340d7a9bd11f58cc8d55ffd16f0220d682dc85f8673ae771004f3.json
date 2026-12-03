@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select nama, aktif, kedaluwarsa from bank.kode where id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nama",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "nama"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "aktif",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "aktif"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kedaluwarsa",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "bank.kode",
+            "name": "kedaluwarsa"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "a544208f16d340d7a9bd11f58cc8d55ffd16f0220d682dc85f8673ae771004f3"
+}
