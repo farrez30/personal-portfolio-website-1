@@ -95,3 +95,9 @@ test("kulit peta menutup seluruh bola dan bidang datarnya melewati kedua kutub",
   assert.match(fk, /texture2D\(tSiang, vBumiUv\)/);
   assert.match(readFileSync("components/stasiun/peta3d.js", "utf8"), /t\.wrapS = THREE\.RepeatWrapping;\r?\n    seragamBumi\.tSiang\.value = t;/);
 });
+
+test("kulit peta tidak mengambil baris tepi tekstur (garis tinta penuh di kedua kutub)", () => {
+  const geo = buatGlobe({ ramp: null, hp: false }).scene.userData.awan.getObjectByName("kulit-peta").geometry;
+  const v = geo.getAttribute("aBumiUv").array;
+  for (let n = 1; n < v.length; n += 2) assert.ok(v[n] > 0.004 && v[n] < 0.996, `v bumi ${v[n]}`);
+});

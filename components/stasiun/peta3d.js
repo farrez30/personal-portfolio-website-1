@@ -295,7 +295,9 @@ export function buatGlobe({ ramp, hp, siap }) {
     for (let j = 0; j <= ny; j++)
       for (let i = 0; i <= nx; i++) {
         const [lon, lat] = [l0 + (360 * i) / nx, t0 + ((t1 - t0) * j) / ny];
-        const latT = Math.max(-90, Math.min(90, lat));
+        // lintang tekstur berhenti 1 derajat sebelum kutub: baris paling tepi kedua tekstur adalah garis tinta penuh, dan
+        // baris lewat kutub yang mengambilnya terlipat jadi garis gelap di atas bola
+        const latT = Math.max(-89, Math.min(89, lat));
         const p = Math.abs(lat) <= 90 ? keBola(lon, lat, R_BUMI * 1.002) : keBola(lon + 180, Math.sign(lat) * 180 - lat, R_BUMI * 1.002);
         pos.push(...p);
         nor.push(...p.map((v) => v / (R_BUMI * 1.002)));
