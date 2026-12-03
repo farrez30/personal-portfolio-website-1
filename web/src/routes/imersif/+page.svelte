@@ -1,8 +1,8 @@
 <script>
 	// Beranda versi Immersive (slice 4, docs/tulis-ulang.md): dunia 3D cerita v5 di belakang hero, babak
 	// cerita, dan modul lab, dengan pemutar musik dan petunjuk kapur. Sementara tinggal di route sendiri
-	// (/en/imersif) sampai shell dan saklar mode slice 1 ada; sesudah itu beranda memilih susunan
-	// Ringan atau Immersive seperti html[data-mode] di situs lama.
+	// (/en/imersif) sampai saklar mode ada di Bilah; sesudah itu beranda memilih susunan Ringan atau
+	// Immersive seperti html[data-mode] di situs lama. <main id="isi"> datang dari layout.
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 	import { JUDUL_V5, PROYEK } from '#lib/imersif/bersama.js';
@@ -12,9 +12,11 @@
 	import ModulLab from '#lib/imersif/ModulLab.svelte';
 	import PemutarMusik from '#lib/imersif/PemutarMusik.svelte';
 	import Pembuka from '#lib/imersif/Pembuka.svelte';
-	import Ikon from '#lib/imersif/Ikon.svelte';
+	import Ikon from '#lib/komponen/Ikon.svelte';
+	import { PiArrowRightBold, PiVinylRecordBold } from '#lib/ikon.js';
+	import Kontak from '#lib/komponen/Kontak.svelte';
 
-	/** @type {{ data: { cv: string, email: string, whatsapp: string } }} */
+	/** @type {{ data: { situs: { email: string, whatsapp: string, cv: string, linkedin: string, github: string } } }} */
 	let { data } = $props();
 
 	const locale = /** @type {'id' | 'en'} */ (getLocale());
@@ -48,45 +50,22 @@
 </svelte:head>
 
 <Dunia proyek={PROYEK} />
-<main id="isi">
-	<Gerbang cv={data.cv} proyek="#modul-lab" {judul} />
-	<Cerita {locale} />
-	<ModulLab {locale} proyek={PROYEK} />
-	<!-- Pengganti sementara untuk Klien dan Contact (slice 1 memporting Contact): jangkar #kontak yang
-	     dituju hero dan modul lab, dan ruang gulir sesudah modul lab supaya dunia memudar seperti di situs lama. -->
-	<section id="kontak" class="wadah kontak-sementara" aria-labelledby="kontak-judul">
-		<h2 id="kontak-judul">{m.kontak_judul()}</h2>
-		<p>{m.kontak_teks()}</p>
-		<p class="kontak-sementara__jalur">
-			<a class="tombol tombol--utama" href="mailto:{data.email}">{m.kontak_email()}</a>
-			<a class="tombol" href="https://wa.me/{data.whatsapp}" target="_blank" rel="noopener noreferrer">{m.kontak_whatsapp()}</a>
-		</p>
-	</section>
-	<div class="wadah arsip-cd">
-		<a href={localizeHref('/arsip/cd')} class="arsip-cd__kartu">
-			<img src="/assets/cerita/rilis.webp" alt="" width="1376" height="774" loading="lazy" decoding="async" class="arsip-cd__gambar" />
-			<span class="arsip-cd__teks">
-				<span class="mono arsip-cd__label"><Ikon nama="piringan" /> {ARSIP.label[locale]}</span>
-				<span class="arsip-cd__judul">{ARSIP.judul[locale]}</span>
-				<span class="arsip-cd__sub">{ARSIP.sub[locale]}</span>
-			</span>
-			<Ikon nama="panahKanan" class="arsip-cd__panah" />
-		</a>
-	</div>
-</main>
+<Gerbang cv={data.situs.cv} proyek="#modul-lab" {judul} />
+<Cerita {locale} />
+<ModulLab {locale} proyek={PROYEK} />
+<!-- Klien belum diporting (slice 1 tidak memportingnya; tindak lanjut slice 4). -->
+<Kontak situs={data.situs} />
+<div class="wadah arsip-cd">
+	<a href={localizeHref('/arsip/cd')} class="arsip-cd__kartu">
+		<img src="/assets/cerita/rilis.webp" alt="" width="1376" height="774" loading="lazy" decoding="async" class="arsip-cd__gambar" />
+		<span class="arsip-cd__teks">
+			<span class="mono arsip-cd__label"><Ikon ikon={PiVinylRecordBold} /> {ARSIP.label[locale]}</span>
+			<span class="arsip-cd__judul">{ARSIP.judul[locale]}</span>
+			<span class="arsip-cd__sub">{ARSIP.sub[locale]}</span>
+		</span>
+		<Ikon ikon={PiArrowRightBold} class="arsip-cd__panah" />
+	</a>
+</div>
 <PemutarMusik {locale} mode="imersif" />
 <Pembuka {locale} jalur="/" mode="imersif" />
 
-<style>
-	.kontak-sementara {
-		min-height: 100svh;
-		display: grid;
-		align-content: center;
-		gap: 1rem;
-	}
-	.kontak-sementara__jalur {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-</style>

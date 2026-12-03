@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { asalSama, buatPenahan, buatTiket, COOKIE_TAMU, kodeBerlaku, kunciBank, sidikKode, UMUR_TIKET } from "@/lib/bank/akses";
+import { asalApi, lokasiAman, teruskanMasuk } from "@/lib/bank/api";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function POST(req) {
   const url = new URL(req.url);
   const ke = (jalur) => NextResponse.redirect(`${url.origin}${jalur}`, 303);
   if (!asalSama(req)) return new NextResponse("Asal kiriman tidak dikenal.", { status: 403 });
+  if (asalApi()) return lewatApi(req, url);
 
   const alamat = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "tanpa-alamat";
   if (penahan.tertahan(alamat)) return ke("/bank/masuk?galat=tahan");
@@ -53,4 +55,20 @@ export async function POST(req) {
     maxAge: UMUR_TIKET,
   });
   return r;
+}
+
+// Sejak slice 2 tulis ulang: kode dicek API Rust bila BANK_API_ASAL diisi. Penahan tebakan ada di
+// sana (database, per IP pengunjung), jadi penahan di memori di atas tidak dipakai di jalur ini.
+async function lewatApi(req, url) {
+  const r = await teruskanMasuk(req).catch(() => null);
+  const ke = r && r.status === 303 ? lokasiAman(r.lokasi, url.origin) : null;
+  if (!ke) {
+    return new NextResponse("Layanan kode bank sedang tidak bisa dihubungi. Coba lagi sebentar lagi.", {
+      status: 503,
+      headers: { "retry-after": "30" },
+    });
+  }
+  const jawab = NextResponse.redirect(ke, 303);
+  if (r.cookie) jawab.headers.set("set-cookie", r.cookie);
+  return jawab;
 }

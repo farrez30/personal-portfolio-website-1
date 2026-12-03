@@ -8,6 +8,8 @@
 	import { gsap } from 'gsap';
 	import { ScrollTrigger } from 'gsap/ScrollTrigger';
 	import Lenis from 'lenis';
+	import { m } from '#lib/paraglide/messages.js';
+	import Bilah from '#lib/komponen/Bilah.svelte';
 
 	/** @type {{children: import('svelte').Snippet}} */
 	let { children } = $props();
@@ -30,7 +32,13 @@
 	});
 </script>
 
-{@render children()}
+<svelte:head>
+	<link rel="icon" href="/icon.svg" />
+</svelte:head>
+
+<a class="lewati" href="#isi">{m.umum_lewati()}</a>
+<Bilah />
+<main id="isi">{@render children()}</main>
 
 <style>
 	:global(:root) {

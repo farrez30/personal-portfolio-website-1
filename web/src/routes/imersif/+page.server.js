@@ -1,7 +1,7 @@
 // content/situs.js membaca process.env, jadi dibaca di server saja dan hanya nilai yang dipakai halaman
 // yang dikirim ke peramban.
-import { situs } from '../../../../content/situs.js';
+import { situs } from '#lib/server/isi.js';
 
-export function load() {
-	return { cv: situs.cv, email: situs.email, whatsapp: situs.whatsapp };
-}
+export const load = () => ({
+	situs: { email: situs.email, whatsapp: situs.whatsapp, cv: situs.cv, linkedin: situs.linkedin, github: situs.github }
+});

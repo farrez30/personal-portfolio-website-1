@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import * as bersama from './bersama.js';
-import { IKON } from './ikon.js';
+import * as IKON from '#lib/ikon.js';
 import { kemajuanGulir } from './kemajuan.js';
 
 const folder = dirname(fileURLToPath(import.meta.url));
@@ -48,10 +48,11 @@ describe('modul bersama yang dipakai lewat path (ADR 0050)', () => {
 });
 
 describe('komponen Svelte', () => {
-	test('setiap <Ikon nama="..."> ada di peta ikon', () => {
-		const dipakai = svelte.flatMap(([, s]) => [...s.matchAll(/<Ikon nama="([a-zA-Z]+)"/g)].map((m) => m[1]));
+	test('setiap ikon yang diimpor dari #lib/ikon.js ada di sana', () => {
 		const rute = readFileSync(join(folder, '../../routes/imersif/+page.svelte'), 'utf8');
-		dipakai.push(...[...rute.matchAll(/<Ikon nama="([a-zA-Z]+)"/g)].map((m) => m[1]));
+		const dipakai = [...svelte.map(([, s]) => s), rute].flatMap((s) =>
+			[...s.matchAll(/import \{([^}]+)\} from '#lib\/ikon\.js'/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()))
+		);
 		expect(dipakai.length).toBeGreaterThan(5);
 		expect(dipakai.filter((n) => !(n in IKON))).toEqual([]);
 	});

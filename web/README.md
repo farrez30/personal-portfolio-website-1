@@ -8,7 +8,7 @@ matches the old site.
 ```powershell
 npm install
 npm run dev      # converts ../messages, then vite dev
-npm test         # Vitest: message conversion, locale routing, old-locale redirects
+npm test         # Vitest: messages, locale routing, components, route loads
 npm run build    # see the Windows note below
 ```
 
@@ -18,12 +18,28 @@ npm run build    # see the Windows note below
 - **Locales:** `/en/...` and `/id/...`, always prefixed. `/` picks cookie, then Accept-Language, then
   `en`. `/de`, `/ja`, `/nl` and their subpaths answer 308 to `/en/...` (`src/lib/lokal-lama.js`).
 - **Tokens and fonts** come from `../app/globals.css` by path; fonts are self-hosted through Fontsource.
+- **Content and styles** are read from the old site by path until cut-over: `../content/*.js` on the
+  server only (`src/lib/server/isi.js`, because `situs.js` and `lab.js` read `process.env`), and each
+  component imports the old component's CSS file (`../components/ringan/ringan.css` and so on).
+  Images, the CV and the lab explainers are served from `../public` (`files.assets` in `vite.config.js`).
+  Until slice 3 the content comes from the files, not the CMS, so items hidden in Payload still show.
+- **Icons** are SVG path data in `src/lib/ikon.js`, one export per icon, generated from react-icons by
+  `scripts/ikon.mjs` together with `src/lib/teknologi.js` (the architecture tech catalog). After adding a
+  technology to `components/arsitektur/teknologi.js`, run `node web/scripts/ikon.mjs` from a checkout
+  that has the old site's `node_modules`; `teknologi.test.js` fails until you do.
+- **Components** live in `src/lib/komponen/`, one per old React component, with the behaviour that
+  needs a browser in plain modules beside them (`ringan-hidup.js`, `jelajah.js`, `kontak.js`).
+  `Kontak.svelte` (the brief form) is ported but not mounted yet: the old site shows it only in the
+  Immersive version, which is slice 4. It sends through EmailJS's REST endpoint and reports the result
+  in place instead of a sweetalert2 dialog.
+- **Tests** render components with `svelte/server` per locale (`render.test.js`) and call the route
+  `load` functions directly (`src/routes/load.test.js`); no DOM library is installed.
 - **Motion:** Lenis starts once in `src/routes/+layout.svelte`; GSAP code runs inside `gsap.context()`
   in `$effect` and reverts on cleanup.
 - **Shared 3D modules** in `../components/stasiun/` and the plain modules of `pembuka/` and `musik/` are
   imported by path; `tests/modul-bersama.test.mjs` at the repo root keeps them free of React and Next.
 
-- **Immersive (slice 4)** lives in `src/lib/imersif/` and, until the slice 1 shell and mode switch
+- **Immersive (slice 4)** lives in `src/lib/imersif/` and, until the bar has a mode switch
   exist, on its own route `/en/imersif`. Every shared module it uses goes through
   `src/lib/imersif/bersama.js` (one place to change at cut-over); `adegan.js` and three.js load
   with `import()` after the page renders. The Svelte files are ports of `DuniaV5`, `CeritaV5` +

@@ -19,13 +19,14 @@
 		suasanaOtomatis,
 		buatPengecil
 	} from './bersama.js';
-	import Ikon from './Ikon.svelte';
+	import Ikon from '#lib/komponen/Ikon.svelte';
+	import { PiBrainBold, PiCoffeeBold, PiLightningBold, PiMoonStarsBold, PiMusicNotesBold, PiPauseFill, PiPlayFill, PiPlaylistBold, PiShuffleBold, PiSkipForwardFill, PiXBold } from '#lib/ikon.js';
 
 	/** @type {{ locale: 'id' | 'en', mode?: 'imersif' | 'ringan' | null }} */
 	let { locale, mode = 'imersif' } = $props();
 
-	/** @type {Record<string, 'otak' | 'kopi' | 'petir' | 'bulan'>} */
-	const IKON = { otak: 'otak', kopi: 'kopi', petir: 'petir', bulan: 'bulan' };
+	/** @type {Record<string, { viewBox: string, jalur: string[] }>} */
+	const IKON = { otak: PiBrainBold, kopi: PiCoffeeBold, petir: PiLightningBold, bulan: PiMoonStarsBold };
 	/** @param {string | null} id */
 	const suasanaDari = (id) => SUASANA.find((/** @type {any} */ x) => x.id === id) ?? null;
 	/** @param {any} x */
@@ -377,7 +378,7 @@
 	const labelPutar = $derived(jalan ? m.pemutar_jeda() : m.pemutar_putar());
 	const aktifSuasana = $derived(suasanaDari(suasana));
 	const pilihan = [
-		{ id: null, label: SEMUA_SUASANA.label, ikon: /** @type {const} */ ('acak') },
+		{ id: null, label: SEMUA_SUASANA.label, ikon: PiShuffleBold },
 		...SUASANA.map((/** @type {any} */ x) => ({ id: x.id, label: x.label, ikon: IKON[x.ikon] }))
 	];
 	const teksDaftar = $derived(TEKS_PEMUTAR.daftar[locale] ?? TEKS_PEMUTAR.daftar.en);
@@ -451,7 +452,7 @@
 
 		<div class="vinyl-controls">
 			<button type="button" bind:this={tombolPutar} class="vinyl-btn" onclick={jalan ? jedaPengguna : putarPengguna} aria-label={labelPutar} title={labelPutar}>
-				<Ikon nama={jalan ? 'jeda' : 'putar'} />
+				<Ikon ikon={jalan ? PiPauseFill : PiPlayFill} />
 			</button>
 			<button
 				type="button"
@@ -462,13 +463,13 @@
 				aria-label={teksDaftar}
 				title={teksDaftar}
 			>
-				<Ikon nama="daftar" />
+				<Ikon ikon={PiPlaylistBold} />
 			</button>
 			<button type="button" class="vinyl-btn" onclick={berikutnya} aria-label={m.pemutar_berikutnya()} title={m.pemutar_berikutnya()}>
-				<Ikon nama="lewati" />
+				<Ikon ikon={PiSkipForwardFill} />
 			</button>
 			<button type="button" class="vinyl-btn" onclick={kecilkan} aria-label={m.pemutar_sembunyi()} title={m.pemutar_sembunyi()}>
-				<Ikon nama="x" />
+				<Ikon ikon={PiXBold} />
 			</button>
 		</div>
 	</div>
@@ -479,7 +480,7 @@
 			<div class="vinyl-suasana" role="radiogroup" aria-label={L(TEKS_PEMUTAR.suasana)}>
 				{#each pilihan as x (x.id ?? 'semua')}
 					<button type="button" role="radio" aria-checked={suasana === x.id} class="vinyl-suasana__pil" onclick={() => pilihSuasana(x.id)}>
-						<Ikon nama={x.ikon} />
+						<Ikon ikon={x.ikon} />
 						{L(x.label)}
 					</button>
 				{/each}
@@ -495,7 +496,7 @@
 					<li data-redup={(suasana && SUASANA_LAGU[l.berkas] !== suasana) || undefined}>
 						<button type="button" class="vinyl-lagu__baris" aria-current={i === indeks ? 'true' : undefined} onclick={() => pilihLagu(i)}>
 							<span class="vinyl-lagu__ikon" title={s ? L(s.label) : undefined}>
-								<Ikon nama={s ? IKON[s.ikon] : 'not'} />
+								<Ikon ikon={s ? IKON[s.ikon] : PiMusicNotesBold} />
 								<span class="sr-only">{s ? L(s.label) : ''}</span>
 							</span>
 							<span class="vinyl-lagu__judul">
@@ -503,7 +504,7 @@
 								<small>{l.artis}</small>
 							</span>
 							<span class="vinyl-lagu__durasi">
-								{#if i === indeks && jalan}<Ikon nama="putar" />{:else}{formatDurasi(l.durasi)}{/if}
+								{#if i === indeks && jalan}<Ikon ikon={PiPlayFill} />{:else}{formatDurasi(l.durasi)}{/if}
 							</span>
 						</button>
 					</li>
@@ -530,6 +531,6 @@
 	aria-hidden={!sembunyi}
 	tabindex={sembunyi ? 0 : -1}
 >
-	<Ikon nama="not" class="vinyl-reopen__not" />
+	<Ikon ikon={PiMusicNotesBold} class="vinyl-reopen__not" />
 	<span bind:this={piringan} class="vinyl-reopen__piringan" aria-hidden="true"></span>
 </button>

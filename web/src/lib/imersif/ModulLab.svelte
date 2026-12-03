@@ -30,7 +30,8 @@
 		teksRuang,
 		umumRuang
 	} from './bersama.js';
-	import Ikon from './Ikon.svelte';
+	import Ikon from '#lib/komponen/Ikon.svelte';
+	import { PiCaretDownBold, PiCaretLeftBold, PiCaretRightBold, PiCaretUpBold, PiXBold } from '#lib/ikon.js';
 
 	/** @type {{ locale: 'id' | 'en', proyek: any[] }} */
 	let { locale, proyek } = $props();
@@ -265,10 +266,10 @@
 			<div class="modul-lab__tombol">
 				{#if susunan.modul > 1}
 					<button type="button" class="modul-lab__ciut" aria-disabled={sebelum < 0} aria-label={T('ruangSebelumnya')} onclick={() => sebelum >= 0 && keLoker(sebelum)}>
-						<Ikon nama="caretKiri" />
+						<Ikon ikon={PiCaretLeftBold} />
 					</button>
 					<button type="button" class="modul-lab__ciut" aria-disabled={sesudah < 0} aria-label={T('ruangBerikutnya')} onclick={() => sesudah >= 0 && keLoker(sesudah)}>
-						<Ikon nama="caretKanan" />
+						<Ikon ikon={PiCaretRightBold} />
 					</button>
 				{/if}
 				<button
@@ -279,7 +280,7 @@
 					aria-label={ciut ? T('bukaDaftar') : T('ciutkan')}
 					onclick={() => (ciut = !ciut)}
 				>
-					<Ikon nama={ciut ? 'caretAtas' : 'caretBawah'} />
+					<Ikon ikon={ciut ? PiCaretUpBold : PiCaretDownBold} />
 				</button>
 			</div>
 		</div>
@@ -325,7 +326,7 @@
 	>
 		{#if p}
 			<div bind:this={kartu} class="modul-lab__kartu">
-				<button type="button" class="tema modul-lab__tutup" onclick={tutupPanel} aria-label={m.album_tutup()}><Ikon nama="x" /></button>
+				<button type="button" class="tema modul-lab__tutup" onclick={tutupPanel} aria-label={m.album_tutup()}><Ikon ikon={PiXBold} /></button>
 				<p class="mono modul-lab__kode">{kode(st.buka)}</p>
 				<h3 id="modul-lab-panel-judul" class="modul-lab__panel-judul">{p.judul[locale]}</h3>
 				<p class="mono modul-lab__meta">{pesan(`rak_jenis_${p.jenis}`)}, {pesan(`rak_status_${p.status}`)}, {p.periode}</p>

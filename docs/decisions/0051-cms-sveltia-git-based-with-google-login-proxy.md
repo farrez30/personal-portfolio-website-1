@@ -28,8 +28,19 @@ stays as files in the repo, and I still sign in with Google like the current adm
 - Content and messages become JSON in the repo; an edit is a commit plus a rebuild.
 - The proxy: Google OIDC with an email allowlist, a session cookie, and a GitHub App installation token kept on
   the server; Sveltia talks to the proxy as its GitHub API root and gets a synthetic `/user`.
-- Unverified: whether Sveltia's GitHub backend honours `api_root`. A spike settles it first; if it fails, fall
-  back to GitHub login (sveltia-cms-auth) and record that here.
+- Spike, 4 Dec 2026 (`crates/spike-sveltia`, Sveltia CMS 5.3.0): **`api_root` is honoured.** A local Rust proxy
+  served the Decap-style popup (`base_url` + `auth_endpoint`), handed Sveltia an opaque session token, answered
+  `GET /api/v3/user` with a synthetic profile and forwarded every other REST and GraphQL call to api.github.com
+  with a token held only by the proxy. Sveltia signed in, listed the collection and saved an entry: commit
+  `692e696` on a throwaway branch (deleted afterwards), 12 calls all through the proxy. Details for slice 3:
+  - Sveltia treats any `api_root` other than `https://api.github.com` as GitHub Enterprise and calls
+    `<api_root>/api/v3/...` and `<api_root>/api/graphql`, so the proxy serves those two prefixes.
+  - It saves with GraphQL `createCommitOnBranch`, which takes no author: the commit author is the token's owner.
+    With a GitHub App installation token that is the app bot, so naming the editor needs the proxy to add a
+    `Co-authored-by` line to the mutation's message, or to rewrite the save into git data REST calls.
+  - Not yet proven with a real installation token (no GitHub App exists yet; the spike used the owner's own
+    token as the stand-in). Sveltia needs `permissions.push` from `GET /repos/{owner}/{repo}`; if an installation
+    token omits it, the proxy fills it in. This is the first check in slice 3.
 - Commits name the editor as author (set by the proxy), not the app bot.
 - The Google OAuth client sits in a project in Testing with only Farrez as test user, plus the allowlist.
 - Payload, its tables and the KodeBank collection retire after cut-over (ADR 0055).

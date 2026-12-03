@@ -5,7 +5,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	// Folder situs lama yang dibaca lewat path sampai cut-over (ADR 0050).
-	server: { fs: { allow: ['../app', '../components', '../content'] } },
+	server: { fs: { allow: ['../app', '../components', '../content', '../public'] } },
 	// Modul dunia di ../components mengimpor three; tanpa dedupe Vite mencarinya dari folder
 	// modul itu (node_modules akar repo), yang tidak dipasang di build Vercel (npm ci --prefix web).
 	resolve: { dedupe: ['three'] },
@@ -17,9 +17,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
-			// Aset situs lama (tekstur dunia, suara, musik, ilustrasi) disajikan dari public/ yang sama
-			// sampai cut-over, bukan disalin (ADR 0050). robots.txt bawaan template ikut hilang: isinya
-			// mengizinkan semua, sama dengan tanpa berkas; noindex tetap lewat meta dan header.
+			// Gambar, CV, dan penjelas lab dibaca dari public/ situs lama sampai cut-over (ADR 0050),
+			// jadi tidak ada salinan 200 MB. noindex datang dari meta dan header (hooks.server.js).
 			files: { assets: '../public' }
 		}),
 
