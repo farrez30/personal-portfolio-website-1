@@ -9,13 +9,15 @@ const { SUSUNAN_RUTE } = await import("../components/stasiun/peta.js");
 const { JUMLAH_HUB, SIMPUL } = await import("../components/stasiun/jaringan.js");
 const { VARIAN } = await import("../components/stasiun/satelit.js");
 
-test("peta: jaringan tumbuh bertahap, kota menyala merah begitu rutenya sampai", () => {
+test("peta: jaringan tumbuh bertahap, kota menyala begitu rutenya sampai", () => {
   const { scene, atur } = buatPeta({ ramp: null, hp: false });
   const rute = scene.children.filter((o) => o.name === "rute" || o.name.startsWith("rute-"));
   const kota = scene.getObjectByName("kota");
   assert.equal(rute.length, SUSUNAN_RUTE.length);
   assert.equal(kota.count, SUSUNAN_RUTE.length);
-  const merah = () => { const w = kota.instanceColor.array; let n = 0; for (let i = 0; i < kota.count; i++) if (w[i * 3] > 0.6 && w[i * 3 + 1] < 0.5) n++; return n; };
+  // menyala = warna jaringan, bukan abu-abu (warnanya bukan merah lagi, masukan Farrez 4 Des 2026)
+  const abu = kota.instanceColor.array.slice(0, 3);
+  const merah = () => { const w = kota.instanceColor.array; let n = 0; for (let i = 0; i < kota.count; i++) if (Math.hypot(w[i * 3] - abu[0], w[i * 3 + 1] - abu[1], w[i * 3 + 2] - abu[2]) > 0.1) n++; return n; };
   const tampak = () => rute.filter((r) => r.visible).length;
 
   atur(0);

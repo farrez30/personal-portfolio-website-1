@@ -26,6 +26,7 @@ import {
   SUMBU_MIRING,
   JAKARTA_PETA,
   KM_PETA,
+  JARINGAN,
 } from "./peta.js";
 import { SERAH_PETA } from "./naskah.js";
 import { buatAwan } from "./awan3d.js";
@@ -119,16 +120,16 @@ export function buatPeta({ ramp, hp, siap }) {
   scene.add(bidang);
 
   const titik = (nama) => keLokal(...KOTA_PETA[nama], TITIK_PETA.y);
-  const jakarta = new THREE.Mesh(bola(TITIK_PETA.jakarta, 20, 14), toon(MERAH));
+  const jakarta = new THREE.Mesh(bola(TITIK_PETA.jakarta, 20, 14), toon(JARINGAN.rute));
   jakarta.position.set(...titik("jakarta"));
   jakarta.name = "jakarta";
-  const cincin = new THREE.Mesh(new THREE.RingGeometry(...TITIK_PETA.cincin, 48), new THREE.MeshBasicMaterial({ color: MERAH, side: THREE.DoubleSide }));
+  const cincin = new THREE.Mesh(new THREE.RingGeometry(...TITIK_PETA.cincin, 48), new THREE.MeshBasicMaterial({ color: JARINGAN.rute, side: THREE.DoubleSide }));
   cincin.rotation.x = -Math.PI / 2;
   cincin.position.copy(jakarta.position);
   // Kota: satu InstancedMesh, abu-abu sampai rutenya sampai, lalu merah. Rute: satu tabung per rute, tumbuh dari
   // induknya sejalan gulir (SUSUNAN_RUTE: cabang pertama ke Surabaya, lalu menyebar keluar).
   const abu = new THREE.Color(ABU);
-  const merah = new THREE.Color(MERAH);
+  const merah = new THREE.Color(JARINGAN.titik);
   const kota = new THREE.InstancedMesh(bola(TITIK_PETA.cabang, 12, 8), toon(0xffffff), SUSUNAN_RUTE.length);
   const mTitik = new THREE.Matrix4();
   SUSUNAN_RUTE.forEach((r, i) => {
@@ -137,10 +138,10 @@ export function buatPeta({ ramp, hp, siap }) {
   });
   kota.name = "kota";
   const SEG = 40;
-  const bahanRute = new THREE.MeshBasicMaterial({ color: MERAH });
+  const bahanRute = new THREE.MeshBasicMaterial({ color: JARINGAN.rute });
   const rute = SUSUNAN_RUTE.map((r, i) => {
     const { a, c, b } = kurvaRute(r.dari, r.ke);
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(a), v3(c), v3(b)), SEG, i === 0 ? 0.5 : 0.4, 6), bahanRute);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(a), v3(c), v3(b)), SEG, i === 0 ? 0.26 : 0.2, 6), bahanRute);
     m.name = i === 0 ? "rute" : "rute-" + r.ke;
     m.visible = false;
     return m;
@@ -213,7 +214,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   const bintang = new THREE.Points(gBintang, new THREE.PointsMaterial({ color: 0xfff1d6, size: 2, sizeAttenuation: false }));
 
   // Jakarta dan satu cabang, lanjutan dari peta.
-  const merah = new THREE.MeshBasicMaterial({ color: MERAH });
+  const merah = new THREE.MeshBasicMaterial({ color: JARINGAN.malam });
   const jkt = keBola(...KOTA_PETA.jakarta);
   const sby = keBola(...KOTA_PETA[RUTE_PETA[1]]);
   const jakarta = new THREE.Mesh(bola(TITIK_BOLA.jakarta, 12, 10), merah);
@@ -223,7 +224,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   cabang.position.set(...sby);
   const tengah = v3(jkt).add(v3(sby)).multiplyScalar(0.5);
   tengah.setLength(R_BUMI + v3(jkt).distanceTo(v3(sby)) * 0.35);
-  const busur = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(jkt), tengah, v3(sby)), 24, 0.3, 6), merah);
+  const busur = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(v3(jkt), tengah, v3(sby)), 24, 0.15, 6), merah);
 
   // Lingkaran orbit: satu mesh gabungan berwarna per titik, tembus pandang, tanpa garis tinta. Cincin klien ikut
   // berputar bersama dunia, begitu juga cincin stasiun dan stasiunnya (lihat di bawah).
@@ -402,7 +403,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   paket.name = "jaringan-paket";
   // Titik kota: hub sebesar 1, kota kecil mengecil bersama jarak ke hubnya.
   const titikKota = new THREE.InstancedMesh(bola(1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), SIMPUL.length);
-  const radTitik = SIMPUL.map((_, n) => (n < JUMLAH_HUB ? 1 : ukuranTitik(CABANG[n - JUMLAH_HUB].jarakHub)));
+  const radTitik = SIMPUL.map((_, n) => 0.6 * (n < JUMLAH_HUB ? 1 : ukuranTitik(CABANG[n - JUMLAH_HUB].jarakHub)));
   SIMPUL.forEach((_, n) => titikKota.setColorAt(n, n < JUMLAH_HUB ? new THREE.Color(0xfff1d6) : new THREE.Color(warnaBusur(CABANG[n - JUMLAH_HUB].hub)).lerp(new THREE.Color(0xffffff), 0.4)));
   titikKota.frustumCulled = false;
   titikKota.name = "jaringan-kota";
@@ -425,7 +426,7 @@ export function buatGlobe({ ramp, hp, siap }) {
 
   const m = new THREE.Matrix4();
   const nolRot = new THREE.Quaternion();
-  const putaran = { sudut: 0, kecepatan: 0, miring: 0, vSudut: 0, seret: false };
+  const putaran = { sudut: 0, kecepatan: 0, miring: 0, vSudut: 0, seret: false, langit: 0 };
   const sumbuMiring = v3(SUMBU_MIRING);
   const sumbuY = new THREE.Vector3(0, 1, 0);
   const qMiring = new THREE.Quaternion();
@@ -445,6 +446,9 @@ export function buatGlobe({ ramp, hp, siap }) {
     langkahBumi(putaran, dtBumi(dt, jar.dtNyata ?? 0, jar.putar || jar.tetap), jar.putar, jar.tetap);
     // kemiringan oleh pengguna mengelilingi sumbu kanan kamera, lalu putaran mengelilingi sumbu bumi sendiri
     dunia.quaternion.copy(qMiring.setFromAxisAngle(sumbuMiring, putaran.miring)).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.sudut));
+    // Menarik bumi = kamera mengorbit (seperti CesiumJS dan globe.gl), jadi bola langit ikut berputar sebesar
+    // tarikan dan kemiringannya; putaran otomatis adalah rotasi bumi sendiri, langit tetap.
+    bintang.quaternion.copy(qMiring).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.langit));
     // Jaringan memudar masuk sesudah kamera diam di babak penutup, dan keluar saat kamera pergi.
     // jam beku (dijeda, gerak dikurangi, modul lab): langsung ke nilai tujuan, tanpa menunggu waktu berjalan.
     const tujuanAlfa = jar.jaringan ? 1 : 0;

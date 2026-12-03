@@ -61,3 +61,9 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   tepi tajam dan ikut pass normal dengan bahan normalnya sendiri, bukan disembunyikan dari pass itu.
 - **Celah yang terbuka terus di tengah awan tidak terbaca naik menembus** (masukan Farrez 4 Des 2026: celah
   tengah harus perlahan tertutup). Pegangan mata saat tertutup cukup penanda kecil di atas awan.
+- **Merah untuk titik dan rute jaringan di peta gelap atau biru dibaca sebagai peta serangan siber**
+  (masukan Farrez 4 Des 2026). Lain kali, jaringan memakai warna koneksi yang sudah ada di dunia (biru sinyal),
+  dan merah hanya untuk satu penanda.
+- **Menarik globe dibaca sebagai kamera mengorbit, jadi langit harus ikut berputar** (riset 4 Des 2026: CesiumJS,
+  globe.gl). Hanya putaran otomatis yang boleh dibaca sebagai rotasi bumi dengan langit diam. Istilahnya orbit
+  camera dan skybox (bola langit di jarak tak hingga), bukan paralaks.

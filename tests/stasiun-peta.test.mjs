@@ -151,3 +151,13 @@ test("tekstur peta dan bumi dipanggang jadi WebP pangkat dua: 4096 desktop, 2048
     assert.ok(buf.length < 600_000, `${nama}-${w} ${buf.length} byte`);
   }
 });
+
+// Masukan Farrez 4 Des 2026: titik jaringan terlalu besar dan merahnya terasa seperti serangan siber.
+test("jaringan peta dan globe: biru sinyal, titik dan rute lebih kecil, tanpa merah", async () => {
+  const { JARINGAN, TITIK_PETA, TITIK_BOLA } = await import("../components/stasiun/peta.js");
+  const { WARNA_PAKET } = await import("../components/stasiun/jaringan.js");
+  const { titikGlowPeta } = await import("../components/stasiun/dunia.js");
+  const merah = (w) => ((w >> 16) & 255) > 180 && ((w >> 8) & 255) < 140;
+  for (const w of [...Object.values(JARINGAN), ...WARNA_PAKET, titikGlowPeta()[0].warna]) assert.ok(!merah(w), `warna ${w.toString(16)} merah`);
+  assert.ok(TITIK_PETA.cabang <= 1.3 && TITIK_BOLA.jakarta <= 1.2 && titikGlowPeta()[0].ukuran <= 40);
+});
