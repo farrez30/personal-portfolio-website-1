@@ -97,3 +97,12 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Tombol yang harus ikut satu babak dunia 3D tidak bisa `position: sticky` di seksinya** (4 Des 2026). Di HP titik
   anchor penutup jatuh dekat ujung seksi, jadi tombol sticky ikut tergulir keluar. Yang jalan: `position: fixed` dan
   tampil lewat `html[data-babak-dunia]` yang diisi DuniaV5 dari anchor aktif.
+- **`new THREE.Vector4()` bernilai w = 1** (4 Des 2026, kaca tembus pandang). Uniform yang `.w`-nya dipakai sebagai
+  sakelar langsung menyala dan pass akhir membaca tekstur lapisan yang belum dibuat. Lain kali, uniform sakelar
+  diisi eksplisit `new THREE.Vector4(0, 0, 0, 0)`.
+- **Proyeksi titik sesudah render pass lain harus memperbarui matriks kamera dulu.** `pasang()` hanya mengatur posisi
+  dan `lookAt`; `matrixWorldInverse` baru diperbarui saat render. Sesudah pass lapisan memakai kamera modul,
+  `Vector3.project(camera)` masih memakai kamera itu, jadi lingkar kaca jatuh di luar layar. Panggil
+  `camera.updateMatrixWorld()` sebelum memproyeksikan.
+- **`poseJalur` hanya menyalin bidang yang disebut** (posisi, lihat, silang, awan, penanda). Bidang baru di pose
+  jalur (di sini `portal`) harus ditambahkan di sana, atau diam-diam hilang. Ketahuan lewat angka uji per bingkai.

@@ -50,3 +50,11 @@ exaggerated.
   and 1.8 times the pose, and returns to 1 when the camera leaves the scene. Client satellites keep the same screen
   size as in the pose (scaled by camera distance), so up close they look small against Earth; their heights stay
   true and only their size is exaggerated.
+- Update 2026-12-04 (station zoom): Farrez found the dive into the station and the way back out messy. Contact sheets
+  showed the camera sweeping round half the Earth (Sun and Moon crossing the frame), a flat pale day side filling
+  the background, and a dark beat at the glass. Now Earth turns the station toward the camera during the first 35%
+  of the path (`arahkanStasiun`, reversed on the way out), so the camera dives almost straight onto the night side.
+  The window glass is see-through: from 30% of the path the lab interior shows inside the glass circle (a second
+  render of the lab from L0 pulled back by the camera's distance to the glass, near plane behind the glass), tinted
+  45% glass blue, up to 0.55 strength when the glass fills the screen; the cross-fade into the lab then starts at
+  0.6 with no dark beat. The way out plays the same frames backwards.

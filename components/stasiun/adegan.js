@@ -426,6 +426,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         tebal: { value: hp ? 1.6 : 1.5 },
         tinta: { value: new THREE.Color(TINTA) },
         tLapis: { value: null },
+        portal: { value: new THREE.Vector4(0, 0, 0, 0) },
         lapis: { value: 0 },
         // lapisan rasa: tinta memudar menurut jarak (mulai, akhir, kuat terjauh), selisih warna langit
         // atas dan bawah, vignette dan butir (dua terakhir hanya di pass akhir)
@@ -440,7 +441,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda, portal; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
         void main(){
@@ -458,6 +459,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
           vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
+          // kaca jendela stasiun tembus pandang: isi modul (lapis) di dalam lingkar kaca, dicampur warna kaca
+          if (portal.w > 0.) { float m = 1. - smoothstep(portal.z - 1.5, portal.z + 1.5, length((vUv - portal.xy) * res)); c = mix(c, mix(texture2D(tLapis, vUv).rgb, vec3(.07, .1, .2), .45), portal.w * m); }
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
           if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
           if (vignette > 0.) { vec2 asp = vec2(res.x / res.y, 1.); c *= 1. - vignette * smoothstep(0.55, 1., length((vUv - .5) * asp) / length(.5 * asp)); }
@@ -535,7 +538,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       renderer.autoClear = true;
     }
     u.lapis.value = lapis;
-    u.tLapis.value = lapis > 0 ? rtLapis.texture : null;
+    u.tLapis.value = lapis > 0 || u.portal.value.w > 0 ? rtLapis.texture : null;
     renderer.setRenderTarget(keluar);
     renderer.render(adeganLayar, kameraLayar);
     u.lapis.value = 0;
@@ -552,6 +555,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // diproyeksikan ke layar. Pass akhir menggambarnya sesudah silang, jadi sama di kedua tahap. Awannya
   // benda 3D di kedua adegan (awan3d.js), bukan lapisan layar.
   const fokusLayar = new THREE.Vector3();
+  const pusatKaca = new THREE.Vector3();
+  const tepiKaca = new THREE.Vector3();
   const efekSerah = (p, akhir) => {
     if (!p.penanda) return akhir;
     const u = quad.material.uniforms;
@@ -564,12 +569,28 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.info.reset();
     const baru = [p.tahap, p.silang?.tahap].filter((n) => n && !(n in info.pertama));
     const t0 = performance.now();
-    if (p.silang && tahap[p.silang.tahap]) {
+    // Lapisan kedua: tahap tujuan saat silang, atau isi modul lab yang tampak lewat kaca jendela stasiun (portal).
+    const lapisPose = p.silang ?? p.portal?.pose;
+    if (lapisPose && tahap[lapisPose.tahap]) {
       if (!rtLapis) rtLapis = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
-      pasang(p.silang);
-      gambarTahap(p.silang.tahap, rtLapis, 0);
+      const u = quad.material.uniforms;
+      u.portal.value.w = 0;
+      pasang(lapisPose);
+      gambarTahap(lapisPose.tahap, rtLapis, 0);
       pasang(p);
-      gambarTahap(p.tahap, null, p.silang.w, efekSerah(p, akhirDari(p.tahap, p.silang.tahap, p.silang.w)));
+      if (p.portal) {
+        // lingkar kaca di layar: pusat dan jari-jari (piksel target) dari proyeksi kamera utama
+        // (matriks kamera baru diperbarui saat render; pass lapisan barusan memakai kamera modul)
+        camera.updateMatrixWorld();
+        pusatKaca.set(...p.portal.pusat).project(camera);
+        tepiKaca.set(...p.portal.pusat.map((v, i) => v + p.portal.sumbu[i] * p.portal.jari)).project(camera);
+        const jari = Math.hypot((tepiKaca.x - pusatKaca.x) * rtWarna.width, (tepiKaca.y - pusatKaca.y) * rtWarna.height) / 2;
+        u.portal.value.set((pusatKaca.x + 1) / 2, (pusatKaca.y + 1) / 2, pusatKaca.z < 1 ? jari : 0, p.portal.w);
+        info.kaca = +jari.toFixed(1);
+      }
+      const w = p.silang?.w ?? 0;
+      gambarTahap(p.tahap, null, w, efekSerah(p, akhirDari(p.tahap, p.silang?.tahap ?? p.tahap, w)));
+      u.portal.value.w = 0;
     } else {
       gambarTahap(p.tahap, null, 0, efekSerah(p, akhirDari(p.tahap)));
     }
@@ -603,6 +624,18 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let zoomTujuan = 1;
   const jarakPenutup = () => Math.hypot(...poseAnchor(iPenutup, tegak).posisi);
   const batasZoom = () => [ZOOM_GLOBE.dekat / jarakPenutup(), ZOOM_GLOBE.jauh];
+  // Putaran bumi yang membawa stasiun ke arah kamera (peta3d.js arahkanStasiun): 0 di babak penutup, 1 di modul lab
+  // dan sesudahnya, dan selama zoom keduanya naik pada 0 sampai 0,35 jalur (kamera masih jauh), turun sebaliknya.
+  const arahStasiun = () => {
+    if (blend && Math.min(blend.lalu, blend.ke) === iPenutup && Math.max(blend.lalu, blend.ke) === iLab) {
+      const u = Math.min(1, (sekarang() - blend.t0) / blend.dur);
+      const e = blend.e0 + (1 - blend.e0) * u;
+      const maju = blend.ke === iLab ? e : 1 - e;
+      const x = Math.min(1, Math.max(0, maju / 0.35));
+      return x * x * (3 - 2 * x);
+    }
+    return indeks >= iLab || (blend && Math.min(blend.lalu, blend.ke) >= iLab) ? 1 : 0;
+  };
   const zoomPose = (p) => (p.tahap === "globe" && zoomGlobe !== 1 ? { ...p, posisi: p.posisi.map((v) => v * zoomGlobe), lihat: p.lihat.map((v) => v * zoomGlobe) } : p);
   let waktuUji = null;
   const sekarang = () => waktuUji ?? performance.now();
@@ -664,6 +697,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       scene.fog.near = Math.max(900, j * 1.2);
       scene.fog.far = Math.max(2800, j * 3);
     }
+    // kamera modul untuk kaca jendela (naskah.js poseZoom portal): bidang dekat di belakang kaca
+    if (p.near) camera.near = p.near;
     camera.fov = p.fov;
     camera.updateProjectionMatrix();
   };
@@ -784,7 +819,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (perluBeku && jamBeku == null) {
       jamBeku = jamGerak(t) / 1000 - selisihJam;
       // stasiun ikut putaran dan tarikan bumi (grup dunia), jadi kamera zoom memakai rangka yang sudah diputar
-      rangkaBeku = tahap.globe?.rangkaDunia(jamGlobe(t)) ?? rangkaStasiun(jamGlobe(t));
+      // bumi berputar membawa stasiun ke arah kamera, jadi kamera menukik lurus (peta3d.js arahkanStasiun)
+      rangkaBeku = tahap.globe?.arahkanStasiun(jamGlobe(t), camera.position.toArray()) ?? rangkaStasiun(jamGlobe(t));
     } else if (!perluBeku && jamBeku != null) {
       selisihJam = jamGerak(t) / 1000 - jamBeku;
       jamBeku = null;
@@ -822,7 +858,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Kota bergerak terus selama babak ramai (kecuali gerak dikurangi): lalu lintas memadat
     // sejalan gulir di babak itu.
     const ramai = indeks === iRamai || (blend && blend.lalu === iRamai);
-    const tampak = [pose.tahap, pose.silang?.tahap];
+    const tampak = [pose.tahap, pose.silang?.tahap, pose.portal?.pose.tahap];
     // Gerak latar modul lab berjalan sejak tampil, berhenti saat dijeda atau panel proyek terbuka
     // (WCAG 2.2.2, storyboard §4); lampu loker memudar ke loker yang dipilih dari daftar.
     const lab = tampak.includes("lab") ? tahap.lab : null;
@@ -851,7 +887,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Satelit seukuran di layar seperti di pose babak: mengecil saat kamera globe mendekat (zoom, serah terima).
     const poseGlobe = pose.tahap === "globe" ? pose : pose.silang?.tahap === "globe" ? pose.silang : null;
     const skalaSatelit = poseGlobe ? Math.min(1, Math.hypot(...poseGlobe.posisi) / jarakPenutup()) : 1;
-    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit });
+    tahap.globe?.atur(jamGlobe(t), { jaringan: indeks === iPenutup && !blend, putar: indeks === iPenutup && !blend && !jeda && !kurangiGerak, tetap: indeks === iPenutup && !blend, dtNyata: dt, skalaSatelit, arah: arahStasiun() });
     if (tahap.lab && tampak.includes("lab")) {
       tahap.lab.atur(jamLab);
       tahap.lab.tarik(buka ? buka.i : -1, buka ? tahapBuka(uBuka(t) * BUKA.total).tarik : 0);
@@ -1145,7 +1181,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           kotor = true;
           langkah();
         } else waktuLalu = performance.now();
-        return { ...info, posisi: camera.position.toArray(), tahap: pose?.tahap, silang: pose?.silang ? +pose.silang.w.toFixed(3) : 0, blend: !!blend, rinci: blend && { lalu: blend.lalu, ke: blend.ke, e0: +blend.e0.toFixed(4), t0: blend.t0, dur: blend.dur } };
+        return { ...info, posisi: camera.position.toArray(), tahap: pose?.tahap, silang: pose?.silang ? +pose.silang.w.toFixed(3) : 0, portal: pose?.portal ? { w: +pose.portal.w.toFixed(3), jariPx: info.kaca } : 0, blend: !!blend, rinci: blend && { lalu: blend.lalu, ke: blend.ke, e0: +blend.e0.toFixed(4), t0: blend.t0, dur: blend.dur } };
       },
       periksa() {
         const r = new THREE.Raycaster();

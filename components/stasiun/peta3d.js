@@ -614,12 +614,17 @@ export function buatGlobe({ ramp, hp, siap }) {
   const posTmp = new THREE.Vector3();
   const uLalu = new Float32Array(daftarPaket.length);
   /** t = jam globe (detik, beku saat dijeda atau di modul lab); jar = { jaringan, putar, tetap, dtNyata } dari adegan. */
+  const qArah = new THREE.Quaternion();
+  const qArahKini = new THREE.Quaternion();
+  const qNol = new THREE.Quaternion();
   const atur = (t, jar = { jaringan: false, putar: false, tetap: false }) => {
     const dt = tLalu == null ? 0 : Math.min(0.1, Math.max(0, t - tLalu));
     tLalu = t;
     langkahBumi(putaran, dtBumi(dt, jar.dtNyata ?? 0, jar.putar || jar.tetap), jar.putar, jar.tetap);
     // kemiringan oleh pengguna mengelilingi sumbu kanan kamera, lalu putaran mengelilingi sumbu bumi sendiri
     dunia.quaternion.copy(qMiring.setFromAxisAngle(sumbuMiring, putaran.miring)).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.sudut));
+    // Zoom ke modul lab: bumi berputar membawa stasiun ke arah kamera (arahkanStasiun), sebesar jar.arah (0 sampai 1).
+    if (jar.arah > 0) dunia.quaternion.premultiply(qArahKini.slerpQuaternions(qNol, qArah, jar.arah));
     // Menarik bumi = kamera mengorbit (seperti CesiumJS dan globe.gl), jadi bola langit ikut berputar sebesar
     // tarikan dan kemiringannya; putaran otomatis adalah rotasi bumi sendiri, langit tetap.
     langit.quaternion.copy(qMiring).multiply(qSudut.setFromAxisAngle(sumbuY, putaran.langit));
@@ -681,11 +686,19 @@ export function buatGlobe({ ramp, hp, siap }) {
     aktif: () => putaran.seret,
   };
   // Rangka stasiun di bingkai adegan (sesudah putaran dan kemiringan grup dunia) untuk kamera zoom-satelit.
-  const rangkaDunia = (t) => {
+  const rangkaDunia = (t, q = dunia.quaternion) => {
     const R = rangkaStasiun(t);
-    const q = dunia.quaternion;
     const putarV = (v) => v3(v).applyQuaternion(q).toArray();
     return { ...R, pusat: putarV(R.pusat), x: putarV(R.x), y: putarV(R.y), z: putarV(R.z) };
   };
-  return { scene, janji, atur, seret, rangkaDunia, info: () => ({ ...putaran, satelit: slotSatelit.length, paket: daftarPaket.length, kota: SIMPUL.length }) };
+  // Zoom ke modul lab dimulai di babak penutup, sementara stasiun bisa ada di sisi bumi yang jauh. Daripada kamera
+  // memutari setengah bumi (matahari dan Bulan ikut menyapu layar), bumi diputar membawa stasiun ke arah kamera, lalu
+  // kamera menukik lurus. qArah dihitung sekali saat jam globe dibekukan; kembalian = rangka stasiun sesudah putaran
+  // itu, untuk jalur kamera (naskah.js poseZoom).
+  const arahkanStasiun = (t, arahKamera) => {
+    const p = v3(rangkaDunia(t).pusat).normalize();
+    qArah.setFromUnitVectors(p, v3(arahKamera).normalize());
+    return rangkaDunia(t, qArahKini.copy(qArah).multiply(dunia.quaternion));
+  };
+  return { scene, janji, atur, seret, rangkaDunia, arahkanStasiun, info: () => ({ ...putaran, satelit: slotSatelit.length, paket: daftarPaket.length, kota: SIMPUL.length }) };
 }

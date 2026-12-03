@@ -9,7 +9,7 @@ import { BABAK_V5 } from "../../content/cerita-v5.js";
 import { POSE, TABLET, PILAR_LEWAT, notaTerbang } from "./lantai.js";
 import { POSE_KOTA, ATAP_KLIEN } from "./kota.js";
 import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN, PUSAT_PETA, SKALA_PETA, KM_PETA, KM_GLOBE, keBola } from "./peta.js";
-import { susunLab, buatRel, poseRel, poseMasuk } from "./lab.js";
+import { susunLab, buatRel, poseRel, poseMasuk, JENDELA_LAB } from "./lab.js";
 import { proyek as PROYEK } from "../../content/proyek.js";
 
 // Jenis perpindahan. `makro` = serah terima antarskala (gedung ke kota ke peta ke globe ke modul),
@@ -422,14 +422,16 @@ const JALUR = {
 
 // Zoom ke modul lab (5,5 s, makro). Stasiun mengorbit, jadi jam globe dibekukan saat zoom mulai
 // (adegan.js) dan rangka stasiun beku itu masuk lewat `bingkai.stasiun`; gulir mundur memakai
-// rangka yang sama, jadi bingkainya persis sama dalam urutan terbalik. Kamera berputar mengitari
-// pusat bumi (jari-jari tidak pernah di bawah orbit stasiun, jadi tidak menembus bumi walau
-// stasiun di balik bumi), menoleh ke jendela modul A, lalu turun tegak lurus ke kaca sampai kaca
-// gelap memenuhi layar (0,6). Selama 0,62 sampai 0,7 (0,44 s) bingkai globe disilang ke dalam modul
+// rangka yang sama, jadi bingkainya persis sama dalam urutan terbalik. Di situs, bumi lebih dulu
+// diputar membawa stasiun ke arah kamera (peta3d.js arahkanStasiun), jadi kamera menukik hampir
+// lurus; jalur ini tetap aman untuk stasiun di mana pun (jari-jari tidak pernah di bawah orbit
+// stasiun, jadi tidak menembus bumi walau stasiun di balik bumi). Kamera menoleh ke jendela modul A,
+// lalu turun tegak lurus ke kaca sampai kaca gelap memenuhi layar (0,6). Selama 0,6 sampai 0,68
+// (0,44 s) bingkai globe disilang ke dalam modul, tanpa jeda gelap di kaca,
 // yang kameranya mulai tepat di balik kaca, lalu kamera dalam menoleh ke awal rel lorong.
 export const AKHIR_GLOBE = 0.6;
-export const SILANG_LAB = [0.62, 0.7];
-export const MULAI_DALAM = 0.66;
+export const SILANG_LAB = [0.6, 0.68];
+export const MULAI_DALAM = 0.64;
 // Jarak kamera dari kaca supaya kaca (8% lebih kecil dari jari-jarinya) menutup seluruh bingkai
 // yang tampak, termasuk bagian yang digeser dari kolom teks.
 export function jarakKaca(fov, { aspek = 16 / 9, tegak = false } = {}) {
@@ -462,8 +464,23 @@ export function poseZoom(a, b, e, bingkai = {}) {
   const v = halus(klamp((e - MULAI_DALAM) / (1 - MULAI_DALAM)));
   const L0 = poseMasuk(!!bingkai.tegak);
   const dalam = { ...poseAntaraArah(L0, b, v), fov: L0.fov + (b.fov - L0.fov) * v, tahap: "lab" };
-  return silang(globe, dalam, seg(e, ...SILANG_LAB), a.fov, "globe");
+  const hasil = silang(globe, dalam, seg(e, ...SILANG_LAB), a.fov, "globe");
+  // Kaca jendela tembus pandang (masukan Farrez 4 Des 2026): sejak 0,3 isi modul tampak samar di dalam lingkar kaca,
+  // berwarna kaca, makin jelas sampai kaca memenuhi layar, lalu silang ke dalam modul. Kamera modul untuk kaca itu
+  // adalah L0 yang dimundurkan sejauh kamera luar dari kaca (dalam satuan modul, dikurangi jaraknya di ujung jalur
+  // supaya tepat L0 saat silang mulai), dengan bidang dekat di belakang kaca supaya dinding modul tidak menutupi.
+  if (hasil.tahap !== "globe" || e < PORTAL[0]) return hasil;
+  const skala = JENDELA_LAB.r / (JENDELA_STASIUN.r * SKALA_STASIUN);
+  const mundur = Math.min(PORTAL_MUNDUR, Math.max(0, (Math.hypot(...W.map((x, i) => x - hasil.posisi[i])) - jarakKaca(a.fov, bingkai)) * skala));
+  const balik = satuan(L0.posisi.map((x, i) => x - L0.lihat[i]));
+  const kaca = hasil.silang ? hasil.silang : { ...L0, posisi: L0.posisi.map((x, i) => x + balik[i] * mundur), near: mundur + 0.16 };
+  return { ...hasil, portal: { pose: kaca, w: PORTAL_KUAT * seg(e, PORTAL[0], AKHIR_GLOBE), pusat: W, jari: JENDELA_STASIUN.r * SKALA_STASIUN, sumbu: R.x } };
 }
+// Kaca tembus pandang: mulai tampak di 0,3 jalur; sekuat 0,55 (sisanya warna kaca) saat kaca memenuhi layar.
+export const PORTAL = [0.3, AKHIR_GLOBE];
+const PORTAL_KUAT = 0.55;
+// Kamera modul paling jauh 3 m di belakang L0: dari jarak itu jendela sudah terlalu kecil untuk memperlihatkan paralaks.
+const PORTAL_MUNDUR = 3;
 
 // Pose di u antara p dan q: titik lihat lurus, arah pandang sebagai yaw dan pitch, jarak secara log.
 function poseAntaraArah(p, q, u) {
@@ -597,6 +614,8 @@ export function poseJalur(i, a, b, e, bingkai) {
   if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
   // awan peta dan penanda merah serah terima kota ke peta (adegan.js)
   if (q.awanLebur !== undefined) Object.assign(hasil, { awanLebur: q.awanLebur, penanda: q.penanda, fokus: q.fokus });
+  // kaca jendela stasiun tembus pandang selama zoom ke modul lab (poseZoom)
+  if (q.portal) hasil.portal = q.portal;
   return hasil;
 }
 
