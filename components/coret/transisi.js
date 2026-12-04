@@ -424,7 +424,7 @@ VARIAN.gelembung = {
     const r = lerp(o.jari, 42, jepit(pegasT(u - 0.08, 0.5, 9), 0, 1.1));
     const goyX = Math.sin(u * 7) * 3 * naik;
     const cx = lerp(o.pusat[0], 50, naik) + goyX;
-    const cy = lerp(o.pusat[1], 50, naik) + Math.cos(u * 5) * 2;
+    const cy = lerp(o.pusat[1], 50, naik) + Math.cos(u * 5) * 2 * naik;
     const pecah = u - 0.78;
     const s = pecah > 0 ? lerp(0.62, 1, jepit(pegasT(pecah, 0.4, 16), 0, 1.15)) : lerp(0.3, 0.62, halus(tahap(u, 0.1, 0.7)));
     const jatuh = pecah > 0 ? Math.min(1, (pecah / 0.22) ** 2) : 0;
@@ -478,7 +478,7 @@ VARIAN.selancar = {
     const posisiCakram = u < 0.45 ? [lerp(o.pusat[0], -150, terbang), lerp(o.pusat[1] + o.jari * (1 - pipih), -40, terbang)] : [titik.x + cakramPergi * 30, titik.y + 4];
     const jejakTitik = u > 0.45 && datang < 1 ? [0.18, 0.12, 0.06, 0].map((d) => bezier(DATANG.a, DATANG.k, DATANG.b, jepit(datang - d))).map((p) => [p.x - 18, p.y + 5]) : [];
     return {
-      ubah: u < 0.45 ? { alpha: 0 } : { dx: titik.x - KAKI[0] + lerp(0, -6, turun), dy: titik.y - 4 - KAKI[1] - lompat + (turun >= 1 ? 4 : turun * 4), miring: miring + goyang(u - 1.15, 4, 14, 5), sy: 1 - goyang(u - 1.5, 0.1, 22, 8) },
+      ubah: u < 0.45 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: lerp(titik.y - 4 - KAKI[1], 0, turun) - lompat, miring: miring + goyang(u - 1.15, 4, 14, 5), sy: 1 - goyang(u - 1.5, 0.1, 22, 8) },
       defs: "",
       bungkus: "",
       bawah: (u < 0.18 ? peluncur({ ...o, gepeng: [1, pipih], muka: 1 - tahap(u, 0, 0.12) }) : "") + (jejakTitik.length ? jejak(jejakTitik, warna) : ""),
@@ -612,7 +612,7 @@ VARIAN.lubang = {
     const klip = `<defs><clipPath id="${id}"><rect x="-200" y="-200" width="400" height="${r1(cy + 200)}"/><ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(rx + 2)}" ry="${r1(ry)}"/></clipPath></defs>`;
     const bibirDepan = `<path d="M${r1(cx - rx)} ${r1(cy)} A${r1(rx)} ${r1(ry)} 0 0 0 ${r1(cx + rx)} ${r1(cy)}" fill="none" stroke="${warna}" stroke-width="2.2"/>`;
     return {
-      ubah: { dy: (u < 0.3 ? 90 : (1 - naik) * 82) - lompat, sy: 1 + (u > 0.3 && u < 0.6 ? 0.12 * Math.sin(tahap(u, 0.3, 0.6) * Math.PI) : 0), alpha: u < 0.3 ? 0 : 1 },
+      ubah: { dy: (u < 0.3 ? 90 : (1 - naik) * 82 * (1 - halus(tahap(u, 0.95, 1.2)))) - lompat, sy: 1 + (u > 0.3 && u < 0.6 ? 0.12 * Math.sin(tahap(u, 0.3, 0.6) * Math.PI) : 0), alpha: u < 0.3 ? 0 : 1 },
       defs: u < 0.85 ? klip : "",
       bungkus: u < 0.85 ? `clip-path="url(#${id})"` : "",
       bawah: (u >= 0.12 && u < 0.85 ? lubangKapur(cx, cy, rx, ry, warna, latar) : u >= 0.85 ? lubangKapur(cx, cy, rx * (1 - tutup), ry * (1 - tutup), warna, latar) : "") + (u < 0.3 ? peluncur({ ...o, alpha: 1 - lebur, gepeng: [1 + lebur * 0.4, 1 - lebur * 0.6] }) : ""),

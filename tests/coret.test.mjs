@@ -167,7 +167,7 @@ test("komponen: jeda gerak situs, gerak dikurangi, tombol 44 px, label dua bahas
   assert.doesNotMatch(jsx, /^import .*pegas/m);
   assert.match(jsx, /m\.tempel\(svg\.current, /, "gambar ditempel per atribut, bukan innerHTML tiap bingkai");
   assert.doesNotMatch(jsx, /innerHTML/);
-  assert.match(jsx, /if \(jatah\.boleh\(\)\)/, "HP lambat: gambar dijatah, fisika tetap tiap bingkai");
+  assert.match(jsx, /if \(tr\.current \|\| jatah\.boleh\(\)\)/, "HP lambat: gambar dijatah (kecuali selama transisi), fisika tetap tiap bingkai");
   assert.match(jsx, /localStorage, KUNCI_TUTUP/);
   assert.match(jsx, /sessionStorage, KUNCI_SAPA/);
   for (const kata of ["Panggil Coret", "Call Coret", "Sembunyikan Coret", "Hide Coret"]) assert.ok(jsx.includes(kata), kata);
@@ -176,9 +176,9 @@ test("komponen: jeda gerak situs, gerak dikurangi, tombol 44 px, label dua bahas
   assert.match(css, /\.maskot__tutup \{[^}]*width: 2\.75rem/);
   assert.match(css, /prefers-reduced-motion: reduce[\s\S]*maskot-muncul[\s\S]*from \{\s*opacity: 0;\s*\}/, "gerak dikurangi: hanya pudar");
   assert.match(css, /html\[data-pembuka\] \.maskot/, "tersembunyi selama layar pembuka");
-  assert.match(jsx, /e\.key === "Escape" && tutup\(\)/, "Escape menyembunyikan Coret");
+  assert.match(jsx, /e\.key !== "Escape"[\s\S]*if \(obrolan\)[\s\S]*else tutup\(\)/, "Escape menutup obrolan dulu, lalu menyembunyikan Coret");
   assert.match(jsx, /\.focus\(\)/, "fokus pindah ke tombol pengganti saat keadaan berganti");
-  assert.doesNotMatch(jsx, /aria-expanded/, "peluncur diganti, bukan membuka di tempat");
+  assert.match(jsx, /aria-expanded=\{obrolan\}/, "Coret membuka dan menutup panel obrolan");
   assert.match(css, /min-width: 768px\)\s*\{\s*html\[data-babak-dunia="penutup"\] \.maskot/, "naik di babak penutup hanya di layar lebar");
   assert.match(baca("app/[locale]/layout.jsx"), /<Coret \/>/);
 });
