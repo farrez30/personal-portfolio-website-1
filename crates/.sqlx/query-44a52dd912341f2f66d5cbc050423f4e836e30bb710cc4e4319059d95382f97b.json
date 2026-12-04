@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from pengunjung.izubot_sesi where kedaluwarsa <= now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "44a52dd912341f2f66d5cbc050423f4e836e30bb710cc4e4319059d95382f97b"
+}

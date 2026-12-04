@@ -1,0 +1,93 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (waktu at time zone 'utc')::date as \"d!\",\n             count(*) filter (where peran = 'tamu') as \"pesan!\",\n             count(*) filter (where peran = 'izubot' and tingkat = 0) as \"t0!\",\n             count(*) filter (where peran = 'izubot' and tingkat = 1) as \"t1!\",\n             count(*) filter (where peran = 'izubot' and tingkat = 2) as \"t2!\",\n             count(*) filter (where peran = 'izubot' and tingkat = 3) as \"t3!\",\n             coalesce(sum(token_masuk), 0)::int8 as \"masuk!\", coalesce(sum(token_keluar), 0)::int8 as \"keluar!\",\n             coalesce(sum(biaya_mikro), 0)::int8 as \"biaya!\",\n             percentile_cont(0.5) within group (order by ms) filter (where peran = 'izubot') as p50,\n             percentile_cont(0.95) within group (order by ms) filter (where peran = 'izubot') as p95\n           from pengunjung.izubot_pesan where (waktu at time zone 'utc')::date >= $1 group by 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "pesan!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "t0!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "t1!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "t2!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "t3!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "masuk!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "keluar!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "biaya!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "p50",
+        "type_info": "Float8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "p95",
+        "type_info": "Float8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "256dedbb3e0328c843181be94fcf6402cb8801d29ac148fbdc587b08dab6dc66"
+}

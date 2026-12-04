@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update pengunjung.izubot_pesan set isi = null\n         where isi is not null and sesi in (select id from pengunjung.izubot_sesi where kedaluwarsa <= now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d3172729e2ba97b2a2162d1690792339b5b779ab6b55cb87e1efd1e3671a633e"
+}

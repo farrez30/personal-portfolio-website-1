@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (waktu at time zone 'utc')::date as \"d!\", alasan, count(*) as \"n!\"\n           from pengunjung.izubot_tolak where (waktu at time zone 'utc')::date >= $1 group by 1, 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "alasan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_tolak",
+            "name": "alasan"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      false,
+      null
+    ]
+  },
+  "hash": "ed57d37200f7e082f614c60809f6dd2b7b986deaa245db79a2dee6e74c4af900"
+}

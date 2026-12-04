@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update pengunjung.izubot_sesi set jumlah_pesan = jumlah_pesan + 1, terakhir = now()\n             where id = $1 and jumlah_pesan < $2 returning jumlah_pesan",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "jumlah_pesan",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_sesi",
+            "name": "jumlah_pesan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "6494c6be70eaf0fa487c437f6fce00205b63712874c2fd6bb85bbefa92dc2adf"
+}

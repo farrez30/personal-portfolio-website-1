@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into pengunjung.izubot_umpan (id_pesan, nilai)\n         select id, $2 from pengunjung.izubot_pesan where id = $1 and sesi = $3 and peran = 'izubot'\n         on conflict (id_pesan) do update set nilai = excluded.nilai, waktu = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int2",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b1f592c6bcc4356a21375dc23d70cd980434b4119da2081e284cfe40d5554f1e"
+}

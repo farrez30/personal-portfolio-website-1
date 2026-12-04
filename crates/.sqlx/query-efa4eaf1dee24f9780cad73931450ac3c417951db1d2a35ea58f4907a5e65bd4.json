@@ -1,0 +1,29 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into pengunjung.izubot_biaya as b (tanggal, terpakai_mikro, panggilan)\n         select (now() at time zone 'utc')::date, $1::int8, 1 where $1::int8 <= $2::int8\n         on conflict (tanggal) do update set terpakai_mikro = b.terpakai_mikro + excluded.terpakai_mikro,\n           panggilan = b.panggilan + 1\n         where b.terpakai_mikro + excluded.terpakai_mikro <= $2::int8\n         returning tanggal",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tanggal",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_biaya",
+            "name": "tanggal"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "efa4eaf1dee24f9780cad73931450ac3c417951db1d2a35ea58f4907a5e65bd4"
+}

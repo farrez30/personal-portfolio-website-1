@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select coalesce(sum(terpakai_mikro) filter (where tanggal >= date_trunc('month', now() at time zone 'utc')::date), 0)::int8 as \"bulan!\",\n             coalesce(sum(terpakai_mikro) filter (where tanggal = (now() at time zone 'utc')::date), 0)::int8 as \"hari_ini!\"\n           from pengunjung.izubot_biaya",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bulan!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "hari_ini!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null
+    ]
+  },
+  "hash": "7493601d903782c2a85c7f02ba9e8da86118f378f0a96975744302a1042eaa92"
+}

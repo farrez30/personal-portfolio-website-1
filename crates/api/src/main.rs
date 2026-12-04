@@ -33,6 +33,12 @@ async fn kolam(url: &str, maks: u32) -> Result<sqlx::PgPool, String> {
 async fn layani() -> Result<(), String> {
     let cfg = Config::dari_env()?;
     tracing::info!(config = ?cfg, "mulai");
+    if cfg.izubot.tanpa_turnstile && cfg.izubot.turnstile_rahasia.is_none() {
+        tracing::warn!("IZUBOT_TANPA_TURNSTILE=1: sesi Izubot dibuat tanpa Turnstile, hanya untuk dev dan uji");
+    }
+    if cfg.izubot.llm_kunci.is_none() {
+        tracing::warn!("IZUBOT_LLM_KUNCI kosong: Izubot hanya menjawab dari FAQ");
+    }
     // connect_lazy: server tetap naik walau Neon sedang tidur atau putus; /health yang melaporkannya.
     let db = PgPoolOptions::new()
         .max_connections(cfg.db_maks_koneksi)

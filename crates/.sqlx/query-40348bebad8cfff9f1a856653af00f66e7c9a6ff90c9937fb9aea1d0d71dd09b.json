@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update pengunjung.izubot_pesan set isi = $2, tingkat = $3, model = $4, ms = $5, token_masuk = $6,\n               token_keluar = $7, biaya_mikro = $8, galat = $9, aksi = $10, suasana = $11\n             where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Int2",
+        "Text",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int8",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "40348bebad8cfff9f1a856653af00f66e7c9a6ff90c9937fb9aea1d0d71dd09b"
+}

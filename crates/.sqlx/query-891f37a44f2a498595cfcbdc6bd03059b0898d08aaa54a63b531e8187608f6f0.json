@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update pengunjung.izubot_pesan set isi = null where id = any($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "891f37a44f2a498595cfcbdc6bd03059b0898d08aaa54a63b531e8187608f6f0"
+}
