@@ -31,6 +31,7 @@ fn cfg(batas: i32) -> Config {
         bank_batas_gagal: batas,
         bank_jendela: Duration::from_secs(900),
         db_maks_koneksi: 2,
+        izubot: Default::default(),
     }
 }
 

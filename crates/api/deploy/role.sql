@@ -16,7 +16,7 @@ grant select, insert, update, delete on bank.percobaan to portofolio_api;
 grant select, insert, delete on pengunjung.garam to portofolio_api;
 grant select, insert, delete on pengunjung.persetujuan to portofolio_api;
 grant select, insert, delete on pengunjung.peristiwa to portofolio_api;
-grant select, insert, update, delete on pengunjung.coret_sesi, pengunjung.coret_pesan, pengunjung.coret_umpan,
-  pengunjung.coret_biaya, pengunjung.coret_tolak to portofolio_api;
+grant select, insert, update, delete on pengunjung.izubot_sesi, pengunjung.izubot_pesan, pengunjung.izubot_umpan,
+  pengunjung.izubot_biaya, pengunjung.izubot_tolak to portofolio_api;
 grant usage, select on all sequences in schema bank, pengunjung to portofolio_api; -- select untuk pg_dump cadangan
 select r.rolname, r.rolsuper, r.rolcreaterole, r.rolcreatedb, pg_has_role('portofolio_api','neon_superuser','member') as neon_su from pg_roles r where rolname='portofolio_api';

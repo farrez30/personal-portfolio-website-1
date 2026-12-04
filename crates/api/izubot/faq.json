@@ -1,0 +1,435 @@
+[
+  {
+    "id": "salam",
+    "kata": [
+      "hi",
+      "hello",
+      "hey",
+      "halo",
+      "hai",
+      "hallo",
+      "pagi",
+      "siang",
+      "sore",
+      "malam",
+      "good morning",
+      "selamat pagi",
+      "selamat siang",
+      "selamat sore",
+      "selamat malam",
+      "assalamualaikum"
+    ],
+    "contoh": {
+      "en": [
+        "hi there",
+        "hello izubot",
+        "hey, anyone here?",
+        "good evening",
+        "hello, nice to meet you",
+        "hey there, how are you?",
+        "hi, is anyone around?"
+      ],
+      "id": [
+        "halo izubot",
+        "hai, ada orang?",
+        "selamat pagi izubot",
+        "permisi",
+        "halo, salam kenal",
+        "hai, apa kabar?",
+        "halo, ada yang bisa ditanya?"
+      ]
+    },
+    "jawab": {
+      "en": "Hi! I'm Izubot. Ask me about Farrez, his projects, or how to get around this site.",
+      "id": "Halo! Aku Izubot. Tanya saja soal Farrez, proyeknya, atau cara jalan-jalan di situs ini."
+    },
+    "aksi": null,
+    "suasana": "senang"
+  },
+  {
+    "id": "terima_kasih",
+    "kata": [
+      "thanks",
+      "thank you",
+      "thx",
+      "ty",
+      "makasih",
+      "terima kasih",
+      "trims",
+      "thanks izubot",
+      "makasih izubot",
+      "mantap",
+      "keren"
+    ],
+    "contoh": {
+      "en": [
+        "thanks a lot",
+        "thank you so much",
+        "that helps, thanks",
+        "cool, thanks",
+        "thanks for the help",
+        "appreciate it, thank you",
+        "great, thanks for that"
+      ],
+      "id": [
+        "makasih ya",
+        "terima kasih banyak",
+        "oke makasih infonya",
+        "sip makasih",
+        "makasih udah bantu",
+        "terima kasih atas infonya",
+        "wah makasih banyak ya"
+      ]
+    },
+    "jawab": {
+      "en": "Anytime! Shout if you want to see more.",
+      "id": "Sama-sama! Panggil lagi kalau mau lihat yang lain."
+    },
+    "aksi": null,
+    "suasana": "malu"
+  },
+  {
+    "id": "siapa",
+    "kata": [
+      "who are you",
+      "what are you",
+      "siapa kamu",
+      "kamu siapa",
+      "kamu apa",
+      "who is izubot",
+      "siapa izubot"
+    ],
+    "contoh": {
+      "en": [
+        "who are you?",
+        "are you a bot?",
+        "what is this little robot",
+        "are you an ai",
+        "what exactly are you?",
+        "is this a chatbot?",
+        "are you a real person?",
+        "who am I talking to?"
+      ],
+      "id": [
+        "kamu siapa sih?",
+        "ini bot ya?",
+        "robot kecil ini apa",
+        "kamu ai ya",
+        "kamu itu apa sebenarnya?",
+        "ini chatbot ya?",
+        "kamu orang beneran?",
+        "aku lagi ngobrol sama siapa?"
+      ]
+    },
+    "jawab": {
+      "en": "I'm Izubot, a chalk robot who lives on Farrez's site. I answer simple questions; for anything serious, Farrez replies himself.",
+      "id": "Aku Izubot, robot kapur yang tinggal di situs Farrez. Pertanyaan ringan aku yang jawab. Urusan serius, Farrez yang balas sendiri."
+    },
+    "aksi": null,
+    "suasana": "bangga"
+  },
+  {
+    "id": "kontak",
+    "kata": [
+      "contact",
+      "email",
+      "whatsapp",
+      "wa",
+      "hire",
+      "hire you",
+      "kontak",
+      "hubungi",
+      "nomor",
+      "cara menghubungi",
+      "how to contact",
+      "get in touch"
+    ],
+    "contoh": {
+      "en": [
+        "how can I contact Farrez?",
+        "I want to hire him",
+        "can I email him",
+        "is he available for a project",
+        "how can I get in touch with Farrez?",
+        "how do I reach Farrez",
+        "what's the best way to contact him",
+        "what's the best way to reach him"
+      ],
+      "id": [
+        "gimana cara hubungi farrez?",
+        "mau kerja sama",
+        "boleh minta kontaknya",
+        "bisa pesan jasa?",
+        "gimana cara menghubungi farrez",
+        "aku mau ngobrol sama farrez langsung",
+        "bisa kontak farrez lewat mana",
+        "kontak farrez lewat mana buat kerja sama"
+      ]
+    },
+    "jawab": {
+      "en": "The quickest way is the contact form. I'll open it for you.",
+      "id": "Paling cepat lewat formulir kontak. Aku bukakan, ya."
+    },
+    "aksi": {
+      "jenis": "open_contact"
+    },
+    "suasana": "senang"
+  },
+  {
+    "id": "proyek",
+    "kata": [
+      "projects",
+      "project",
+      "portfolio",
+      "work",
+      "proyek",
+      "portofolio",
+      "karya",
+      "hasil kerja"
+    ],
+    "contoh": {
+      "en": [
+        "show me his projects",
+        "what has he built?",
+        "can I see some work",
+        "what did he make",
+        "what kind of projects has he done",
+        "show me some of his work",
+        "what has Farrez worked on",
+        "show me what he has built"
+      ],
+      "id": [
+        "lihat proyeknya dong",
+        "farrez pernah bikin apa aja?",
+        "mana karyanya",
+        "contoh kerjaannya",
+        "proyek apa aja yang pernah dikerjain",
+        "tunjukin hasil kerjanya",
+        "farrez udah ngerjain apa aja",
+        "proyek apa saja yang sudah dikerjakan farrez"
+      ]
+    },
+    "jawab": {
+      "en": "Here's the work section. Each project shows what the problem was and what changed.",
+      "id": "Ini bagian karya. Di tiap proyek ada masalah awalnya dan apa yang berubah sesudahnya."
+    },
+    "aksi": {
+      "jenis": "scroll_to",
+      "target": "kerja"
+    },
+    "suasana": "bangga"
+  },
+  {
+    "id": "bantuan",
+    "kata": [
+      "help",
+      "how does this work",
+      "how to navigate",
+      "navigate",
+      "bantuan",
+      "tolong",
+      "cara pakai",
+      "gimana cara",
+      "bingung"
+    ],
+    "contoh": {
+      "en": [
+        "how do I use this site?",
+        "I'm lost",
+        "what can I do here",
+        "how do I move around",
+        "how does this website work",
+        "where do I start",
+        "I don't know what to do here",
+        "what should I click first"
+      ],
+      "id": [
+        "cara pakai situs ini gimana?",
+        "aku bingung",
+        "di sini bisa ngapain aja",
+        "gimana cara geraknya",
+        "situs ini cara kerjanya gimana",
+        "mulai dari mana ya",
+        "aku nggak ngerti harus ngapain",
+        "harus klik apa dulu"
+      ]
+    },
+    "jawab": {
+      "en": "Scroll to move through the story, or ask me to jump to a section. Here's a quick tip.",
+      "id": "Gulir saja untuk ikuti ceritanya, atau minta aku antar ke bagian mana pun. Ini petunjuk singkatnya."
+    },
+    "aksi": {
+      "jenis": "show_hint",
+      "id": "beranda-imersif"
+    },
+    "suasana": "senang"
+  },
+  {
+    "id": "mode_ringan",
+    "kata": [
+      "light mode",
+      "lite mode",
+      "lag",
+      "laggy",
+      "slow",
+      "mode ringan",
+      "berat",
+      "lemot",
+      "patah patah"
+    ],
+    "contoh": {
+      "en": [
+        "this is so slow on my phone",
+        "is there a simpler version",
+        "the 3d is lagging",
+        "can I turn off the animation",
+        "the site is really heavy",
+        "my laptop can't handle this page",
+        "can I get a version without 3d",
+        "this page is lagging on my phone"
+      ],
+      "id": [
+        "berat banget di hp",
+        "ada versi yang lebih ringan?",
+        "animasinya patah-patah",
+        "bisa matikan 3d nya",
+        "situsnya berat banget",
+        "hp aku nggak kuat buka ini",
+        "ada versi tanpa 3d nggak",
+        "situsnya lag terus di hp"
+      ]
+    },
+    "jawab": {
+      "en": "There's a light version without the 3D world. Here's where to switch.",
+      "id": "Ada versi ringan tanpa dunia 3D. Gantinya di sini."
+    },
+    "aksi": {
+      "jenis": "show_hint",
+      "id": "ringan-atas"
+    },
+    "suasana": "netral"
+  },
+  {
+    "id": "musik",
+    "kata": [
+      "music",
+      "song",
+      "sound",
+      "audio",
+      "musik",
+      "lagu",
+      "suara"
+    ],
+    "contoh": {
+      "en": [
+        "what's this music?",
+        "how do I turn the sound off",
+        "who made the song",
+        "can I mute it",
+        "where is the music coming from",
+        "how do I stop the music",
+        "what song is playing",
+        "how do I turn off the music"
+      ],
+      "id": [
+        "ini lagu apa?",
+        "cara matikan suaranya",
+        "musiknya siapa yang bikin",
+        "bisa dibisukan?",
+        "musiknya dari mana",
+        "gimana cara stop musiknya",
+        "lagu yang diputar apa",
+        "cara matikan musiknya gimana"
+      ]
+    },
+    "jawab": {
+      "en": "The music starts when you first interact. Use the disc button to pause or mute it.",
+      "id": "Musiknya mulai begitu Anda pertama klik atau gulir. Tombol cakram untuk jeda atau bisukan."
+    },
+    "aksi": null,
+    "suasana": "senang"
+  },
+  {
+    "id": "teknologi",
+    "kata": [
+      "tech",
+      "stack",
+      "tech stack",
+      "teknologi",
+      "framework",
+      "pakai apa",
+      "dibuat pakai apa",
+      "built with"
+    ],
+    "contoh": {
+      "en": [
+        "what tech does he use?",
+        "what is this site built with",
+        "which framework",
+        "what languages does he code in",
+        "what tools does Farrez work with",
+        "what tech stack does Farrez use",
+        "what programming languages does he know",
+        "which frameworks does he use"
+      ],
+      "id": [
+        "pakai teknologi apa?",
+        "situs ini dibuat pakai apa",
+        "frameworknya apa",
+        "bahasa pemrograman yang dipakai apa",
+        "farrez biasa pakai tools apa",
+        "tech stack nya apa aja",
+        "farrez bisa bahasa pemrograman apa",
+        "framework apa yang dipakai farrez"
+      ]
+    },
+    "jawab": {
+      "en": "The tech section lists what Farrez works with. Taking you there.",
+      "id": "Alat yang dipakai Farrez ada di bagian teknologi. Aku antar ke sana."
+    },
+    "aksi": {
+      "jenis": "scroll_to",
+      "target": "teknologi"
+    },
+    "suasana": "bangga"
+  },
+  {
+    "id": "pamit",
+    "kata": [
+      "bye",
+      "goodbye",
+      "see you",
+      "dadah",
+      "dah",
+      "sampai jumpa",
+      "pamit",
+      "daah"
+    ],
+    "contoh": {
+      "en": [
+        "ok bye",
+        "see you later",
+        "I'm off",
+        "gotta go",
+        "that's all for now, bye",
+        "I have to leave now",
+        "catch you later"
+      ],
+      "id": [
+        "oke dadah",
+        "sampai nanti",
+        "aku pergi dulu",
+        "udah dulu ya",
+        "segitu dulu ya, dadah",
+        "aku cabut dulu",
+        "nanti mampir lagi ya"
+      ]
+    },
+    "jawab": {
+      "en": "Bye! Come back anytime.",
+      "id": "Dadah! Mampir lagi kapan-kapan."
+    },
+    "aksi": null,
+    "suasana": "sedih"
+  }
+]

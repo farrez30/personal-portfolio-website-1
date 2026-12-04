@@ -33,7 +33,7 @@ pub struct Kunci {
     pub sidik: [u8; 32],
     pub tiket: [u8; 32],
     pub alamat: [u8; 32],
-    pub coret: [u8; 32],
+    pub izubot: [u8; 32],
 }
 
 impl Kunci {
@@ -42,7 +42,7 @@ impl Kunci {
             sidik: hmac(rahasia, b"bank-gerak/sidik/v1"),
             tiket: hmac(rahasia, b"bank-gerak/tiket/v1"),
             alamat: hmac(rahasia, b"bank-gerak/alamat/v1"),
-            coret: hmac(rahasia, b"coret-sesi"),
+            izubot: hmac(rahasia, b"izubot-sesi"),
         }
     }
 
@@ -74,7 +74,7 @@ mod uji {
         let k = Kunci::dari_rahasia(b"rahasia-uji");
         assert_ne!(k.sidik, k.tiket);
         assert_ne!(k.tiket, k.alamat);
-        assert_ne!(k.alamat, k.coret);
+        assert_ne!(k.alamat, k.izubot);
         assert_eq!(format!("{k:?}"), "Kunci(<disembunyikan>)");
         assert_ne!(k.sidik_alamat("1.2.3.4"), k.sidik_alamat("1.2.3.5"));
         assert_ne!(k.sidik_alamat("1.2.3.4"), Kunci::dari_rahasia(b"lain").sidik_alamat("1.2.3.4"));

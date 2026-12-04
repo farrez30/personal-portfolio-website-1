@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select dipadatkan_pada as \"t!\" from pengunjung.izubot_sesi\n           where dipadatkan_pada is not null order by dipadatkan_pada desc limit 5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "t!",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_sesi",
+            "name": "dipadatkan_pada"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "16433fad3700e85d5e294e5735dcb8eab04454411e129fec40ac7cdcc88a49a6"
+}

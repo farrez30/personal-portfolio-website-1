@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select ringkasan from pengunjung.izubot_sesi where id = $1 for update",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ringkasan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_sesi",
+            "name": "ringkasan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "22d5a26853b5495db0d376e897a378f6c8de7c8722605323de671485bd2431f8"
+}

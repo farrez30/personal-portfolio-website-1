@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "insert into pengunjung.persetujuan (perangkat, diberikan, versi) values ($1, true, $2)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "d4f1dd89759d068fb0c94845a5a47d8d6e62635c560c0b1758dcb9fe8f21efc9"
+}

@@ -1,0 +1,35 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select count(*) as \"tersimpan!\",\n             count(*) filter (where terakhir > now() - interval '30 minutes' and jumlah_pesan > 0) as \"aktif!\",\n             coalesce(sum(dipadatkan_kali), 0)::int8 as \"padat!\"\n           from pengunjung.izubot_sesi where kedaluwarsa > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tersimpan!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "aktif!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "padat!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "ac136e557e8ef6ca7e090f434feb039ebaac39452c9a926785398d81e3cd8744"
+}

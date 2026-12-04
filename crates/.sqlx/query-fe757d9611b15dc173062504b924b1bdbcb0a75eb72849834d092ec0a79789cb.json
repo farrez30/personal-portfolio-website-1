@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "update pengunjung.izubot_sesi set ringkasan = $2, dipadatkan_kali = dipadatkan_kali + 1, dipadatkan_pada = now()\n         where id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fe757d9611b15dc173062504b924b1bdbcb0a75eb72849834d092ec0a79789cb"
+}

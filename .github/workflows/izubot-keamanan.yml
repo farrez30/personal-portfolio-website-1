@@ -1,0 +1,88 @@
+name: izubot-keamanan
+
+# Harness OWASP LLM Top 10 untuk chat Izubot (ADR 0064): API Rust dijalankan dengan LLM tiruan yang selalu
+# menuruti penyerang, lalu promptfoo memastikan keluarannya tetap aman. Hanya untuk PR yang menyentuh prompt,
+# saringan, atau harness-nya. Tanpa kunci LLM sungguhan di GitHub; uji dengan model asli dijalankan dari PC
+# (crates/api/deploy/uji-merah.sh).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "crates/api/src/izubot/**"
+      - "crates/api/izubot/**"
+      - "crates/api/migrations/**"
+      - "tests/promptfoo/**"
+      - "components/izubot/obrolan/sse.js"
+      - ".github/workflows/izubot-keamanan.yml"
+
+concurrency:
+  group: izubot-keamanan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    if: github.event.pull_request.draft == false && !contains(github.event.pull_request.labels.*.name, 'jalur-cepat')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: uji
+          POSTGRES_PASSWORD: uji
+          POSTGRES_DB: api_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U uji" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://uji:uji@127.0.0.1:5432/api_dev
+      CARGO_TERM_COLOR: always
+      SQLX_OFFLINE: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crates/target
+          key: crates-${{ runner.os }}-${{ hashFiles('crates/Cargo.lock', 'crates/rust-toolchain.toml') }}
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Migrasi
+        run: for f in crates/api/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - name: Bangun API
+        working-directory: crates
+        run: cargo build -p portofolio-api --locked
+      - name: Jalankan LLM tiruan dan API
+        run: |
+          echo "BANK_KUNCI=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "PEMAKAIAN_KUNCI=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "PROXY_KUNCI=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          PORT=4010 node tests/promptfoo/llm-tiruan.mjs > tiruan.log 2>&1 &
+      - name: API
+        env:
+          IZUBOT_LLM_URL: http://127.0.0.1:4010
+          IZUBOT_LLM_KUNCI: kunci-uji-bukan-rahasia
+          IZUBOT_TANPA_TURNSTILE: "1"
+          IZUBOT_PLAFON_HARIAN_USD: "5"
+          COOKIE_AMAN: "false"
+          ALAMAT_DENGAR: 127.0.0.1:8787
+        run: |
+          ./crates/target/debug/portofolio-api layani > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8787/health && break; sleep 1; done
+      - name: promptfoo
+        env:
+          IZUBOT_API: http://127.0.0.1:8787
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+          PROMPTFOO_DISABLE_UPDATE: "1"
+        run: npx -y promptfoo@0.127.0 eval -c tests/promptfoo/promptfooconfig.yaml --no-cache --no-progress-bar
+      - name: Konteks yang dikirim ke model
+        run: node tests/promptfoo/cek-konteks.mjs
+      - name: Log bila gagal
+        if: failure()
+        run: tail -n 80 api.log tiruan.log || true

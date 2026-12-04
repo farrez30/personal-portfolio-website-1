@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (waktu at time zone 'utc')::date as \"d!\", galat as \"galat!\", count(*) as \"n!\"\n           from pengunjung.izubot_pesan where galat is not null and (waktu at time zone 'utc')::date >= $1 group by 1, 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "galat!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_pesan",
+            "name": "galat"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "n!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      true,
+      null
+    ]
+  },
+  "hash": "79205d279475490637717bc153191a812317bd191da70d928dd036d5990aebff"
+}

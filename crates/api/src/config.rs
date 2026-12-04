@@ -17,11 +17,11 @@ pub struct Config {
     pub bank_batas_gagal: i32,
     pub bank_jendela: Duration,
     pub db_maks_koneksi: u32,
-    pub coret: KonfigCoret,
+    pub izubot: KonfigIzubot,
 }
 
-/// Obrolan Coret. Semua opsional, supaya deploy bank yang sudah jalan tetap naik tanpa env baru.
-pub struct KonfigCoret {
+/// Obrolan Izubot. Semua opsional, supaya deploy bank yang sudah jalan tetap naik tanpa env baru.
+pub struct KonfigIzubot {
     pub turnstile_rahasia: Option<String>,
     /// Hanya untuk dev dan uji: sesi dibuat tanpa Turnstile.
     pub tanpa_turnstile: bool,
@@ -44,7 +44,7 @@ pub struct KonfigCoret {
     pub detak: Duration,
 }
 
-impl Default for KonfigCoret {
+impl Default for KonfigIzubot {
     fn default() -> Self {
         Self {
             turnstile_rahasia: None,
@@ -75,7 +75,7 @@ const HARGA_BAWAAN: &str = "cepat=0.15:0.60,gemini=0.50:3.00";
 pub fn baca_harga(s: &str) -> Result<Vec<(String, f64, f64)>, String> {
     let mut v = Vec::new();
     for bagian in s.split(',').map(str::trim).filter(|b| !b.is_empty()) {
-        let salah = || format!("CORET_HARGA tidak sah di {bagian:?} (contoh: cepat=0.15:0.60)");
+        let salah = || format!("IZUBOT_HARGA tidak sah di {bagian:?} (contoh: cepat=0.15:0.60)");
         let (model, angka) = bagian.split_once('=').ok_or_else(salah)?;
         let (masuk, keluar) = angka.split_once(':').ok_or_else(salah)?;
         let masuk: f64 = masuk.trim().parse().map_err(|_| salah())?;
@@ -86,7 +86,7 @@ pub fn baca_harga(s: &str) -> Result<Vec<(String, f64, f64)>, String> {
         v.push((model.trim().to_string(), masuk, keluar));
     }
     if v.is_empty() {
-        return Err("CORET_HARGA kosong".into());
+        return Err("IZUBOT_HARGA kosong".into());
     }
     Ok(v)
 }
@@ -103,39 +103,42 @@ fn usd_ke_mikro(nama: &str, bawaan: f64) -> Result<i64, String> {
     Ok((usd * 1_000_000.0).round() as i64)
 }
 
-impl KonfigCoret {
+impl KonfigIzubot {
     pub fn dari_env() -> Result<Self, String> {
         let b = Self::default();
         let pemakaian_kunci = match opsional("PEMAKAIAN_KUNCI") {
             Some(v) if v.len() < 32 => return Err("PEMAKAIAN_KUNCI minimal 32 karakter".into()),
             v => v.map(String::into_bytes),
         };
-        let knn_ambang: f64 = angka("CORET_KNN_AMBANG", b.knn_ambang)?;
+        let knn_ambang: f64 = angka("IZUBOT_KNN_AMBANG", b.knn_ambang)?;
         if !(0.0..=1.0).contains(&knn_ambang) {
-            return Err("CORET_KNN_AMBANG harus 0 sampai 1".into());
+            return Err("IZUBOT_KNN_AMBANG harus 0 sampai 1".into());
         }
-        let serentak: usize = angka("CORET_SERENTAK", b.serentak)?;
+        let serentak: usize = angka("IZUBOT_SERENTAK", b.serentak)?;
         if serentak == 0 {
-            return Err("CORET_SERENTAK minimal 1".into());
+            return Err("IZUBOT_SERENTAK minimal 1".into());
         }
         Ok(Self {
             turnstile_rahasia: opsional("TURNSTILE_RAHASIA"),
-            tanpa_turnstile: opsional("CORET_TANPA_TURNSTILE").as_deref() == Some("1"),
-            turnstile_url: opsional("TURNSTILE_URL").unwrap_or(b.turnstile_url).trim_end_matches('/').to_string(),
-            llm_url: opsional("CORET_LLM_URL").unwrap_or(b.llm_url).trim_end_matches('/').to_string(),
-            llm_kunci: opsional("CORET_LLM_KUNCI"),
-            model_murah: opsional("CORET_MODEL_MURAH").unwrap_or(b.model_murah),
-            model_kuat: opsional("CORET_MODEL_KUAT").unwrap_or(b.model_kuat),
-            max_token: angka("CORET_MAX_TOKEN", b.max_token)?,
+            tanpa_turnstile: opsional("IZUBOT_TANPA_TURNSTILE").as_deref() == Some("1"),
+            turnstile_url: opsional("TURNSTILE_URL")
+                .unwrap_or(b.turnstile_url)
+                .trim_end_matches('/')
+                .to_string(),
+            llm_url: opsional("IZUBOT_LLM_URL").unwrap_or(b.llm_url).trim_end_matches('/').to_string(),
+            llm_kunci: opsional("IZUBOT_LLM_KUNCI"),
+            model_murah: opsional("IZUBOT_MODEL_MURAH").unwrap_or(b.model_murah),
+            model_kuat: opsional("IZUBOT_MODEL_KUAT").unwrap_or(b.model_kuat),
+            max_token: angka("IZUBOT_MAX_TOKEN", b.max_token)?,
             knn_ambang,
-            plafon_harian_mikro: usd_ke_mikro("CORET_PLAFON_HARIAN_USD", 0.16)?,
-            anggaran_bulan_usd: angka("CORET_ANGGARAN_BULAN_USD", b.anggaran_bulan_usd)?,
-            harga: match opsional("CORET_HARGA") {
+            plafon_harian_mikro: usd_ke_mikro("IZUBOT_PLAFON_HARIAN_USD", 0.16)?,
+            anggaran_bulan_usd: angka("IZUBOT_ANGGARAN_BULAN_USD", b.anggaran_bulan_usd)?,
+            harga: match opsional("IZUBOT_HARGA") {
                 Some(h) => baca_harga(&h)?,
                 None => b.harga,
             },
             serentak,
-            host_tambahan: opsional("CORET_HOST_TAMBAHAN")
+            host_tambahan: opsional("IZUBOT_HOST_TAMBAHAN")
                 .unwrap_or_default()
                 .split(',')
                 .map(|h| h.trim().to_ascii_lowercase())
@@ -147,10 +150,10 @@ impl KonfigCoret {
     }
 }
 
-impl std::fmt::Debug for KonfigCoret {
+impl std::fmt::Debug for KonfigIzubot {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let rahasia = |v: bool| if v { "<disembunyikan>" } else { "<kosong>" };
-        f.debug_struct("KonfigCoret")
+        f.debug_struct("KonfigIzubot")
             .field("turnstile_rahasia", &rahasia(self.turnstile_rahasia.is_some()))
             .field("tanpa_turnstile", &self.tanpa_turnstile)
             .field("turnstile_url", &self.turnstile_url)
@@ -220,7 +223,7 @@ impl Config {
             bank_batas_gagal: angka("BANK_BATAS_GAGAL", 10)?,
             bank_jendela: Duration::from_secs(angka("BANK_JENDELA_DETIK", 900)?),
             db_maks_koneksi: angka("DB_MAKS_KONEKSI", 5)?,
-            coret: KonfigCoret::dari_env()?,
+            izubot: KonfigIzubot::dari_env()?,
         })
     }
 }
@@ -237,7 +240,7 @@ impl std::fmt::Debug for Config {
             .field("bank_batas_gagal", &self.bank_batas_gagal)
             .field("bank_jendela", &self.bank_jendela)
             .field("db_maks_koneksi", &self.db_maks_koneksi)
-            .field("coret", &self.coret)
+            .field("izubot", &self.izubot)
             .finish()
     }
 }
@@ -256,8 +259,8 @@ mod uji {
     }
 
     #[test]
-    fn debug_coret_tidak_mencetak_rahasia() {
-        let k = KonfigCoret {
+    fn debug_izubot_tidak_mencetak_rahasia() {
+        let k = KonfigIzubot {
             turnstile_rahasia: Some("rahasia-turnstile".into()),
             llm_kunci: Some("sk-rahasia-llm".into()),
             pemakaian_kunci: Some(b"rahasia-pemakaian-panjang-sekali-32".to_vec()),

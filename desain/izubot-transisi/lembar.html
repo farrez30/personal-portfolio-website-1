@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Lembar kontak transisi Izubot</title>
+<style>
+  body { margin: 0; background: #14172a; color: #f5f0e6; font: 12px system-ui, sans-serif; padding: 12px; }
+  html[data-tema="terang"] body { background: #ece4d6; color: #2a2836; }
+  h2 { font-size: 14px; margin: 14px 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  figure { margin: 0; background: #1f2440; border-radius: 4px; }
+  html[data-tema="terang"] figure { background: #f3ece0; }
+  svg { display: block; width: 100%; height: auto; overflow: hidden; }
+  figcaption { text-align: center; font-size: 10px; opacity: .75; }
+</style>
+</head>
+<body>
+<div id="isi"></div>
+<script type="module">
+  // Lembar kontak: satu bingkai tiap 0,05 s untuk tiap arah dan fase. ?arah=portal (kosong = semua), ?tema=terang,
+  // ?langkah=0.05. viewBox diperlebar supaya benda di luar kotak (cakram, baling-baling, berkas) ikut terlihat.
+  import { buatGerak } from "/components/izubot/pegas.js";
+  import { tokoh, TINTA } from "/components/izubot/gambar.js";
+  import { transisi, terapkan, susun, DURASI, ARAH } from "/components/izubot/transisi.js";
+  const q = new URLSearchParams(location.search);
+  const terang = q.get("tema") === "terang";
+  if (terang) document.documentElement.dataset.tema = "terang";
+  const w = terang ? { warna: TINTA, latar: "#f3ece0", garis: "rgba(42,40,54,.2)" } : { warna: "#f5f0e6", latar: "#1f2440", garis: "rgba(245,240,230,.25)" };
+  const langkah = Number(q.get("langkah") || 0.05);
+  const daftar = q.get("arah") ? [q.get("arah")] : ARAH;
+  const isi = document.getElementById("isi");
+  for (const arah of daftar) {
+    for (const fase of ["keluar", "masuk"]) {
+      const h = document.createElement("h2");
+      h.textContent = `${arah}: ${fase} (${DURASI[arah][fase]} s)`;
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      isi.append(h, grid);
+      const g = buatGerak({ acak: false, benih: 1 });
+      for (let n = 0; n < 240; n++) g.maju(1 / 240);
+      const D = DURASI[arah][fase];
+      for (let u = 0; u <= D + 1e-6 + langkah; u += langkah) {
+        const tr = transisi(arah, fase, u, { ...w, id: `l-${arah}-${fase}-${Math.round(u * 1000)}` });
+        const pose = terapkan(g.pose(), tr.ubah);
+        const f = document.createElement("figure");
+        f.innerHTML = `<svg viewBox="-60 -40 180 150">${susun(tokoh("izubot1930", { ...pose, t: g.waktu, tBoil: g.waktu, warna: terang ? TINTA : undefined }), tr)}</svg><figcaption>${u.toFixed(2)}</figcaption>`;
+        grid.append(f);
+        for (let k = 0; k < Math.round(langkah * 240); k++) g.maju(1 / 240);
+      }
+    }
+  }
+  document.body.dataset.siap = "1";
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from pengunjung.izubot_pesan where sesi = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ee83cccda6485d263d27f0ccb152615b7e45560f217808918f60d6279e8d76b5"
+}

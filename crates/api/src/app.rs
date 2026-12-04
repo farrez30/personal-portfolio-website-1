@@ -19,7 +19,7 @@ use crate::batas::Pembatas;
 use crate::config::Config;
 use crate::klien;
 use crate::kunci::Kunci;
-use crate::{bank, pengunjung};
+use crate::{bank, izubot, pengunjung};
 
 pub struct Isi {
     pub db: PgPool,
@@ -27,6 +27,7 @@ pub struct Isi {
     pub kunci: Kunci,
     pub batas_bank: Pembatas,
     pub batas_pengunjung: Pembatas,
+    pub izubot: izubot::Izubot,
 }
 
 pub type Status = Arc<Isi>;
@@ -34,12 +35,14 @@ pub type Status = Arc<Isi>;
 impl Isi {
     pub fn baru(db: PgPool, cfg: Config) -> Status {
         let kunci = Kunci::dari_rahasia(&cfg.bank_kunci);
+        let izubot = izubot::Izubot::baru(&cfg.izubot);
         Arc::new(Self {
             db,
             cfg,
             kunci,
             batas_bank: Pembatas::baru(30, Duration::from_secs(60)),
             batas_pengunjung: Pembatas::baru(120, Duration::from_secs(60)),
+            izubot,
         })
     }
 }
@@ -52,18 +55,29 @@ async fn kenali(State(s): State<Status>, mut req: Request, next: Next) -> Respon
         Some(&s.batas_bank)
     } else if jalur.starts_with("/pengunjung/") {
         Some(&s.batas_pengunjung)
+    } else if jalur.starts_with("/izubot/") {
+        Some(&s.izubot.batas_ip)
     } else {
         None
     };
     if let Some(p) = pembatas
         && let Err(detik) = p.izinkan(&k.alamat, Instant::now())
     {
+        if jalur.starts_with("/izubot/") {
+            izubot::tolak(&s, "laju_ip").await;
+        }
         return (
             StatusCode::TOO_MANY_REQUESTS,
             [(header::RETRY_AFTER, detik.to_string())],
             "Terlalu banyak permintaan.",
         )
             .into_response();
+    }
+    // Izubot hanya lewat server situs (yang sudah mengecek Turnstile dan asal). Pemakaian punya
+    // kunci Bearer sendiri untuk Agent OS. Tanpa PROXY_KUNCI (dev lokal) semua diizinkan.
+    if jalur.starts_with("/izubot/") && jalur != "/izubot/pemakaian" && s.cfg.proxy_kunci.is_some() && !k.lewat_proxy {
+        izubot::tolak(&s, "asal").await;
+        return (StatusCode::FORBIDDEN, Json(serde_json::json!({ "galat": "asal" }))).into_response();
     }
     req.extensions_mut().insert(k);
     next.run(req).await
@@ -114,6 +128,14 @@ pub fn router(s: Status) -> Router {
         .route("/bank/masuk", post(bank::masuk))
         .route("/bank/sesi", get(bank::sesi))
         .route("/bank/keluar", post(bank::keluar))
+        // Izubot hanya dipanggil server situs, jadi tanpa CORS. Jawaban tanya berupa SSE: batas
+        // waktu 10 detik di bawah hanya berlaku sampai header terkirim, bukan untuk alirannya.
+        .route("/izubot/sesi", post(izubot::sesi))
+        .route("/izubot/tanya", post(izubot::tanya))
+        .route("/izubot/umpan", post(izubot::umpan))
+        .route("/izubot/kenal", post(izubot::kenal))
+        .route("/izubot/hapus", post(izubot::hapus))
+        .route("/izubot/pemakaian", get(izubot::pakai::pemakaian))
         .merge(pengunjung)
         .layer(middleware::from_fn_with_state(s.clone(), kenali))
         .layer(middleware::from_fn(catat))
@@ -123,7 +145,7 @@ pub fn router(s: Status) -> Router {
 }
 
 /// Bersih-bersih tiap jam: garam lewat dua hari dibuang (sidik IP lama jadi tidak bisa dicocokkan
-/// lagi), catatan percobaan yang jendelanya sudah lewat dihapus.
+/// lagi), catatan percobaan yang jendelanya sudah lewat dihapus, sesi Izubot lewat 7 hari dibuang.
 pub async fn bersih(db: &PgPool, jendela: Duration) -> sqlx::Result<()> {
     sqlx::query!("delete from pengunjung.garam where tanggal < (now() at time zone 'utc')::date - 1")
         .execute(db)
@@ -134,5 +156,5 @@ pub async fn bersih(db: &PgPool, jendela: Duration) -> sqlx::Result<()> {
     )
     .execute(db)
     .await?;
-    Ok(())
+    izubot::bersih(db).await
 }

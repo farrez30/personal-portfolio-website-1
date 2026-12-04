@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "delete from pengunjung.izubot_tolak where waktu < now() - interval '30 days'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d0183ee7d8df5ff34b9be60afe54d4ea48dc833ec9be828982e47108a3d96fc7"
+}

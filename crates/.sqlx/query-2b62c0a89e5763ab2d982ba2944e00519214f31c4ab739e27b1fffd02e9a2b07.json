@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select perangkat, ringkasan from pengunjung.izubot_sesi where id = $1 and kedaluwarsa > now()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "perangkat",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_sesi",
+            "name": "perangkat"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ringkasan",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "pengunjung.izubot_sesi",
+            "name": "ringkasan"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true
+    ]
+  },
+  "hash": "2b62c0a89e5763ab2d982ba2944e00519214f31c4ab739e27b1fffd02e9a2b07"
+}

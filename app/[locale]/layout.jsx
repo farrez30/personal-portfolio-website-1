@@ -9,7 +9,7 @@ import ThemeProvider from "@/components/providers/ThemeProvider";
 import ModeProvider from "@/components/mode/ModeProvider";
 import Bilah from "@/components/bilah/Bilah";
 import PemutarMusik from "@/components/musik/PemutarMusik";
-import Coret from "@/components/coret/Coret";
+import Izubot from "@/components/izubot/Izubot";
 import Pembuka from "@/components/pembuka/Pembuka";
 import GulirHalus from "@/components/gulir/GulirHalus";
 import IsiProvider from "@/components/isi/IsiProvider";
@@ -95,7 +95,7 @@ export default async function LocaleLayout({ children, params }) {
                 <Bilah />
                 <main id="isi">{children}</main>
                 <PemutarMusik />
-                <Coret />
+                <Izubot />
                 <Pembuka />
               </ModeProvider>
             </ThemeProvider>

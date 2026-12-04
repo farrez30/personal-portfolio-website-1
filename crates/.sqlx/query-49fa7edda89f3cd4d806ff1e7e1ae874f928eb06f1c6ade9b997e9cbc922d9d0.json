@@ -1,0 +1,44 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "select (dibuat at time zone 'utc')::date as \"d!\", count(distinct perangkat) as \"perangkat!\",\n             count(distinct alamat_sidik) as \"alamat!\", count(*) as \"sesi!\"\n           from pengunjung.izubot_sesi where (dibuat at time zone 'utc')::date >= $1 group by 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "d!",
+        "type_info": "Date",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "perangkat!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "alamat!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "sesi!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "49fa7edda89f3cd4d806ff1e7e1ae874f928eb06f1c6ade9b997e9cbc922d9d0"
+}
