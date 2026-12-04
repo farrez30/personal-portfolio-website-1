@@ -81,27 +81,35 @@ export function muatTurnstile(dok = document) {
 }
 
 // Minta satu token Turnstile di wadah tersembunyi (mode managed: kebanyakan pengunjung tidak melihat apa pun).
+// Batas batasMs hanya untuk cek tanpa interaksi. Begitu Turnstile minta dicentang, jam itu dihentikan dan kita
+// menunggu pengunjung; batasnya ikut Turnstile sendiri (timeout-callback dan expired-callback). Dulu jam 20 detik
+// tetap jalan, jadi kotak centang dihapus beberapa detik setelah muncul.
 export async function tokenTurnstile(wadah, kunciSitus, bahasa, batasMs = 20000) {
   const ts = await muatTurnstile();
   return new Promise((ok, gagal) => {
     let id = null;
-    const jam = setTimeout(() => {
-      if (id != null) ts.remove(id);
-      gagal(new Error("turnstile"));
-    }, batasMs);
+    let selesai = false;
+    const akhiri = (galat, token) => {
+      if (selesai) return;
+      selesai = true;
+      clearTimeout(jam);
+      if (galat && id != null) ts.remove(id);
+      if (galat) gagal(new Error("turnstile"));
+      else {
+        ok(token);
+        setTimeout(() => ts.remove(id), 0);
+      }
+    };
+    const jam = setTimeout(() => akhiri(true), batasMs);
     id = ts.render(wadah, {
       sitekey: kunciSitus,
       language: bahasa === "id" ? "id" : "en",
       appearance: "interaction-only",
-      callback: (t) => {
-        clearTimeout(jam);
-        ok(t);
-        setTimeout(() => ts.remove(id), 0);
-      },
-      "error-callback": () => {
-        clearTimeout(jam);
-        gagal(new Error("turnstile"));
-      },
+      callback: (t) => akhiri(false, t),
+      "before-interactive-callback": () => clearTimeout(jam),
+      "error-callback": () => akhiri(true),
+      "timeout-callback": () => akhiri(true),
+      "expired-callback": () => akhiri(true),
     });
   });
 }

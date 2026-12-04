@@ -1,0 +1,57 @@
+// Turnstile di panel chat: cek tanpa interaksi dibatasi waktu, tetapi begitu kotak centang muncul kita menunggu
+// pengunjung (dulu kotak dihapus beberapa detik setelah muncul karena jam 20 detik tetap jalan).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { tokenTurnstile } from "../components/izubot/obrolan/api.js";
+import { TEKS } from "../components/izubot/obrolan/teks.js";
+
+// Tiruan window.turnstile: skenario menentukan callback mana yang dipanggil dan kapan.
+function pasang(skenario) {
+  const dihapus = [];
+  globalThis.document = {};
+  globalThis.window = {
+    turnstile: {
+      render(_wadah, o) {
+        skenario(o);
+        return "w1";
+      },
+      remove: (id) => dihapus.push(id),
+    },
+  };
+  return dihapus;
+}
+const tunda = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("turnstile: kotak centang muncul, pengunjung mencentang lewat dari batas cek otomatis, token tetap diterima", async () => {
+  const dihapus = pasang((o) => {
+    setTimeout(() => o["before-interactive-callback"](), 5);
+    setTimeout(() => o.callback("token-ok"), 80);
+  });
+  assert.equal(await tokenTurnstile({}, "kunci", "en", 20), "token-ok");
+  await tunda(5);
+  assert.deepEqual(dihapus, ["w1"]);
+});
+
+test("turnstile: tanpa jawaban dan tanpa kotak centang, gagal di batas waktu dan widget dibersihkan", async () => {
+  const dihapus = pasang(() => {});
+  await assert.rejects(tokenTurnstile({}, "kunci", "en", 20), /turnstile/);
+  assert.deepEqual(dihapus, ["w1"]);
+});
+
+test("turnstile: kotak centang dibiarkan sampai Turnstile sendiri menyerah, gagal sekali saja", async () => {
+  const dihapus = pasang((o) => {
+    o["before-interactive-callback"]();
+    setTimeout(() => o["timeout-callback"](), 40);
+    setTimeout(() => o.callback("terlambat"), 60);
+  });
+  await assert.rejects(tokenTurnstile({}, "kunci", "id", 20), /turnstile/);
+  await tunda(40);
+  assert.deepEqual(dihapus, ["w1"]);
+});
+
+test("turnstile: pesan gagal mengarah ke tombol Coba lagi, bukan muat ulang halaman", () => {
+  assert.doesNotMatch(TEKS.en.galat.turnstile, /reload/i);
+  assert.doesNotMatch(TEKS.id.galat.turnstile, /muat ulang/i);
+  assert.match(TEKS.en.galat.turnstile, new RegExp(TEKS.en.ulangi));
+  assert.match(TEKS.id.galat.turnstile, new RegExp(TEKS.id.ulangi));
+});
