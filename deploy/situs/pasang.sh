@@ -109,7 +109,7 @@ case "${1:-}" in
         systemctl --user stop portofolio-web-uji 2>/dev/null || true
         systemd-run --user --unit portofolio-web-uji -p MemoryMax=120M \
           /usr/local/bin/cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:$PORT" >/dev/null
-        for _ in $(seq 1 30); do
+        for _ in $(seq 1 60); do
           a=$(journalctl --user -u portofolio-web-uji --no-pager -o cat | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -n1)
           [[ -n "$a" ]] && { echo "$a"; exit 0; }
           sleep 1
