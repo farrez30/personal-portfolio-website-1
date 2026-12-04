@@ -167,7 +167,8 @@ test("komponen: jeda gerak situs, gerak dikurangi, tombol 44 px, label dua bahas
   assert.doesNotMatch(jsx, /^import .*pegas/m);
   assert.match(jsx, /m\.tempel\(svg\.current, /, "gambar ditempel per atribut, bukan innerHTML tiap bingkai");
   assert.doesNotMatch(jsx, /innerHTML/);
-  assert.match(jsx, /if \(tr\.current \|\| jatah\.boleh\(\)\)/, "HP lambat: gambar dijatah (kecuali selama transisi), fisika tetap tiap bingkai");
+  assert.match(jsx, /if \(sibuk \|\| jatah\.boleh\(\)\)/, "HP lambat: gambar dijatah, fisika tetap tiap bingkai");
+  assert.match(jsx, /const sibuk = tr\.current \|\| pulang\.current \|\| sr\.fase !== "darat"/, "transisi, seret, dan pulang digambar tiap bingkai");
   assert.match(jsx, /localStorage, KUNCI_TUTUP/);
   assert.match(jsx, /sessionStorage, KUNCI_SAPA/);
   for (const kata of ["Panggil Izubot", "Call Izubot", "Sembunyikan Izubot", "Hide Izubot"]) assert.ok(jsx.includes(kata), kata);
