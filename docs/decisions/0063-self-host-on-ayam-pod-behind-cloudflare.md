@@ -1,0 +1,50 @@
+# 0063. Self-host the site on ayam-pod behind Cloudflare
+
+- Date: 2026-12-04
+- Status: Accepted (not built yet: waiting for the personal domain)
+
+## Context
+On 4 Dec 2026 the redeploy of PR #206 hit Vercel Hobby's limit of 100 deployments a day
+(`api-deployments-free-per-day`). Farrez asked why the site should not move to his own VPS, and said he wants a CDN.
+A personal domain is being bought in another session. ayam-pod (Sumopod, Jakarta, 2 vCPU, 7.4 GB RAM, 5.6 GB free,
+58 GB disk free, load about 0.05) already runs Hermes, LiteLLM, Agent OS and the Rust API (ADR 0060).
+
+## Options considered
+1. **Everything on ayam-pod, with Cloudflare proxying the new domain (chosen).**
+2. Front end on Cloudflare Workers or Pages after the SvelteKit rewrite, API on ayam-pod (the agent's recommendation).
+3. Cloudflare only. Rejected: the Rust API and its rate limits still need a server.
+
+## Decision (decided by: Farrez)
+Option 1. The Next.js site runs on ayam-pod as `output: "standalone"`, reached only through a named Cloudflare Tunnel
+on the new domain, with the API on `api.<domain>` in the same tunnel. Vercel stays live until the cut-over, and a
+rollback means pointing DNS back at it.
+
+## Reasoning
+In Farrez's words: "kenapa kita tidak pindahkan saja ke vps pribadi saya?" and "pengen cdn juga". The agent rated this
+5/10 against 8/10 for option 2. Under option 1 HTML is rendered in Jakarta for every visitor, and the site goes down
+with the VPS. Option 1 is faster to ship, and it does not wait for the rewrite.
+
+## Facts checked (Cloudflare and Next.js docs, read 4 Dec 2026)
+- Free plan caches by extension. HTML, JSON, `.glb`, `.gltf` and `.wav` are not cached by default. It allows 10 Cache
+  Rules and 5 WAF custom rules. The largest cacheable file is 512 MB, and request bodies are capped at 100 MB.
+- A tunnel hostname inherits the zone's cache and WAF rules. Tunnel is listed for all plans, but no bandwidth figure
+  is published.
+- Dynamic Next pages send `private, no-store`. Hashed assets send `immutable`. Cloudflare warns against `s-maxage`
+  together with `stale-while-revalidate`, which is the pair ISR sends.
+- The self-serve terms let Cloudflare limit a site whose traffic is a "disproportionate" share of large files. The
+  clause gives no number. `public/` holds 199 MB, including 76 MB of music, so treat this as a grey area.
+
+## Consequences
+- CDN gain: static assets only, plus one Cache Rule for `.glb`, `.wav` and `/musik`. HTML is not cached at the edge
+  until pages are prerendered. Do not use "cache everything", because of `/admin`, `/api` and the bank routes.
+- Build on the PC (Docker), not on the VPS. A Next build would starve Hermes on 2 cores. Ship `.next/standalone`
+  plus `public` and `.next/static`, and delete any copied `.env`.
+- `PAYLOAD_SECRET` is a sensitive Vercel variable and cannot be read back. Either take it from Bitwarden or rotate it.
+  Rotating it is assumed to log out admin sessions only; this is unverified.
+- The Payload database is in Neon `aws-us-east-1`. A cache miss from Jakarta costs about 230 ms per query, where on
+  Vercel it was next to the database. `unstable_cache` (1 hour) hides most of it. Moving the database to Singapore
+  is a follow-up.
+- Zone rewrites to the Lab and bank-gerak Vercel projects keep working as plain proxies. This was read from
+  `next.config.mjs` and has not been run.
+- Revisit when the SvelteKit rewrite ships (option 2 becomes cheap), if the VPS gets overloaded, or if Cloudflare
+  flags the large files.
