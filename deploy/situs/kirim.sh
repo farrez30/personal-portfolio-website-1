@@ -67,5 +67,5 @@ unset U SANDI
 gzip -1 "$TARF"
 echo "hasil build: $(du -h "$TARF.gz" | cut -f1) ($(wc -l <<<"$DAFTAR") entri), bersih dari .env dan sandi"
 kirim_skrip
-scp -q -o BatchMode=yes "$TARF.gz""$HOST:portofolio-web/masuk/$RILIS.tar.gz"
+scp -q -o BatchMode=yes "$TARF.gz" "$HOST:portofolio-web/masuk/$RILIS.tar.gz"
 "${SSH[@]}" "bash ~/portofolio-web/pasang.sh node >/dev/null && bash ~/portofolio-web/pasang.sh pasang $RILIS"
