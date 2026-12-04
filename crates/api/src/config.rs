@@ -17,6 +17,157 @@ pub struct Config {
     pub bank_batas_gagal: i32,
     pub bank_jendela: Duration,
     pub db_maks_koneksi: u32,
+    pub coret: KonfigCoret,
+}
+
+/// Obrolan Coret. Semua opsional, supaya deploy bank yang sudah jalan tetap naik tanpa env baru.
+pub struct KonfigCoret {
+    pub turnstile_rahasia: Option<String>,
+    /// Hanya untuk dev dan uji: sesi dibuat tanpa Turnstile.
+    pub tanpa_turnstile: bool,
+    pub turnstile_url: String,
+    pub turnstile_waktu: Duration,
+    pub llm_url: String,
+    pub llm_kunci: Option<String>,
+    pub model_murah: String,
+    pub model_kuat: String,
+    pub max_token: u32,
+    pub llm_waktu: Duration,
+    pub knn_ambang: f64,
+    pub plafon_harian_mikro: i64,
+    pub anggaran_bulan_usd: f64,
+    /// (model, USD per juta token masuk, USD per juta token keluar)
+    pub harga: Vec<(String, f64, f64)>,
+    pub serentak: usize,
+    pub host_tambahan: Vec<String>,
+    pub pemakaian_kunci: Option<Vec<u8>>,
+    pub detak: Duration,
+}
+
+impl Default for KonfigCoret {
+    fn default() -> Self {
+        Self {
+            turnstile_rahasia: None,
+            tanpa_turnstile: false,
+            turnstile_url: "https://challenges.cloudflare.com".into(),
+            turnstile_waktu: Duration::from_secs(5),
+            llm_url: "http://127.0.0.1:4000".into(),
+            llm_kunci: None,
+            model_murah: "cepat".into(),
+            model_kuat: "gemini".into(),
+            max_token: 400,
+            llm_waktu: Duration::from_secs(25),
+            knn_ambang: 0.62,
+            plafon_harian_mikro: 160_000,
+            anggaran_bulan_usd: 5.0,
+            harga: baca_harga(HARGA_BAWAAN).expect("harga bawaan sah"),
+            serentak: 4,
+            host_tambahan: Vec::new(),
+            pemakaian_kunci: None,
+            detak: Duration::from_secs(20),
+        }
+    }
+}
+
+const HARGA_BAWAAN: &str = "cepat=0.15:0.60,gemini=0.50:3.00";
+
+/// `model=masuk:keluar,...`, USD per juta token.
+pub fn baca_harga(s: &str) -> Result<Vec<(String, f64, f64)>, String> {
+    let mut v = Vec::new();
+    for bagian in s.split(',').map(str::trim).filter(|b| !b.is_empty()) {
+        let salah = || format!("CORET_HARGA tidak sah di {bagian:?} (contoh: cepat=0.15:0.60)");
+        let (model, angka) = bagian.split_once('=').ok_or_else(salah)?;
+        let (masuk, keluar) = angka.split_once(':').ok_or_else(salah)?;
+        let masuk: f64 = masuk.trim().parse().map_err(|_| salah())?;
+        let keluar: f64 = keluar.trim().parse().map_err(|_| salah())?;
+        if model.trim().is_empty() || !(masuk >= 0.0 && keluar >= 0.0 && masuk.is_finite() && keluar.is_finite()) {
+            return Err(salah());
+        }
+        v.push((model.trim().to_string(), masuk, keluar));
+    }
+    if v.is_empty() {
+        return Err("CORET_HARGA kosong".into());
+    }
+    Ok(v)
+}
+
+fn opsional(nama: &str) -> Option<String> {
+    std::env::var(nama).ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty())
+}
+
+fn usd_ke_mikro(nama: &str, bawaan: f64) -> Result<i64, String> {
+    let usd: f64 = angka(nama, bawaan)?;
+    if !(usd.is_finite() && usd >= 0.0) {
+        return Err(format!("{nama} harus angka tidak negatif"));
+    }
+    Ok((usd * 1_000_000.0).round() as i64)
+}
+
+impl KonfigCoret {
+    pub fn dari_env() -> Result<Self, String> {
+        let b = Self::default();
+        let pemakaian_kunci = match opsional("PEMAKAIAN_KUNCI") {
+            Some(v) if v.len() < 32 => return Err("PEMAKAIAN_KUNCI minimal 32 karakter".into()),
+            v => v.map(String::into_bytes),
+        };
+        let knn_ambang: f64 = angka("CORET_KNN_AMBANG", b.knn_ambang)?;
+        if !(0.0..=1.0).contains(&knn_ambang) {
+            return Err("CORET_KNN_AMBANG harus 0 sampai 1".into());
+        }
+        let serentak: usize = angka("CORET_SERENTAK", b.serentak)?;
+        if serentak == 0 {
+            return Err("CORET_SERENTAK minimal 1".into());
+        }
+        Ok(Self {
+            turnstile_rahasia: opsional("TURNSTILE_RAHASIA"),
+            tanpa_turnstile: opsional("CORET_TANPA_TURNSTILE").as_deref() == Some("1"),
+            turnstile_url: opsional("TURNSTILE_URL").unwrap_or(b.turnstile_url).trim_end_matches('/').to_string(),
+            llm_url: opsional("CORET_LLM_URL").unwrap_or(b.llm_url).trim_end_matches('/').to_string(),
+            llm_kunci: opsional("CORET_LLM_KUNCI"),
+            model_murah: opsional("CORET_MODEL_MURAH").unwrap_or(b.model_murah),
+            model_kuat: opsional("CORET_MODEL_KUAT").unwrap_or(b.model_kuat),
+            max_token: angka("CORET_MAX_TOKEN", b.max_token)?,
+            knn_ambang,
+            plafon_harian_mikro: usd_ke_mikro("CORET_PLAFON_HARIAN_USD", 0.16)?,
+            anggaran_bulan_usd: angka("CORET_ANGGARAN_BULAN_USD", b.anggaran_bulan_usd)?,
+            harga: match opsional("CORET_HARGA") {
+                Some(h) => baca_harga(&h)?,
+                None => b.harga,
+            },
+            serentak,
+            host_tambahan: opsional("CORET_HOST_TAMBAHAN")
+                .unwrap_or_default()
+                .split(',')
+                .map(|h| h.trim().to_ascii_lowercase())
+                .filter(|h| !h.is_empty())
+                .collect(),
+            pemakaian_kunci,
+            ..b
+        })
+    }
+}
+
+impl std::fmt::Debug for KonfigCoret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let rahasia = |v: bool| if v { "<disembunyikan>" } else { "<kosong>" };
+        f.debug_struct("KonfigCoret")
+            .field("turnstile_rahasia", &rahasia(self.turnstile_rahasia.is_some()))
+            .field("tanpa_turnstile", &self.tanpa_turnstile)
+            .field("turnstile_url", &self.turnstile_url)
+            .field("llm_url", &self.llm_url)
+            .field("llm_kunci", &rahasia(self.llm_kunci.is_some()))
+            .field("model_murah", &self.model_murah)
+            .field("model_kuat", &self.model_kuat)
+            .field("max_token", &self.max_token)
+            .field("knn_ambang", &self.knn_ambang)
+            .field("plafon_harian_mikro", &self.plafon_harian_mikro)
+            .field("anggaran_bulan_usd", &self.anggaran_bulan_usd)
+            .field("harga", &self.harga)
+            .field("serentak", &self.serentak)
+            .field("host_tambahan", &self.host_tambahan)
+            .field("pemakaian_kunci", &rahasia(self.pemakaian_kunci.is_some()))
+            .finish()
+    }
 }
 
 fn wajib(nama: &str) -> Result<String, String> {
@@ -69,6 +220,7 @@ impl Config {
             bank_batas_gagal: angka("BANK_BATAS_GAGAL", 10)?,
             bank_jendela: Duration::from_secs(angka("BANK_JENDELA_DETIK", 900)?),
             db_maks_koneksi: angka("DB_MAKS_KONEKSI", 5)?,
+            coret: KonfigCoret::dari_env()?,
         })
     }
 }
@@ -85,6 +237,36 @@ impl std::fmt::Debug for Config {
             .field("bank_batas_gagal", &self.bank_batas_gagal)
             .field("bank_jendela", &self.bank_jendela)
             .field("db_maks_koneksi", &self.db_maks_koneksi)
+            .field("coret", &self.coret)
             .finish()
+    }
+}
+
+#[cfg(test)]
+mod uji {
+    use super::*;
+
+    #[test]
+    fn harga_dibaca_dan_yang_rusak_ditolak() {
+        let h = baca_harga(" cepat=0.15:0.60 , gemini=0.5:3").unwrap();
+        assert_eq!(h, vec![("cepat".into(), 0.15, 0.60), ("gemini".into(), 0.5, 3.0)]);
+        for buruk in ["", "cepat", "cepat=0.1", "=0.1:0.2", "a=x:1", "a=-1:1", "a=1:NaN"] {
+            assert!(baca_harga(buruk).is_err(), "{buruk:?}");
+        }
+    }
+
+    #[test]
+    fn debug_coret_tidak_mencetak_rahasia() {
+        let k = KonfigCoret {
+            turnstile_rahasia: Some("rahasia-turnstile".into()),
+            llm_kunci: Some("sk-rahasia-llm".into()),
+            pemakaian_kunci: Some(b"rahasia-pemakaian-panjang-sekali-32".to_vec()),
+            ..Default::default()
+        };
+        let d = format!("{k:?}");
+        for r in ["rahasia-turnstile", "sk-rahasia-llm", "rahasia-pemakaian"] {
+            assert!(!d.contains(r), "{d}");
+        }
+        assert!(d.contains("<disembunyikan>"));
     }
 }

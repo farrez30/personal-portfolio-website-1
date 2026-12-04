@@ -99,6 +99,14 @@ export function buatGerak({ acak = true, benih = 7 } = {}) {
       pada(0.18, () => { s.rot.t = -8; tangan([18, 70], [100, 54]); bentukKa = 'tunjuk'; s.sikuKa.t = 0.2; s.sq.t = -0.06; s.x.t = 4; mulut = 'o'; s.sKa.t = 26; s.lKa.t = 0; s.sKi.t = -6; s.lKi.t = 0.35 })
       pada(0.45, () => { mulut = 'senyum' })
       pada(1.5, () => { s.rot.t = 0; s.x.t = 0; s.sq.t = 0; mata = 'buka'; s.sKa.t = 12; s.sKi.t = 12; s.lKi.t = 0; aksi = 'idle' })
+    } else if (nama === 'tunjukKiri' || nama === 'tunjukAtas') {
+      // menunjuk ke bagian halaman yang dituju chat: Coret di pojok kanan bawah, jadi isinya selalu di kiri atau di atas
+      const atas = nama === 'tunjukAtas'
+      lihat = atas ? [40, -20] : [-14, 46]
+      pada(0, () => { s.rot.t = -9; tangan([36, 82], [76, 82]); s.sikuKi.t = -0.6; s.sq.t = 0.1; mata = 'lirik'; s.lKi.t = 0.4 })
+      pada(0.18, () => { s.rot.t = atas ? 0 : 8; tangan(atas ? [26, 8] : [0, 52], [82, 70]); bentukKi = 'tunjuk'; s.sikuKi.t = 0.2; s.sq.t = -0.06; s.x.t = atas ? 0 : -4; mulut = 'o'; s.sKi.t = 20; s.lKa.t = 0.35 })
+      pada(0.45, () => { mulut = 'senyum' })
+      pada(1.6, () => { s.rot.t = 0; s.x.t = 0; s.sq.t = 0; mata = 'buka'; s.sKa.t = 12; s.sKi.t = 12; s.lKa.t = 0; aksi = 'idle' })
     } else if (nama === 'fly') {
       pada(0, () => { s.sq.t = 0.12; s.lKi.t = 0.8; s.lKa.t = 0.8; s.sKi.t = 20; s.sKa.t = 20; tangan([22, 86], [78, 86]) })
       pada(0.15, () => { s.x.t = 26; s.y.t = -24; s.sq.t = 0 })

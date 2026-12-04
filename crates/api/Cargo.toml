@@ -24,6 +24,8 @@ time = { version = "0.3.55", features = ["serde", "parsing", "formatting", "macr
 uuid = { version = "1.29", features = ["serde"] }
 rand = "0.10"
 unicode-normalization = "0.1"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "form", "stream"] }
+futures-util = "0.3.34"
 
 [dev-dependencies]
 http-body-util.workspace = true
