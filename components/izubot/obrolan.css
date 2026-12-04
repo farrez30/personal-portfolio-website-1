@@ -6,7 +6,7 @@
   width: min(22rem, calc(100vw - 1.5rem));
   max-height: min(30rem, calc(100dvh - 13rem));
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
   margin-bottom: 0.6rem;
   background: var(--bg-2);
   color: var(--ink);
@@ -410,3 +410,12 @@
     scroll-behavior: auto;
   }
 }
+
+/* Baris tetap per bagian: konfirmasi hapus kadang tidak ada, dan tanpa ini daftar pesan bergeser ke baris "auto",
+   lepas dari batas tinggi, lalu meluap ke bawah kolom ketik. */
+.obrolan__kepala { grid-row: 1; }
+.obrolan__konfirmasi { grid-row: 2; }
+.obrolan__daftar { grid-row: 3; }
+.obrolan__form { grid-row: 4; }
+.obrolan__privasi { grid-row: 5; }
+.obrolan__ts { grid-row: 6; }

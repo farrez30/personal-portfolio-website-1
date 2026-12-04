@@ -702,6 +702,8 @@ impl Jalan {
                 "stream": true,
                 "stream_options": { "include_usage": true },
                 "max_tokens": k.max_token,
+                // model penalaran (gpt-oss di "cepat") menghabiskan max_tokens untuk berpikir dan menjawab kosong
+                "reasoning_effort": "low",
                 "temperature": 0.4,
                 "messages": pesan,
             });

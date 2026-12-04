@@ -550,6 +550,7 @@ async fn tingkat_dua_mengalir_dan_keluarannya_disaring(db: PgPool) {
     let isi = p.isi.lock().unwrap()[0].clone();
     assert_eq!(isi["stream"], true);
     assert_eq!(isi["stream_options"]["include_usage"], true);
+    assert_eq!(isi["reasoning_effort"], "low", "model penalaran harus diberi effort rendah");
     assert_eq!(isi["max_tokens"], 400);
     let pesan = isi["messages"].as_array().unwrap();
     assert_eq!(pesan[0]["role"], "system");

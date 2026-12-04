@@ -464,7 +464,7 @@ VARIAN.gelembung = {
 const DATANG = { a: [-170, -70], k: [-10, 120], b: [50, 97] };
 const PERGI = { a: [50, 97], k: [150, 70], b: [-170, -90] };
 VARIAN.selancar = {
-  durasi: { keluar: 1.7, masuk: 1.75 },
+  durasi: { keluar: 1.7, masuk: 1.5 },
   keluar(u, o) {
     const { warna, latar } = o;
     const pipih = lerp(1, 0.24, halus(tahap(u, 0, 0.18)));
@@ -498,12 +498,12 @@ VARIAN.selancar = {
     // cakram kosong jatuh dari atas ke pojok, memantul, lalu berdiri menghadap depan jadi peluncur
     const jatuh = jepit(pegasT(u - 0.98, 0.62, 15), 0, 1.03);
     const yJatuh = lerp(-60, o.pusat[1] + o.jari - 4, jatuh);
-    const berdiri = halus(tahap(u, 1.32, 1.6));
+    const berdiri = halus(tahap(u, 1.1, 1.38));
     return {
       ubah: u < 0.45 ? { dy: -lompat - naik * 4 } : pergi >= 1 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: titik.y - 4 - KAKI[1], miring },
       defs: "",
       bungkus: "",
-      bawah: (jejakTitik.length ? jejak(jejakTitik, warna) : "") + (berdiri > 0 ? peluncur({ ...o, gepeng: [1 + goyang(u - 1.6, 0.1, 22, 8), lerp(0.24, 1, berdiri)], muka: tahap(u, 1.45, 1.7) }) : ""),
+      bawah: (jejakTitik.length ? jejak(jejakTitik, warna) : "") + (berdiri > 0 ? peluncur({ ...o, gepeng: [1 + goyang(u - 1.38, 0.1, 22, 8), lerp(0.24, 1, berdiri)], muka: tahap(u, 1.2, 1.45) }) : ""),
       atas:
         (u < 1.0 ? cakram(posCakram[0], posCakram[1] + (u < 0.45 ? 0 : 4), miring, warna, latar, halus(tahap(u, 0, 0.1)) * (1 - tahap(u, 0.94, 1.0))) : "") +
         (u >= 0.98 && berdiri < 1 ? cakram(o.pusat[0], yJatuh, goyang(u - 1.15, 12, 16, 6), warna, latar, 1 - berdiri) : ""),

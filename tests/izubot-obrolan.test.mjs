@@ -312,3 +312,13 @@ test("fakta: berkas konteks LLM sama dengan konten publik situs dan tidak memuat
   assert.equal(isi, susunFakta(), "jalankan: node scripts/izubot-fakta.mjs");
   assert.doesNotMatch(isi, /sk-|api[_-]?key|password|sandi|BANK_|PAYLOAD_SECRET|postgres(ql)?:\/\//i);
 });
+
+test("panel: tiap bagian punya baris grid tetap, supaya daftar pesan tidak meluap ke bawah kolom ketik", () => {
+  const css = baca("components/izubot/obrolan.css");
+  const baris = css.match(/grid-template-rows:\s*([^;]+);/)[1].trim().split(/\s+(?![^(]*\))/);
+  assert.equal(baris.length, 6);
+  assert.match(baris[2], /minmax\(0, 1fr\)/);
+  for (const [kelas, n] of [["kepala", 1], ["konfirmasi", 2], ["daftar", 3], ["form", 4], ["privasi", 5], ["ts", 6]]) {
+    assert.match(css, new RegExp(`\.obrolan__${kelas} \{ grid-row: ${n}; \}`), kelas);
+  }
+});

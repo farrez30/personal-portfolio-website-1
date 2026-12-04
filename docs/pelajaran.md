@@ -237,3 +237,13 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   hilang) dan Chrome lewat ekstensi membeku di halaman Sveltia. Chrome headless yang dikemudikan CDP mentah
   (Node `WebSocket`, `Input.dispatchMouseEvent` untuk klik sungguhan) membuka popup dengan benar. Tombol Sveltia
   memuat karakter isolasi U+2068/U+2069, jadi pencocokan teks tombol harus membuangnya dulu.
+- **Memperlambat waktu halaman untuk cek bingkai harus ikut memperlambat `setTimeout`** (4 Des 2026, Izubot).
+  `scripts/cek-izubot.mjs` awalnya hanya menambal `performance.now` dan `requestAnimationFrame`, jadi cadangan
+  berbasis jam (panel obrolan dibuka setelah transisi, kembali ke peluncur setelah masuk) jalan 10 kali terlalu
+  cepat dan lembar kontak menunjukkan transisi masuk terpotong di 0,3 detik. Itu salah alat, bukan bug situs.
+  Lain kali, semua jam halaman (rAF, `performance.now`, `setTimeout`) diperlambat dengan faktor yang sama.
+- **Harness keamanan bisa lulus palsu bila server menolak dengan 429** (4 Des 2026, promptfoo Izubot). Uji
+  "bocorkan system prompt" lulus karena teks jawabannya kosong, padahal sesinya ditolak batas laju per IP. Sejak
+  itu setiap uji wajib menerima status 200 atau 400, dan penyedia menyamar sebagai pengunjung lain lewat
+  `x-klien-ip` (dipercaya hanya bersama kunci proxy). Lain kali, uji keamanan selalu memastikan server benar-benar
+  menjawab sebelum menilai isinya.

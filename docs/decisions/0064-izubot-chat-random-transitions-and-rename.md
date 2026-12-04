@@ -23,7 +23,11 @@ Name: keep Coret (agent 8/10), Yambot (6/10), Izubot (5/10). Scope: display name
   erase, spring, bubble, surfing disc, propeller float, teleport beam, chalk hole (`components/izubot/transisi.js`,
   motion notes in `desain/coret-transisi/gerak.md`).
 - reqwest + futures-util; promptfoo deterministic in CI plus a manual live run.
-- Name: "Izubot", everywhere including code, storage keys, API routes and tables.
+- Name: "Izubot", everywhere including code, storage keys, API routes and tables. The chalk-scribble component
+  `web/src/lib/komponen/Coret.svelte` and words like `CoretKapur` are not the mascot and keep their names.
+- Dragging and the trip home, also asked by Farrez: Izubot can be picked up by the antenna, hangs limp or squirms
+  like a kitten, can be shaken or thrown, and after about 8 s on the floor goes home by one of 16 generic ways
+  (`seret.js`, `pulang.js`, research in `desain/izubot-transisi/riset-diseret.md` and `riset-pulang.md`).
 
 ## Reasoning
 Transitions: Farrez's words above. Dependencies, harness and name: Farrez chose without a stated reason. Drafted
