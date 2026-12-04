@@ -49,23 +49,23 @@ U=$(url_db); [[ "$U" == postgres* ]] || { echo "connection string Neon tidak did
   printf 'DATABASE_URI=%s\nPAYLOAD_SECRET=%s\n' "$U" "$(openssl rand -hex 32)"; } > "$RAHASIA"
 echo "env build: $(grep -c '=' "$RAHASIA") baris"
 
-KELUAR="$KERJA/keluar"
+# Keluaran langsung tar: standalone memuat symlink (.next/node_modules/pg-<hash>) yang tidak bisa dibuat
+# di NTFS tanpa hak admin, jadi jangan dibongkar di Windows. Server Linux yang membongkarnya.
+TARF="$KERJA/rilis.tar"
 DOCKER_BUILDKIT=1 docker build -q -f "$SUMBER/deploy/situs/Dockerfile" \
   --secret "id=env,src=$(cygpath -m "$RAHASIA" 2>/dev/null || echo "$RAHASIA")" \
-  --output "type=local,dest=$(cygpath -m "$KELUAR" 2>/dev/null || echo "$KELUAR")" "$(cygpath -m "$SUMBER" 2>/dev/null || echo "$SUMBER")"
+  --output "type=tar,dest=$(cygpath -m "$TARF" 2>/dev/null || echo "$TARF")" "$(cygpath -m "$SUMBER" 2>/dev/null || echo "$SUMBER")"
 rm -f "$RAHASIA"
 
-# Hasil build tidak boleh memuat .env atau connection string.
-[[ -f "$KELUAR/server.js" ]] || { echo "server.js tidak ada di hasil build" >&2; exit 1; }
-if find "$KELUAR" -maxdepth 2 -name '.env*' | grep -q .; then echo "hasil build memuat .env" >&2; exit 1; fi
+# Hasil build tidak boleh memuat .env atau sandi database.
+DAFTAR=$(tar -tf "$TARF")
+grep -qx '\(\./\)\?server\.js' <<<"$DAFTAR" || { echo "server.js tidak ada di hasil build" >&2; exit 1; }
+if grep -qE '(^|/)\.env[^/]*$' <<<"$DAFTAR"; then echo "hasil build memuat .env" >&2; exit 1; fi
 SANDI=${U#*://*:}; SANDI=${SANDI%%@*}
-if grep -rqFf <(printf '%s\n' "$SANDI") "$KELUAR"; then echo "sandi database ditemukan di hasil build" >&2; exit 1; fi
+if tar -xOf "$TARF" | grep -aqFf <(printf '%s\n' "$SANDI"); then echo "sandi database ditemukan di hasil build" >&2; exit 1; fi
 unset U SANDI
-echo "hasil build: $(du -sh "$KELUAR" | cut -f1), bersih dari .env dan sandi"
-
-# tar.exe Windows: GNU tar Git for Windows membaca D:\ sebagai host:jalur.
-TAR=tar; [[ -x /c/Windows/System32/tar.exe ]] && TAR=/c/Windows/System32/tar.exe
-( cd "$KELUAR" && "$TAR" -czf ../rilis.tar.gz . )
+gzip -1 "$TARF"
+echo "hasil build: $(du -h "$TARF.gz" | cut -f1) ($(wc -l <<<"$DAFTAR") entri), bersih dari .env dan sandi"
 kirim_skrip
-scp -q -o BatchMode=yes "$KERJA/rilis.tar.gz" "$HOST:portofolio-web/masuk/$RILIS.tar.gz"
+scp -q -o BatchMode=yes "$TARF.gz""$HOST:portofolio-web/masuk/$RILIS.tar.gz"
 "${SSH[@]}" "bash ~/portofolio-web/pasang.sh node >/dev/null && bash ~/portofolio-web/pasang.sh pasang $RILIS"
