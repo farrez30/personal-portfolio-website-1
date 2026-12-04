@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Build situs di PC lalu pasang di ayam-pod (ADR 0063). Jalankan dari Git Bash di akar repo:
+#   deploy/situs/kirim.sh [ref]        build ref (bawaan origin/master), kirim, pasang, cek
+#   deploy/situs/kirim.sh --env        kirim DATABASE_URI dari Neon ke env server (tanpa dicetak)
+# Butuh: Docker Desktop, neonctl yang sudah login, ssh alias ayam-pod, .env berisi NEXT_PUBLIC_* di checkout utama.
+set -euo pipefail
+NEON_PROYEK=winter-pond-19956072   # farrez-portfolio (us-east-1), satu-satunya role: neondb_owner
+HOST=ayam-pod
+AKAR=$(git rev-parse --show-toplevel)
+ENV_PUBLIK=${ENV_PUBLIK:-$(git rev-parse --path-format=absolute --git-common-dir)/../.env}
+SSH=(ssh -n -o BatchMode=yes -o ConnectTimeout=15 "$HOST")
+
+url_db() { neonctl connection-string --project-id "$NEON_PROYEK" --database-name neondb --role-name neondb_owner --pooled 2>/dev/null; }
+
+kirim_skrip() {
+  "${SSH[@]}" 'mkdir -p ~/portofolio-web/masuk'
+  scp -q -o BatchMode=yes "$AKAR/deploy/situs/pasang.sh" "$AKAR/deploy/situs/portofolio-web.service" "$HOST:portofolio-web/"
+  "${SSH[@]}" 'chmod 755 ~/portofolio-web/pasang.sh && sed -i "s/\r$//" ~/portofolio-web/pasang.sh ~/portofolio-web/portofolio-web.service'
+}
+
+if [[ "${1:-}" == "--env" ]]; then
+  kirim_skrip
+  u=$(url_db); [[ "$u" == postgres* ]] || { echo "connection string Neon tidak didapat" >&2; exit 1; }
+  printf 'DATABASE_URI=%s\n' "$u" | ssh -o BatchMode=yes "$HOST" 'bash ~/portofolio-web/pasang.sh env'
+  unset u
+  exit 0
+fi
+
+REF=${1:-origin/master}
+git fetch -q origin
+SHA=$(git rev-parse --short=12 "$REF")
+RILIS="$(date +%Y%m%d-%H%M)-$SHA"
+KERJA=$(mktemp -d "${SITUS_KERJA:-/d/Temp}/situs-XXXXXX")
+SUMBER="$KERJA/sumber"
+RAHASIA="$KERJA/env"
+bersih() {
+  rm -f "$RAHASIA"
+  git -C "$AKAR" worktree remove --force "$SUMBER" >/dev/null 2>&1 || true
+  rm -rf "$KERJA"
+}
+trap bersih EXIT
+
+git -C "$AKAR" worktree add -q --detach "$SUMBER" "$REF"
+
+# Env build: NEXT_PUBLIC_* (nilainya ikut tertanam di bundel, sama seperti di Vercel), DATABASE_URI supaya halaman
+# statis dirender dari CMS, PAYLOAD_SECRET sekali pakai (hanya syarat payload.config saat build, tidak tersimpan).
+U=$(url_db); [[ "$U" == postgres* ]] || { echo "connection string Neon tidak didapat" >&2; exit 1; }
+{ grep -E '^NEXT_PUBLIC_[A-Z_]+=' "$ENV_PUBLIK" | tr -d '\r'
+  printf 'DATABASE_URI=%s\nPAYLOAD_SECRET=%s\n' "$U" "$(openssl rand -hex 32)"; } > "$RAHASIA"
+echo "env build: $(grep -c '=' "$RAHASIA") baris"
+
+KELUAR="$KERJA/keluar"
+DOCKER_BUILDKIT=1 docker build -q -f "$SUMBER/deploy/situs/Dockerfile" \
+  --secret "id=env,src=$(cygpath -m "$RAHASIA" 2>/dev/null || echo "$RAHASIA")" \
+  --output "type=local,dest=$(cygpath -m "$KELUAR" 2>/dev/null || echo "$KELUAR")" "$(cygpath -m "$SUMBER" 2>/dev/null || echo "$SUMBER")"
+rm -f "$RAHASIA"
+
+# Hasil build tidak boleh memuat .env atau connection string.
+[[ -f "$KELUAR/server.js" ]] || { echo "server.js tidak ada di hasil build" >&2; exit 1; }
+if find "$KELUAR" -maxdepth 2 -name '.env*' | grep -q .; then echo "hasil build memuat .env" >&2; exit 1; fi
+SANDI=${U#*://*:}; SANDI=${SANDI%%@*}
+if grep -rqFf <(printf '%s\n' "$SANDI") "$KELUAR"; then echo "sandi database ditemukan di hasil build" >&2; exit 1; fi
+unset U SANDI
+echo "hasil build: $(du -sh "$KELUAR" | cut -f1), bersih dari .env dan sandi"
+
+# tar.exe Windows: GNU tar Git for Windows membaca D:\ sebagai host:jalur.
+TAR=tar; [[ -x /c/Windows/System32/tar.exe ]] && TAR=/c/Windows/System32/tar.exe
+( cd "$KELUAR" && "$TAR" -czf ../rilis.tar.gz . )
+kirim_skrip
+scp -q -o BatchMode=yes "$KERJA/rilis.tar.gz" "$HOST:portofolio-web/masuk/$RILIS.tar.gz"
+"${SSH[@]}" "bash ~/portofolio-web/pasang.sh node >/dev/null && bash ~/portofolio-web/pasang.sh pasang $RILIS"

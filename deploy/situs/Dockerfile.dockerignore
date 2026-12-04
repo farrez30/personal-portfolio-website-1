@@ -1,0 +1,13 @@
+.git
+.github
+.claude
+.next
+.env*
+node_modules
+crates
+web
+desain
+docs
+graphify-out
+tests
+*.md

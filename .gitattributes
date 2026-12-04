@@ -1,3 +1,4 @@
 *.pen binary
 *.sh text eol=lf
 crates/**/*.service text eol=lf
+deploy/**/*.service text eol=lf

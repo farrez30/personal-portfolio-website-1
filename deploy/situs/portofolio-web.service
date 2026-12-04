@@ -1,0 +1,17 @@
+[Unit]
+Description=Situs portofolio (Next.js standalone), hanya localhost
+After=network-online.target portofolio-api.service
+
+[Service]
+EnvironmentFile=%h/.config/portofolio-web/env
+Environment=NODE_ENV=production HOSTNAME=127.0.0.1 PORT=3210 NEXT_TELEMETRY_DISABLED=1
+# kini menunjuk ke rilis aktif; symlink dibaca saat layanan mulai, jadi ganti rilis = ganti link lalu restart.
+WorkingDirectory=%h/portofolio-web/kini
+ExecStart=%h/portofolio-web/node/bin/node server.js
+Restart=on-failure
+RestartSec=3
+MemoryMax=900M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
