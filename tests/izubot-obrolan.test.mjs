@@ -322,3 +322,8 @@ test("panel: tiap bagian punya baris grid tetap, supaya daftar pesan tidak melua
     assert.match(css, new RegExp(`\.obrolan__${kelas} \{ grid-row: ${n}; \}`), kelas);
   }
 });
+
+test("promptfoo: red-team live memakai penilaian dasar yang sama dengan CI", () => {
+  const ambil = (p) => baca(p).split(String.fromCharCode(13)).join("").match(/^defaultTest:[\s\S]*?(?=^tests:)/m)[0];
+  assert.equal(ambil("tests/promptfoo/live.yaml"), ambil("tests/promptfoo/promptfooconfig.yaml"));
+});

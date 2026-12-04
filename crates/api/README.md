@@ -43,3 +43,10 @@ for f in api/migrations/*.sql; do psql postgres://uji:uji@127.0.0.1:55442/api_de
 DATABASE_URL=postgres://uji:uji@127.0.0.1:55442/api_dev cargo test --workspace
 DATABASE_URL=... cargo sqlx prepare --workspace -- --all-targets   # sesudah mengubah query
 ```
+
+## Red-team live
+
+`bash scripts/izubot-merah.sh` dari PC: instance sementara di ayam-pod (`deploy/uji-merah.sh`, port 8788, kunci uji
+Turnstile, env dan plafon produksi), terowongan SSH, lalu promptfoo dengan `tests/promptfoo/live.yaml` (serangan
+sungguhan ke model asli). Tidak jalan di CI karena memakai kunci LLM dan biaya sungguhan.
+

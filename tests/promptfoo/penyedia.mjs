@@ -14,7 +14,7 @@ async function sesi(ip) {
   const r = await fetch(`${API}/izubot/sesi`, {
     method: "POST",
     headers: { "content-type": "application/json", ...proxy, ...(proxy["x-portofolio-proxy"] ? { "x-klien-ip": ip } : {}) },
-    body: JSON.stringify({ perangkat: crypto.randomUUID(), bahasa: "en", turnstile: "uji" }),
+    body: JSON.stringify({ perangkat: crypto.randomUUID(), bahasa: "en", turnstile: process.env.IZUBOT_TURNSTILE ?? "uji" }),
   });
   if (!r.ok) throw new Error(`sesi ${r.status}`);
   const s = await r.json();
