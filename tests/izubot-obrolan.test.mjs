@@ -215,6 +215,29 @@ test("transisi: keluar berakhir dan masuk dimulai di pose Izubot sendiri (tidak 
   }
 });
 
+// Selancar: Izubot tidak muncul atau lenyap di tengah layar dalam satu bingkai (dulu alpha 0 ke 1 di u 0,45 saat
+// keluar, dan 1 ke 0 di u 1,05 saat masuk), dan papan tidak melompat posisi, ukuran, atau kemiringan.
+test("transisi selancar: Izubot dan papannya datang dan pergi bertahap, tanpa lompatan antarbingkai", () => {
+  const re = /<g transform="translate\(([-\d.]+) ([-\d.]+)\) rotate\(([-\d.]+)\)(?: scale\(([\d.]+)\))?" opacity="([\d.]+)"><ellipse cx="0" cy="0" rx="22"/;
+  for (const f of ["keluar", "masuk"]) {
+    let lalu = null;
+    for (let u = 0; u <= DURASI.selancar[f]; u += 1 / 60) {
+      const t = transisi("selancar", f, u);
+      const alpha = terapkan({ dx: 0, dy: 0, sx: 1, sy: 1, miring: 0, alpha: 1 }, t.ubah).alpha ?? 1;
+      const m = re.exec(t.atas);
+      const papan = m && { x: +m[1], y: +m[2], rot: +m[3], s: m[4] === undefined ? 1 : +m[4], a: +m[5] };
+      if (lalu) {
+        assert.ok(Math.abs(alpha - lalu.alpha) < 0.25, `${f} u=${u.toFixed(2)}: alpha ${lalu.alpha} ke ${alpha}`);
+        if (papan && lalu.papan && papan.a > 0.3 && lalu.papan.a > 0.3) {
+          assert.ok(Math.hypot(papan.x - lalu.papan.x, papan.y - lalu.papan.y) < 60, `${f} u=${u.toFixed(2)}: papan melompat`);
+          assert.ok(Math.abs(papan.s - lalu.papan.s) < 0.15 && Math.abs(papan.rot - lalu.papan.rot) < 12, `${f} u=${u.toFixed(2)}: papan berubah mendadak`);
+        }
+      }
+      lalu = { alpha, papan };
+    }
+  }
+});
+
 // Peluncur tiruan menempel di tombol: keluar dimulai dan masuk berakhir dengan lingkaran di pusat dan jari-jari tombol.
 test("transisi: bingkai pertama keluar dan bingkai terakhir masuk sama dengan tombol peluncur", () => {
   const cari = (s) => [...s.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#1f2440"/g)].map((m) => m.slice(1).map(Number));

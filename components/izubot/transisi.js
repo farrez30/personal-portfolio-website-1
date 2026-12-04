@@ -219,9 +219,9 @@ function pecahan(cx, cy, r, u, warna) {
 }
 
 // Cakram selancar: elips pipih dengan tepi tebal dan kilau, miring sesuai belokan.
-function cakram(x, y, miring, warna, latar, alpha = 1, pipih = 0.24) {
+function cakram(x, y, miring, warna, latar, alpha = 1, pipih = 0.24, skala = 1) {
   if (alpha <= 0.01) return "";
-  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(miring)})" opacity="${f2(alpha)}"><ellipse cx="0" cy="0" rx="22" ry="${r1(22 * pipih)}" fill="${latar}" stroke="${warna}" stroke-width="2.2"/><path d="M-14 ${r1(-22 * pipih * 0.35)} Q0 ${r1(-22 * pipih * 0.8)} 14 ${r1(-22 * pipih * 0.35)}" fill="none" stroke="${warna}" stroke-width="1.2" opacity=".6"/></g>`;
+  return `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(miring)})${skala === 1 ? "" : ` scale(${f2(skala)})`}" opacity="${f2(alpha)}"><ellipse cx="0" cy="0" rx="22" ry="${r1(22 * pipih)}" fill="${latar}" stroke="${warna}" stroke-width="2.2"/><path d="M-14 ${r1(-22 * pipih * 0.35)} Q0 ${r1(-22 * pipih * 0.8)} 14 ${r1(-22 * pipih * 0.35)}" fill="none" stroke="${warna}" stroke-width="1.2" opacity=".6"/></g>`;
 }
 function jejak(titik, warna) {
   let s = "";
@@ -468,21 +468,23 @@ VARIAN.selancar = {
   keluar(u, o) {
     const { warna, latar } = o;
     const pipih = lerp(1, 0.24, halus(tahap(u, 0, 0.18)));
-    const terbang = masukKubik(tahap(u, 0.16, 0.42));
+    const terbang = masukKubik(tahap(u, 0.16, 0.45));
     const datang = keluarKubik(tahap(u, 0.45, 1.15));
     const titik = bezier(DATANG.a, DATANG.k, DATANG.b, datang);
     const miring = jepit((titik.sudut - (datang < 1 ? 0 : 0)) * 0.35, -28, 28) * (1 - tahap(datang, 0.85, 1));
     const turun = tahap(u, 1.2, 1.5);
+    // datang dari kejauhan: membesar dan menebal di atas papan, kebalikan selancar masuk
+    const dekat = lerp(0.4, 1, halus(tahap(u, 0.45, 0.85)));
     const lompat = Math.sin(turun * Math.PI) * 9;
     const cakramPergi = halus(tahap(u, 1.3, 1.65));
-    const posisiCakram = u < 0.45 ? [lerp(o.pusat[0], -150, terbang), lerp(o.pusat[1] + o.jari * (1 - pipih), -40, terbang)] : [titik.x + cakramPergi * 30, titik.y + 4];
+    const posisiCakram = u < 0.45 ? [lerp(o.pusat[0], DATANG.a[0], terbang), lerp(o.pusat[1] + o.jari * (1 - pipih), DATANG.a[1] + 4, terbang)] : [titik.x + cakramPergi * 30, titik.y + 4];
     const jejakTitik = u > 0.45 && datang < 1 ? [0.18, 0.12, 0.06, 0].map((d) => bezier(DATANG.a, DATANG.k, DATANG.b, jepit(datang - d))).map((p) => [p.x - 18, p.y + 5]) : [];
     return {
-      ubah: u < 0.45 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: lerp(titik.y - 4 - KAKI[1], 0, turun) - lompat, miring: miring + goyang(u - 1.15, 4, 14, 5), sy: 1 - goyang(u - 1.5, 0.1, 22, 8) },
+      ubah: u < 0.45 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: lerp(titik.y - 4 - KAKI[1], 0, turun) - lompat, miring: miring + goyang(u - 1.15, 4, 14, 5), sx: dekat, sy: dekat * (1 - goyang(u - 1.5, 0.1, 22, 8)), alpha: halus(tahap(u, 0.45, 0.6)) },
       defs: "",
       bungkus: "",
       bawah: (u < 0.18 ? peluncur({ ...o, garis: u > 0.02 ? warna : o.garis, cahaya: tahap(u, 0.02, 0.12), gepeng: [1, pipih], muka: 1 - tahap(u, 0, 0.12) }) : "") + (jejakTitik.length ? jejak(jejakTitik, warna) : ""),
-      atas: u >= 0.18 ? cakram(posisiCakram[0], posisiCakram[1], u < 0.45 ? -20 : miring, warna, latar, 1 - cakramPergi) : "",
+      atas: u >= 0.18 ? cakram(posisiCakram[0], posisiCakram[1], lerp(-20, miring, halus(tahap(u, 0.45, 0.56))), warna, latar, 1 - cakramPergi, 0.24, u < 0.45 ? lerp(1, 0.4, terbang) : dekat) : "",
     };
   },
   masuk(u, o) {
@@ -499,13 +501,15 @@ VARIAN.selancar = {
     const jatuh = jepit(pegasT(u - 0.98, 0.62, 15), 0, 1.03);
     const yJatuh = lerp(-60, o.pusat[1] + o.jari - 4, jatuh);
     const berdiri = halus(tahap(u, 1.1, 1.38));
+    // meluncur menjauh: mengecil dan memudar bersama papannya, bukan lenyap di tengah layar
+    const jauh = lerp(1, 0.4, halus(tahap(pergi, 0.4, 1)));
     return {
-      ubah: u < 0.45 ? { dy: -lompat - naik * 4 } : pergi >= 1 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: titik.y - 4 - KAKI[1], miring },
+      ubah: u < 0.45 ? { dy: -lompat - naik * 4 } : pergi >= 1 ? { alpha: 0 } : { dx: titik.x - KAKI[0], dy: titik.y - 4 - KAKI[1], miring, sx: jauh, sy: jauh, alpha: 1 - halus(tahap(u, 0.86, 1.02)) },
       defs: "",
       bungkus: "",
       bawah: (jejakTitik.length ? jejak(jejakTitik, warna) : "") + (berdiri > 0 ? peluncur({ ...o, gepeng: [1 + goyang(u - 1.38, 0.1, 22, 8), lerp(0.24, 1, berdiri)], muka: tahap(u, 1.2, 1.45) }) : ""),
       atas:
-        (u < 1.0 ? cakram(posCakram[0], posCakram[1] + (u < 0.45 ? 0 : 4), miring, warna, latar, halus(tahap(u, 0, 0.1)) * (1 - tahap(u, 0.94, 1.0))) : "") +
+        (u < 1.02 ? cakram(posCakram[0], posCakram[1] + (u < 0.45 ? 0 : 4), miring, warna, latar, halus(tahap(u, 0, 0.1)) * (1 - halus(tahap(u, 0.86, 1.02))), 0.24, u < 0.45 ? 1 : jauh) : "") +
         (u >= 0.98 && berdiri < 1 ? cakram(o.pusat[0], yJatuh, goyang(u - 1.15, 12, 16, 6), warna, latar, 1 - berdiri) : ""),
     };
   },
