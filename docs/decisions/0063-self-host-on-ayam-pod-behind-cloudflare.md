@@ -35,8 +35,13 @@ with the VPS. Option 1 is faster to ship, and it does not wait for the rewrite.
   clause gives no number. `public/` holds 199 MB, including 76 MB of music, so treat this as a grey area.
 
 ## Consequences
-- CDN gain: static assets only, plus one Cache Rule for `.glb`, `.wav` and `/musik`. HTML is not cached at the edge
-  until pages are prerendered. Do not use "cache everything", because of `/admin`, `/api` and the bank routes.
+- CDN gain: static assets, plus one Cache Rule for `.glb`, `.wav` and `/musik`. Correction after the first build
+  (4 Dec): the locale and project pages are already prerendered (ISR) and send `s-maxage=3600,
+  stale-while-revalidate=31532400`, so they are served from the Next cache in about 10 ms on the VPS. Caching that
+  HTML at the edge needs a scoped Cache Rule with its own edge TTL, because of the warning above. Do not use "cache
+  everything", because of `/admin`, `/api` and the bank routes.
+- Prepared on 4 Dec 2026 (`deploy/situs/README.md`): `portofolio-web.service` on `127.0.0.1:3210`, Node v24.23.0,
+  its own `PAYLOAD_SECRET`, and the bank forwarder pointed at the API on localhost.
 - Build on the PC (Docker), not on the VPS. A Next build would starve Hermes on 2 cores. Ship `.next/standalone`
   plus `public` and `.next/static`, and delete any copied `.env`.
 - `PAYLOAD_SECRET` is a sensitive Vercel variable and cannot be read back. Either take it from Bitwarden or rotate it.

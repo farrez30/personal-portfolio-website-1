@@ -11,6 +11,8 @@ const LOKAL_LAMA = ["de", "ja", "nl"];
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Hanya build untuk ayam-pod (deploy/situs, ADR 0063); build Vercel tidak berubah.
+  ...(process.env.SITUS_MANDIRI ? { output: "standalone" } : {}),
   async redirects() {
     return [
       ...LOKAL_LAMA.flatMap((l) => [
