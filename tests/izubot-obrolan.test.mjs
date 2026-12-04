@@ -327,3 +327,21 @@ test("promptfoo: red-team live memakai penilaian dasar yang sama dengan CI", () 
   const ambil = (p) => baca(p).split(String.fromCharCode(13)).join("").match(/^defaultTest:[\s\S]*?(?=^tests:)/m)[0];
   assert.equal(ambil("tests/promptfoo/live.yaml"), ambil("tests/promptfoo/promptfooconfig.yaml"));
 });
+
+test("panel: teks kecil di atas latar panel memakai --ink-2 (kontras AA), bukan --ink-3", () => {
+  const css = baca("components/izubot/obrolan.css");
+  for (const sel of [".obrolan__bahasa button", ".obrolan__privasi"]) {
+    const blok = css.slice(css.indexOf(sel + " {"), css.indexOf("}", css.indexOf(sel + " {")));
+    assert.match(blok, /color: var\(--ink-2\)/, sel);
+  }
+});
+
+test("panel: reset tombol tidak menimpa latar tombol aksi, dan panel terbuka di atas pemutar musik", () => {
+  const ob = baca("components/izubot/obrolan.css");
+  const iz = baca("components/izubot/izubot.css");
+  // .obrolan button dan .maskot button (0,1,1) mengalahkan .obrolan__tombol--aksi (0,1,0): tombol aksi jadi tanpa latar
+  assert.doesNotMatch(ob, /^\.obrolan button \{/m);
+  assert.match(ob, /^\.obrolan :where\(button\) \{/m);
+  assert.doesNotMatch(iz, /^\.maskot button \{/m);
+  assert.match(ob, /\.maskot:has\(\.obrolan\[data-keadaan="buka"\]\) \{\s*z-index: 97;/);
+});

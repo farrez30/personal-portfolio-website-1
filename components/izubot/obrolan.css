@@ -49,7 +49,8 @@
   }
 }
 
-.obrolan button {
+/* :where() supaya kelas tombol (aksi, chip, bahaya) tetap menang atas reset ini. */
+.obrolan :where(button) {
   pointer-events: auto;
   font: inherit;
   color: inherit;
@@ -93,7 +94,7 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ink-3);
+  color: var(--ink-2);
   transition: background var(--t-cepat) var(--ease), color var(--t-cepat) var(--ease);
 }
 .obrolan__bahasa button[aria-pressed="true"] {
@@ -372,7 +373,7 @@
   margin: 0;
   padding: 0 0.9rem 0.55rem;
   font-size: 0.6875rem;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 .obrolan__sisa {
   font-variant-numeric: tabular-nums;
@@ -419,3 +420,8 @@
 .obrolan__form { grid-row: 4; }
 .obrolan__privasi { grid-row: 5; }
 .obrolan__ts { grid-row: 6; }
+
+/* Panel yang terbuka berada di atas pemutar musik (z 95-96), yang di HP menempati pojok kanan atas. */
+.maskot:has(.obrolan[data-keadaan="buka"]) {
+  z-index: 97;
+}

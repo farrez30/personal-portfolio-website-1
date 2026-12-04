@@ -36,7 +36,8 @@ html[data-pembuka] .maskot {
   }
 }
 
-.maskot button {
+/* Hanya tombol maskot sendiri; tombol panel obrolan punya gaya di obrolan.css. */
+.maskot__tempat button {
   pointer-events: auto;
   border: 0;
   background: none;
@@ -214,7 +215,7 @@ html[data-pembuka] .maskot {
   }
 }
 
-/* Setelah aturan .maskot button: tokoh bisa dipegang. */
+/* Setelah aturan .maskot__tempat button: tokoh bisa dipegang. */
 .maskot .maskot__tokoh {
   cursor: grab;
 }
