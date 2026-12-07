@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {
+      "description": "Blokir pemindaian jalur sensitif yang tidak ada di situs ini",
+      "expression": "(http.request.uri.path contains \"/.env\") or (http.request.uri.path contains \"/.git\") or starts_with(http.request.uri.path, \"/wp-admin\") or starts_with(http.request.uri.path, \"/wp-login\") or (http.request.uri.path eq \"/xmlrpc.php\") or starts_with(http.request.uri.path, \"/phpmyadmin\") or starts_with(http.request.uri.path, \"/cgi-bin\")",
+      "action": "block"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {
+      "description": "Batasi laju percobaan login admin",
+      "expression": "(http.request.method eq \"POST\" and starts_with(http.request.uri.path, \"/api/users/\"))",
+      "action": "block",
+      "ratelimit": {
+        "characteristics": ["cf.colo.id", "ip.src"],
+        "period": 10,
+        "requests_per_period": 5,
+        "mitigation_timeout": 10
+      }
+    }
+  ]
+}
