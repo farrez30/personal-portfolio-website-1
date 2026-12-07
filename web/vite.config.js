@@ -10,7 +10,7 @@ export default defineConfig({
 	// Modul dunia di ../components mengimpor three; tanpa dedupe Vite mencarinya dari folder
 	// modul itu (node_modules akar repo), yang tidak dipasang di build Vercel (npm ci --prefix web).
 	// Modul rak CD lama di ../components (arsip, ADR 0056) mengimpor lewat alias @/ yang menunjuk akar repo.
-	resolve: { dedupe: ['three'], alias: { '@': fileURLToPath(new URL('..', import.meta.url)) } },
+	resolve: { dedupe: ['three', 'n8ao', 'postprocessing'], alias: { '@': fileURLToPath(new URL('..', import.meta.url)) } },
 	plugins: [
 		sveltekit({
 			compilerOptions: {
