@@ -63,7 +63,15 @@ const LAIN = [
 	'PiChatCircleDotsBold',
 	'PiLightbulbBold',
 	// Seksi klien versi Immersive.
-	'PiHandSwipeLeftBold'
+	'PiHandSwipeLeftBold',
+	// Arsip rak CD (slice 8): cerita kerja, pemutar rak, hologram.
+	'PiArrowDownBold',
+	'PiArrowsDownUpBold',
+	'PiArrowsInSimpleBold',
+	'PiArrowsOutSimpleBold',
+	'PiDesktopBold',
+	'PiGlobeBold',
+	'PiSkipBackFill'
 ];
 
 /** @type {Record<string, {viewBox: string, jalur: string[]}>} */

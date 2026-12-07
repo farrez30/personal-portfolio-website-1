@@ -76,3 +76,7 @@ local check; the Vercel build on Linux is the full build.
   table). Locally: `npx vite build`, `npx vite preview --port 4173`, then
   `node scripts/gerbang/gerbang.mjs http://localhost:4173` (set `CHROME_PATH` if Chrome is elsewhere). Lighthouse
   scores are not gated in CI (shared runner CPU); measure them on the PC with the baseline's `ab.mjs`.
+
+- **Archive (slice 8, ADR 0056):** `src/routes/arsip/cd/` and `src/lib/arsip/` (ports of the rack-world React
+  components; the plain modules stay in `../components/dunia` and `../components/imersif`). A change to those
+  modules affects both sites until cut-over. `vite.config.js` aliases `@` to the repo root for them.

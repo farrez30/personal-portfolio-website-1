@@ -202,6 +202,27 @@ unit tests in `gerbang.test.js` cover the same with broken data.
 Not proven: the first run on a GitHub runner (Chrome path, WebGL under SwiftShader, timing). If the Immersive
 world-ready check flakes there, drop its `dunia` flag in `anggaran.json` before loosening any byte limit.
 
+## Slice 8 status (8 Dec 2026)
+
+Done in code (ADR 0056, option 2): `/arsip/cd` in `web/src/routes/arsip/cd/`, with the React wrappers ported to
+`web/src/lib/arsip/`: `DuniaCd` (shop world and CD loader), `CeritaKerja` (GSAP text), `Rak` and `Sampul` (Light grid
+with the album dialog), `RakGulir` and `Panggung` (Immersive 3D rack with keyboard controls), `Hologram` and `Helix`.
+The plain modules of `components/dunia/` and `components/imersif/` are imported by path and not changed; the only
+change outside the ports is the `@` alias in `web/vite.config.js` (they import `@/content/...`), seven more icons
+in `ikon.js` and an optional `judul` in `Gerbang.svelte` (the archive uses the two-part UI headline).
+
+Checked in the browser pane against the live site: Light has the same 10 chapters and 13 albums as production;
+Immersive reaches world ready (all `dunia:*` marks), shows the story text over the world, the 3D rack with its
+buttons, and opening an album sets `#/<slug>/buka` and shows the panel; the Light album dialog opens and closes; no
+console errors. Tests: 360 in total, with new ones per ported component (render per locale, pure helpers, one
+mutation round on `Panggung`). `/arsip/cd` is no longer a gap in `url-lama.test.js`.
+
+Not proven: motion frame by frame (GSAP scrub, the world camera moves) against the old site; the 3D rack still
+reads `content/proyek.js` through the old `@/` import, so a CMS edit shows in the 2D pages and not on the 3D covers
+until slice 7 moves the shared folders; the Light-mode `--p` motion replaces the `motion` library's `scroll()` with
+a scroll handler (not compared); the archive is not in the CI gate budget (`anggaran.json` has only the baseline
+pages).
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of
