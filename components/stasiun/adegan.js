@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLantai, susun, notaTerbang, daunPintu, bukaPintu, PINTU, LANTAI } from "./lantai.js";
+import { susunLantai, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
@@ -186,9 +186,12 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     kaca: new THREE.MeshBasicMaterial({ color: 0xcfe0f5, transparent: true, opacity: 0.15, depthWrite: false }),
   };
 
-  // ---- Lantai: digabung per bahan dan per bayangan --------------------------------------------
+  // ---- Kampus: digabung per gedung (zona), per bahan, dan per bayangan --------------------------
+  // Satu mesh per zona dan bahan: isi gedung yang jauh disembunyikan (zonaDetail) dan gedung di luar
+  // bingkai dibuang frustum culling, sedangkan cangkang ketujuh gedung selalu digambar.
   const benda = susunLantai();
   const kelompok = new Map();
+  const meshZona = [];
   const garis = [];
   for (const o of benda) {
     if (o.bentuk === "garis") {
@@ -197,18 +200,20 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     }
     // kartu merah yang terbang digambar sebagai mesh tersendiri (di bawah)
     if (o.terbang) continue;
-    const kunci = `${o.bahan}|${o.bayang ? 1 : 0}`;
+    const kunci = `${o.zona}|${o.bahan}|${o.bayang ? 1 : 0}`;
     if (!kelompok.has(kunci)) kelompok.set(kunci, []);
     kelompok.get(kunci).push(siapkan(o));
   }
   // Benda tanpa garis tinta disembunyikan saat pass normal + depth.
   const tanpaTepi = [];
   for (const [kunci, daftar] of kelompok) {
-    const [nama, bayang] = kunci.split("|");
+    const [zona, nama, bayang] = kunci.split("|");
     const g = mergeGeometries(daftar);
     daftar.forEach((x) => x.dispose());
     const m = new THREE.Mesh(g, bahan[nama]);
-    m.name = nama;
+    m.name = `${zona}:${nama}`;
+    m.userData.zona = zona;
+    meshZona.push(m);
     m.castShadow = bayang === "1";
     m.receiveShadow = nama === "toon" || nama === "kertas" || nama === "karpet" || nama === "papan";
     if (nama === "label" || nama === "kaca") {
@@ -229,41 +234,23 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Kartu merah: diam di meja 1 sampai babak harga-diam, lalu di meja 2; selama perpindahan "ikut"
   // terbang di antaranya. Bayangan lantai dihitung sekali, jadi
   // kertas setipis 3 mm ini tidak ikut melempar bayangan.
-  // Pintu kaca geser (ADR 0038): dua mesh (bingkai toon, kaca) yang titik daunnya digeser tiap
-  // bingkai menurut jarak kamera ke pintu (bukaPintu), seperti sensor pintu otomatis.
-  const pintu = ["toon", "kaca"].map((nama) => {
-    const daftar = daunPintu(0).filter((o) => o.bahan === nama);
-    const bagian = daftar.map(siapkan);
-    const geo = mergeGeometries(bagian);
-    // arah geser tiap titik: -1 daun kiri, +1 daun kanan (urutan titik sama dengan urutan gabungan)
-    const sisi = new Float32Array(geo.attributes.position.count);
-    let k = 0;
-    bagian.forEach((g, i) => {
-      sisi.fill(daftar[i].daun, k, k + g.attributes.position.count);
-      k += g.attributes.position.count;
-      g.dispose();
-    });
-    const m = new THREE.Mesh(geo, bahan[nama]);
-    m.name = `pintu-${nama}`;
-    m.userData = { asal: geo.attributes.position.array.slice(), sisi };
-    if (nama === "kaca") {
-      m.renderOrder = 2;
-      tanpaTepi.push(m);
+  // Isi gedung yang jauh disembunyikan; peta bayangan dipas ke gedung terdekat (sekali per gedung).
+  let zonaLalu = "";
+  let bayangLalu = "";
+  const letakZona = () => {
+    const p = camera.position.toArray();
+    const z = zonaDetail(p);
+    const kunciZona = [...z].join(",");
+    if (kunciZona !== zonaLalu) {
+      zonaLalu = kunciZona;
+      for (const m of meshZona) m.visible = z.has(m.userData.zona);
     }
-    scene.add(m);
-    return m;
-  });
-  let bukaLalu = -1;
-  const letakPintu = () => {
-    const u = +bukaPintu(camera.position.toArray()).toFixed(3);
-    if (u === bukaLalu) return;
-    bukaLalu = u;
-    for (const m of pintu) {
-      const pos = m.geometry.attributes.position;
-      const { asal, sisi } = m.userData;
-      for (let i = 0; i < pos.count; i++) pos.array[i * 3] = asal[i * 3] + sisi[i] * PINTU.geser * u;
-      pos.needsUpdate = true;
-      m.geometry.computeBoundingSphere();
+    const k = kotakBayang(p);
+    if (k.kunci !== bayangLalu && !bayangKota) {
+      bayangLalu = k.kunci;
+      BAYANG_LANTAI = [k.min, k.max];
+      tengah.position.set((k.min[0] + k.max[0]) / 2, LANTAI.tinggi, (k.min[2] + k.max[2]) / 2);
+      pasBayang(...BAYANG_LANTAI, 40);
     }
   };
 
@@ -305,7 +292,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   scene.add(langitTerang);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x201812, 0.6));
   const tengah = new THREE.PointLight(0xfff1dc, 0.3, 40, 1);
-  tengah.position.set(0, LANTAI.tinggi, 0);
+  tengah.position.set(0, LANTAI.tinggi, 0); // dipindah ke gedung terdekat oleh letakZona
   scene.add(tengah);
   const kunci = new THREE.DirectionalLight(0xffffff, 1.3);
   kunci.position.set(-500, 900, 400).normalize().multiplyScalar(40);
@@ -335,7 +322,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     kb.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate = true;
   };
-  const BAYANG_LANTAI = [[-LANTAI.lebar / 2, 0, -LANTAI.dalam / 2], [LANTAI.lebar / 2, LANTAI.tinggi, LANTAI.dalam / 2]];
+  let BAYANG_LANTAI = [[-6, 0, -6], [6, LANTAI.tinggi, 6]];
   const BAYANG_KOTA = [[-760, -4, -720], [700, 170, 760]];
   pasBayang(...BAYANG_LANTAI, 40);
   scene.add(kunci);
@@ -900,7 +887,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     pasang(pose);
-    letakPintu();
+    letakZona();
     if (tampak.includes("gedung")) aturKota(t, ramai);
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Satu cabang tumbuh dulu, lalu jaringan melebar ke kota lain sejalan gulir babak langkah-kecil (k 0 di geser 0,08,

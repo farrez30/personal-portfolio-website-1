@@ -14,7 +14,7 @@
 // z = 0, fasad jendela di z = 4. Tanah di y = -3,6; aspal di -3,2 sampai -2,9; atas trotoar blok di -2,2.
 
 import { W } from "./lantai.js";
-import { buatTata, KELAS, KANTOR_TAPAK, PLAZA, SUNGAI, sungaiX, jarakTol, TINGGI_LANTAI } from "./kotaTata.js";
+import { buatTata, KELAS, KANTOR_TAPAK, SUNGAI, sungaiX, jarakTol, TINGGI_LANTAI } from "./kotaTata.js";
 import { hash } from "./kotaGeo.js";
 import { susunSektor, diTapakSektor, susunHub, BENANG } from "./kotaHidup.js";
 
@@ -46,37 +46,12 @@ export const WARNA_MOBIL = [0xf6c76b, 0xa9c4ec, 0xf2d49b, 0xfffaf0, 0xb9dcb0, 0x
 export const WARNA_JALAN = { L: 0x8a7f7a, K: 0x756a66, A: 0x5f5552, M: 0xf6e3b8, tol: 0xe2a08c, tolTepi: 0xfff1dc, kabel: 0xf7d9a0 };
 export const WARNA_AIR = P.biru;
 
-// ---- Gedung klien ------------------------------------------------------------------------------
-// Kulit luar gedung tiga lantai (40 x 8 m, previs): lantai 2 berisi lantai kantor dari lantai.js
-// (dinding samping, ambang, kusen, dan kaca jendelanya sudah di sana). `bawah` selalu ada; `atas`
-// (pelat di atas kantor, lantai 3, atap) hanya tampak setelah kamera keluar jendela, karena crane
-// F3 membuka lantai kantor dari atas seperti rumah boneka. Format benda sama dengan lantai.js.
-const kotak = (w, h, d, warna, x, y, z) => ({ bentuk: "kotak", ukuran: [w, h, d], warna, bevel: 0, bayang: false, bahan: "toon", m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1] });
+// ---- Kampus klien ------------------------------------------------------------------------------
+// Gedung kantor tiga lantai sudah diganti kampus studio di atas podium (lantai.js, ADR 0040): podium,
+// tujuh gedung, dan menara bersuar digambar bersama lantai, jadi kulit kota untuk klien kosong. API
+// tetap (kota3d.js menggabungnya; `atas` dulu pelat dan atap yang tampak sesudah kamera keluar).
 export function kulitGedung() {
-  const [GW, GD, L] = [40, 8, TINGGI_LANTAI];
-  const bawah = [
-    kotak(GW, 0.3, GD, P.putih, 0, -0.15, 0),
-    kotak(GW, L, 0.3, W.merah, 0, -L / 2, GD / 2),
-    kotak(GW, L, 0.3, P.putih, 0, -L / 2, -GD / 2),
-    kotak(0.3, L, GD, P.putih, -GW / 2, -L / 2, 0),
-    kotak(0.3, L, GD, P.putih, GW / 2, -L / 2, 0),
-  ];
-  const atas = [
-    kotak(GW, 0.3, GD, P.putih, 0, L - 0.15, 0),
-    kotak(GW, L, 0.3, W.merah, 0, L * 1.5, GD / 2),
-    kotak(GW, L + 0.3, 0.3, P.putih, 0, L * 1.5 - 0.15, -GD / 2),
-    kotak(0.3, L + 0.3, GD, P.putih, -GW / 2, L * 1.5 - 0.15, 0),
-    kotak(0.3, L + 0.3, GD, P.putih, GW / 2, L * 1.5 - 0.15, 0),
-    // atap merah: dari bidikan kota gedung klien terbaca di antara gedung pastel, lalu jadi titik
-    // merah saat serah terima ke peta (F5)
-    kotak(GW + 1, 0.6, GD + 1, W.merah, 0, L * 2 + 0.3, 0),
-    // siluet khas di atap (landmark): rumah mesin pastel dan tiang suar beramber, di sisi samping
-    // supaya titik merah di tengah atap tetap bersih saat kamera tegak di atasnya
-    kotak(9, 2.4, 3.6, P.putih, -12, L * 2 + 0.6 + 1.2, -1),
-    kotak(0.8, 6, 0.8, W.merah, 14, L * 2 + 0.6 + 3, -1),
-    kotak(1.8, 1.8, 1.8, W.amber, 14, L * 2 + 0.6 + 6.9, -1),
-  ];
-  return { bawah, atas };
+  return { bawah: [], atas: [] };
 }
 
 // Pusat atas atap merah gedung klien: dari atas kota inilah titik merah yang jadi Jakarta di peta.
@@ -126,8 +101,6 @@ export function susunKota() {
 
   // pad blok dan taman (setebal 1 m, atasnya di TANAH)
   for (const p of tata.pad) kot((p.x0 + p.x1) / 2, TANAH - 0.5, (p.z0 + p.z1) / 2, p.x1 - p.x0, 1, p.z1 - p.z0, p.warna === "hijau" ? P.hijau : P.putih);
-  // plaza kantor di sayap timur: pelataran pasir sedikit lebih tinggi dari trotoar
-  kot((PLAZA.x0 + PLAZA.x1) / 2, TANAH + 0.15, (PLAZA.z0 + PLAZA.z1) / 2, PLAZA.x1 - PLAZA.x0, 0.3, PLAZA.z1 - PLAZA.z0, 0xf6e3b8);
 
   // gedung: badan, atap limas untuk rumah, mahkota untuk menara
   for (const b of tata.bangunan) {

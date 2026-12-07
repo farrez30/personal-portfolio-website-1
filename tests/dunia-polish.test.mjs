@@ -27,7 +27,7 @@ import {
   hiasiTahap,
   selisihLangit,
 } from "../components/stasiun/dunia.js";
-import { susunLantai, batas, CELAH_JENDELA, LANTAI, TERAS } from "../components/stasiun/lantai.js";
+import { susunLantai, batas, CELAH_SINAR, LANTAI, PODIUM, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const benda = susunLantai();
@@ -108,13 +108,12 @@ test("garis tinta memudar menurut jarak: tidak mundur, tidak melewati batas bawa
 test("bayangan kontak dari data lantai: tiap meja dan pilar, tidak ada dari dinding dan kaca", () => {
   const jejak = jejakKontak(benda);
   const nama = (n) => jejak.filter((j) => j.nama === n);
-  // kantor padat (ADR 0038): sekitar seratus benda berdiri, tetap satu draw call
-  assert.ok(jejak.length >= 12 && jejak.length <= 160, `${jejak.length} jejak`);
+  // kampus padat (ADR 0040): sekitar dua ratus benda berdiri, tetap satu draw call
+  assert.ok(jejak.length >= 12 && jejak.length <= 260, `${jejak.length} jejak`);
   assert.ok(nama("meja").length >= 6, `meja: ${nama("meja").length}`);
-  assert.equal(nama("gedung").length + nama("teras").length, 0, "dinding, fasad, dan pelat teras bukan benda berdiri");
+  assert.equal(nama("gedung").length + nama("gedung-podium").length, 0, "dinding, atap, dan podium bukan benda berdiri");
   for (const j of jejak) {
-    const diTeras = j.x > TERAS.x0 && j.x < TERAS.x1 && j.z > TERAS.z0 && j.z < TERAS.z1;
-    assert.ok((Math.abs(j.x) < LANTAI.lebar / 2 && Math.abs(j.z) < LANTAI.dalam / 2) || diTeras, `${j.nama} di luar lantai dan teras`);
+    assert.ok(j.x > PODIUM.x0 && j.x < PODIUM.x1 && j.z > PODIUM.z0 && j.z < PODIUM.z1, `${j.nama} di luar podium`);
     assert.ok(j.w >= 0.1 && j.d >= 0.1);
   }
   // bayangan tidak boleh menyentuh benda lain di luar jejaknya secara berlebihan: lebarnya wajar
@@ -163,18 +162,21 @@ test("glow: amber untuk tiap lampu server, halo untuk tiap layar, Jakarta di pet
   assert.equal(p.material.depthTest, true, "glow lampu server tertutup rak di depannya");
 });
 
-test("debu: paling banyak 300 titik, di ruang antara jendela dan meja, deterministik", () => {
+test("debu: paling banyak 300 titik, di bawah tepi atap gedung IoT ke arah sisi terbukanya, deterministik", () => {
   const a = titikDebu(220);
   const b = titikDebu(220);
   assert.deepEqual(a, b);
   assert.ok(a.length <= 300);
+  const G = gedungBabak("kebiasaan");
+  const tepi = keSetempat(G, CELAH_SINAR[0]);
   for (const t of a) {
-    assert.ok(t.posisi[0] >= CELAH_JENDELA[0] && t.posisi[0] <= CELAH_JENDELA[1], "x di celah jendela");
-    assert.ok(t.posisi[1] > 0.3 && t.posisi[1] < 3.1 && t.posisi[2] > 0 && t.posisi[2] < 4);
+    const [x, y, z] = keSetempat(G, t.posisi);
+    assert.ok(Math.abs(x) < G.w / 2 - 0.5, `x setempat ${x}`);
+    assert.ok(y > 0.3 && y < 3.1 && z > tepi[2] && z < G.d / 2, `di depan tepi atap: z setempat ${z}`);
   }
 });
 
-test("sinar jendela: bidang bersilangan dari lintel sampai lantai, satu mesh", () => {
+test("sinar matahari: bidang bersilangan dari tepi atap sampai lantai, satu mesh", () => {
   const g = geometriSinar(5);
   assert.equal(g.index.count, 5 * 2 * 6);
   const ys = Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getY(i));
