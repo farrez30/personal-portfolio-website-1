@@ -1,4 +1,5 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
@@ -8,7 +9,15 @@ export default defineConfig({
 	server: { fs: { allow: ['../app', '../components', '../content', '../lib', '../public'] } },
 	// Modul dunia di ../components mengimpor three; tanpa dedupe Vite mencarinya dari folder
 	// modul itu (node_modules akar repo), yang tidak dipasang di build Vercel (npm ci --prefix web).
-	resolve: { dedupe: ['three'] },
+	// Modul rak CD lama di ../components (arsip, ADR 0056) mengimpor lewat alias @/ yang menunjuk akar repo.
+	resolve: {
+		dedupe: ['three', 'n8ao', 'postprocessing', 'leafthrough'],
+		alias: [
+			// Katalog teknologi tanpa React untuk gambar.js (src/lib/arsip/teknologi-gambar.js); harus sebelum '@'.
+			{ find: '@/components/arsitektur/teknologi', replacement: fileURLToPath(new URL('./src/lib/arsip/teknologi-gambar.js', import.meta.url)) },
+			{ find: '@', replacement: fileURLToPath(new URL('..', import.meta.url)) }
+		]
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {

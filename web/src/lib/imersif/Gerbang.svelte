@@ -1,10 +1,11 @@
 <script>
-	// Port Gerbang.jsx untuk beranda v5: hero dengan judul naskah cerita (ADR 0039), jangkar ke modul lab.
+	// Port Gerbang.jsx: hero dengan judul naskah cerita (ADR 0039, beranda v5), jangkar ke modul lab. Tanpa
+	// `judul` (arsip rak CD) dipakai headline dua bagian dari teks UI, jangkar ke #rak.
 	import '../../../../components/gerbang/gerbang.css';
 	import { m } from '#lib/paraglide/messages.js';
 	import HeadlineGulir from './HeadlineGulir.svelte';
 
-	/** @type {{ cv: string, proyek?: string, judul: { b: string, sorot?: string, sub: string } }} */
+	/** @type {{ cv: string, proyek?: string, judul?: { b: string, sorot?: string, sub: string } }} */
 	let { cv, proyek = '#modul-lab', judul } = $props();
 </script>
 
@@ -12,8 +13,12 @@
 	<div class="gerbang__tempel">
 		<div class="wadah">
 			<p class="gerbang__peran mono">{m.gerbang_peran()}</p>
-			<HeadlineGulir b={judul.b} sorot={judul.sorot} idJudul="gerbang-judul" />
-			<p class="gerbang__sub">{judul.sub}</p>
+			{#if judul}
+				<HeadlineGulir b={judul.b} sorot={judul.sorot} idJudul="gerbang-judul" />
+				<p class="gerbang__sub">{judul.sub}</p>
+			{:else}
+				<HeadlineGulir a={m.gerbang_headlineA()} b={m.gerbang_headlineB()} sorot={m.gerbang_sorot()} idJudul="gerbang-judul" />
+			{/if}
 			<div class="gerbang__aksi">
 				<a href={proyek} class="tombol tombol--utama">{m.gerbang_lihatProyek()}</a>
 				<a href="#kontak" class="tombol">{m.gerbang_hubungi()}</a>

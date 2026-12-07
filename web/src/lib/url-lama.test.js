@@ -29,7 +29,7 @@ const PETA = {
 	'/[locale]/proyek/[slug]/arsitektur': ['rute', 'proyek/[slug]/arsitektur/+page.svelte'],
 	'/[locale]/v5': ['hook', '/en/v5'],
 	'/[locale]/contoh-lapisan': ['hook', '/en/contoh-lapisan'],
-	'/[locale]/arsip/cd': ['celah', 'irisan 8: arsip CD dipindah ke Svelte (ADR 0056)'],
+	'/[locale]/arsip/cd': ['rute', 'arsip/cd/+page.svelte'],
 	'/admin/[[...segments]]': ['rute', 'admin/+server.js'],
 	'/api/bank/keluar': ['rute', 'api/bank/keluar/+server.js'],
 	'/api/bank/masuk': ['rute', 'api/bank/masuk/+server.js'],
