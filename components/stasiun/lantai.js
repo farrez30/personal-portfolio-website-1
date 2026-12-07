@@ -427,12 +427,13 @@ export const gedungBabak = (id) => GEDUNG.find((g) => g.id === id);
 // [x0, x1, z0, z1] setempat. `lama: false` = tokoh bekas orang() gedung ini tidak dibawa (skenario membawa orangnya sendiri).
 export const PANGGUNG = {
   dorongan: { x: 0, z: 0, sel: [{ i: 1, x: -3, z: 1.8 }, { i: 3, x: 0.8, z: 2.1 }, { i: 4, x: 3.6, z: 1.6 }] },
-  "harga-diam": { skenario: "situs", x: 0.8, z: 2.0 },
-  tarikan: { skenario: "kafe", x: 0.7, z: 0.9, lama: false },
-  biaya: { skenario: "konten", x: 0.3, z: 2.6 },
-  kelangsungan: { skenario: "kantor", x: -1.5, z: 3.5 },
-  data: { skenario: "gudang", x: -1, z: 3 },
-  kebiasaan: { skenario: "iot", x: 0, z: 2.2 },
+  "harga-diam": { skenario: "situs", x: 0.2, z: 2.75 },
+  tarikan: { skenario: "kafe", x: 0.5, z: 0.6, lama: false, buang: { nama: ["meja-bundar", "kursi", "gelas"], kotak: [-5.5, -2.5, 0.3, 4.5] } },
+  biaya: { skenario: "konten", x: 0, z: 1.75 },
+  kelangsungan: { skenario: "kantor", x: 0, z: 4.4 },
+  // gudang penuh (9 m) tidak muat di sela ruang server kaca dan meja staf: tiga sel aktivitas ops di sisi barat
+  data: { x: 0, z: 0, sel: [{ i: 4, x: -3.6, z: 2.2, arah: -Math.PI / 2 }, { i: 2, x: -1.9, z: 3.2, arah: -Math.PI / 2 }, { i: 0, x: 3.6, z: -2.2 }] },
+  kebiasaan: { skenario: "iot", x: 2, z: 2 },
 };
 
 // Matriks setempat gedung ke dunia.
@@ -526,6 +527,22 @@ function letakTablet(id, lokal, tegak) {
   const c = keDunia(id, lokal);
   const m = tegak ? hadap(c, [POSE[id].posisi[0], c[1], POSE[id].posisi[2]]) : kali(susun(c, [0, TEMPAT.find((t) => t[0] === id)[3], 0]), susun([0, 0, 0], [-Math.PI / 2, 0, 0]));
   return { c, m };
+}
+// Tokoh 2D besar kepalanya: yang berdiri atau duduk di garis pandang kamera babak (dua pose, lebar dan tegak) menutupi
+// meja babak, jadi tokoh bekas orang() lantai.js itu tidak dibawa. Jarak mendatar titik tokoh ke segmen kamera-titik lihat.
+export const JARAK_PANDANG = 1.1;
+export function jarakKeSegmen(p, a, c) {
+  const [dx, dz] = [c[0] - a[0], c[2] - a[2]];
+  const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p[0] - (a[0] + dx * u), p[2] - (a[2] + dz * u));
+}
+export function menghalangiPose(t) {
+  const m = t.m ?? susun([t.x, 0, t.z]);
+  const p = terapkan(m, [0, 0, 0]);
+  const id = GEDUNG.find((G) => G.id === t.zona)?.id;
+  if (!id) return false;
+  const k = POSE[id];
+  return [k, k.tegak].some((q) => jarakKeSegmen(p, q.posisi, q.lihat) < JARAK_PANDANG);
 }
 export const TABLET = { tarikan: letakTablet("tarikan", [0.5, 0.845, -0.18], true), biaya: letakTablet("biaya", [0.42, 0.012, -0.3], false) };
 
@@ -792,8 +809,22 @@ export function susunLantai() {
       }),
     );
   }
+  // Perabot lama yang digantikan skenario previs (PANGGUNG[id].buang): nama kelompok dalam kotak setempat gedung.
+  const adaBuang = Object.values(PANGGUNG).some((P) => P.buang);
+  if (adaBuang) {
+    const sisa = b.benda.filter((o) => {
+      const P = PANGGUNG[o.zona];
+      if (!P?.buang || !P.buang.nama.includes((o.kel ?? "").split("#")[0])) return true;
+      const G = gedungBabak(o.zona), bt = batas(o);
+      const [x, , z] = keSetempat(G, [(bt.min[0] + bt.max[0]) / 2, 0, (bt.min[2] + bt.max[2]) / 2]);
+      const [x0, x1, z0, z1] = P.buang.kotak;
+      return !(x >= x0 && x <= x1 && z >= z0 && z <= z1);
+    });
+    b.benda.length = 0;
+    b.benda.push(...sisa);
+  }
   // Letak tokoh di dunia: posisi telapak, arah hadap (konvensi tokoh2d: 0 = ke -z, PI = ke +z), pose lama.
-  b.benda.tokoh = b.tokoh.map(({ zona, m, duduk, warna, pose }) => {
+  b.benda.tokoh = b.tokoh.filter((t) => !menghalangiPose(t)).map(({ zona, m, duduk, warna, pose }) => {
     const [x, y, z] = terapkan(m, [0, 0, 0]);
     const [fx, , fz] = terapkan(m, [0, 0, -1]);
     return { zona, x: +x.toFixed(3), y: +y.toFixed(3), z: +z.toFixed(3), arah: +Math.atan2(-(fx - x), -(fz - z)).toFixed(4), duduk, warna, pose };
