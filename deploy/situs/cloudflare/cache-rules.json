@@ -1,0 +1,22 @@
+{
+  "rules": [
+    {
+      "description": "Aset build berhash: cache lama di edge",
+      "expression": "starts_with(http.request.uri.path, \"/_next/static/\")",
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "cache": true,
+        "edge_ttl": { "mode": "override_origin", "default": 31536000 }
+      }
+    },
+    {
+      "description": "Aset publik (glb, media, font, gambar): cache ikut TTL origin",
+      "expression": "(http.request.uri.path.extension in {\"glb\" \"gltf\" \"mp3\" \"mp4\" \"webp\" \"woff2\" \"svg\" \"pdf\"}) or starts_with(http.request.uri.path, \"/musik/\") or starts_with(http.request.uri.path, \"/assets/\")",
+      "action": "set_cache_settings",
+      "action_parameters": {
+        "cache": true,
+        "edge_ttl": { "mode": "respect_origin" }
+      }
+    }
+  ]
+}

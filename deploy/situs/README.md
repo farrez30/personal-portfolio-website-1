@@ -18,7 +18,7 @@ Isi env:
 - `BANK_API_ASAL` berisi `http://127.0.0.1:8787` (API di mesin yang sama);
 - `BANK_API_KUNCI` disalin dari `PROXY_KUNCI` milik API.
 
-`GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` belum diisi, jadi masuk admin lewat Google baru bisa dipakai setelah domain dan redirect URI ada.
+`GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` untuk masuk admin lewat Google. Redirect URI terdaftar: `https://farrez.dev/api/google/balik`. Hanya email yang ada di koleksi `users` yang diberi sesi.
 
 ## Perintah
 
@@ -50,6 +50,6 @@ bash ~/portofolio-web/pasang.sh uji berhenti
 
 ## Belum
 
-- Cache Rule, Redirect Rule www ke apex, dan WAF belum dipasang (penulisan DNS dan aturan lewat API dashboard ditolak 403; lewat UI atau token API).
+- Aturan Cloudflare sudah terpasang; isinya di `cloudflare/` (cache, redirect www, WAF, batas laju). Memasang ulang butuh token API (dashboard API ditolak 403 untuk skrip): `PUT /zones/<zone>/rulesets/phases/<fase>/entrypoint` dengan fase `http_request_cache_settings`, `http_request_dynamic_redirect`, `http_request_firewall_custom`, `http_ratelimit`. Paket gratis hanya satu aturan batas laju dengan period 10 detik.
 - Setelah mengubah DNS, cek MX Hostinger masih dua (mx1 prioritas 5, mx2 prioritas 10).
 - Uji lewat quick tunnel tidak sama dengan produksi: tanpa CDN, tanpa WAF, dan alamatnya berganti.
