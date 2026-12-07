@@ -68,8 +68,10 @@ test("tanpa naik eksplisit, jalur layar memutar pandangan puluhan derajat per bi
   assert.ok(Math.max(lompatDeret(dengan(0, 0.499)), lompatDeret(dengan(0.501, 1))) < maks / 2);
 });
 
-test("jalur kampus: kamera tidak lewat lebih dekat dari 0,6 m ke orang mana pun (kapsul di lorong memenuhi layar)", () => {
-  const orang = susunLantai().filter((o) => o.kel?.startsWith("orang") && o.bentuk === "kapsul").map(batas);
+test("jalur kampus: kamera tidak lewat lebih dekat dari 0,6 m ke tokoh mana pun (kepala tokoh di lorong memenuhi layar)", () => {
+  // tokoh 2D bekas orang(): kotak 0,6 x 0,6 m selebar kepala dan lengan, setinggi 1,75 m (benda.tokoh, isi/isiHidup.js)
+  const orang = susunLantai().tokoh.map((t) => ({ min: [t.x - 0.3, t.y, t.z - 0.3], max: [t.x + 0.3, t.y + 1.75, t.z + 0.3] }));
+  assert.ok(orang.length >= 20, "tokoh ada");
   const dekat = (p) => Math.min(...orang.map((b) => {
     const d = [0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k]));
     return Math.hypot(...d);

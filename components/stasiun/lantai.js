@@ -424,7 +424,8 @@ export const gedungBabak = (id) => GEDUNG.find((g) => g.id === id);
 // Isi hidup tiap gedung (isi/isiHidup.js): tempat skenario previs di kerangka gedung (x, z setempat, putar ry; sisi
 // terbuka di +z) atau sel aktivitas katalog (`sel`: indeks di KATALOG[divisi].isi, letak setempat gedung, arah hadap).
 // `buang`: perabot lama (nama kelompok) yang tumpang tindih dengan tempat skenario dan digantikannya, dalam kotak
-// [x0, x1, z0, z1] setempat. `lama: false` = tokoh bekas orang() gedung ini tidak dibawa (skenario membawa orangnya sendiri).
+// [x0, x1, z0, z1] setempat. `lama: false` = tokoh bekas orang() gedung ini tidak dibawa (skenario membawa orangnya sendiri,
+// dan kursi tempat mereka duduk ikut dibuang).
 export const PANGGUNG = {
   dorongan: { x: 0, z: 0, sel: [{ i: 1, x: -3, z: 1.8 }, { i: 3, x: 0.8, z: 2.1 }, { i: 4, x: 3.6, z: 1.6 }] },
   "harga-diam": { skenario: "situs", x: 0.2, z: 2.75 },
@@ -824,7 +825,7 @@ export function susunLantai() {
     b.benda.push(...sisa);
   }
   // Letak tokoh di dunia: posisi telapak, arah hadap (konvensi tokoh2d: 0 = ke -z, PI = ke +z), pose lama.
-  b.benda.tokoh = b.tokoh.filter((t) => !menghalangiPose(t)).map(({ zona, m, duduk, warna, pose }) => {
+  b.benda.tokoh = b.tokoh.filter((t) => PANGGUNG[t.zona]?.lama !== false && !menghalangiPose(t)).map(({ zona, m, duduk, warna, pose }) => {
     const [x, y, z] = terapkan(m, [0, 0, 0]);
     const [fx, , fz] = terapkan(m, [0, 0, -1]);
     return { zona, x: +x.toFixed(3), y: +y.toFixed(3), z: +z.toFixed(3), arah: +Math.atan2(-(fx - x), -(fz - z)).toFixed(4), duduk, warna, pose };
@@ -1222,7 +1223,8 @@ const ISI = {
     for (const [x, o] of [[1.0, { layar: "lembar", baju: W.hijau, kertas: true }], [2.6, { layar: "stok", baju: W.kuning, pena: true }], [4.2, { layar: "grafik", baju: W.ungu, pot: true }]]) p.mejaKerja(g, x, -3.55, 0, o);
     p.mejaKerja(g, -5.9, 1.6, Math.PI / 2, { layar: "layanan", baju: W.biru, gelas: W.merah });
     maket(b, g, 3.2, 1.6);
-    p.orang(g, 0.9, 1.6, false, W.pink, { pose: "papan", hadap: -Math.PI / 2 });
+    // penyaji berdiri di sisi terbuka dan menunjuk maket ke belakang (-z); di sisi barat maket kamera perpindahan "layar" lewat 0,5 m darinya
+    p.orang(g, 3.2, 3.3, false, W.pink, { pose: "papan", hadap: 0 });
     p.orang(g, 5.6, 2.2, false, W.biru, { pose: "laptop", hadap: Math.PI / 2 });
     for (const [z, benih] of [[-1.6, 5], [-0.6, 6]]) p.rak(g, xk - 0.17, z, -Math.PI / 2, 0.9, 1.8, benih);
     p.tanaman(g, -6.3, -4.3, "besar");

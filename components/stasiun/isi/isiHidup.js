@@ -230,7 +230,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     pasangLama(daftar) {
       const kam = daftar.filter((t) => t.zona === "kampus");
       bangunKampus(kam);
-      for (const g of gedung) g.lama = daftar.filter((t) => t.zona === g.G.id && PANGGUNG[g.G.id].lama !== false);
+      for (const g of gedung) g.lama = daftar.filter((t) => t.zona === g.G.id);
     },
     // gedung yang sudah dibangun (tes dan penyelidikan)
     gedung: () => gedung,
