@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { buatState, COOKIE_STATE, COOKIE_TUJUAN, googleSiap, tujuanAman, urlMasuk } from "@/cms/google";
+import { asalPublik, buatState, COOKIE_STATE, COOKIE_TUJUAN, googleSiap, tujuanAman, urlMasuk } from "@/cms/google";
 
 export const dynamic = "force-dynamic";
 
 export function GET(req) {
   const url = new URL(req.url);
-  const asal = url.origin;
+  const asal = asalPublik(url, { siteUrl: process.env.NEXT_PUBLIC_SITE_URL, produksi: process.env.NODE_ENV === "production" });
   if (!googleSiap()) return NextResponse.redirect(`${asal}/admin/login?google=belum-disetel`);
   const state = buatState();
   const res = NextResponse.redirect(

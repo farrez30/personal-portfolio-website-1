@@ -9,7 +9,7 @@ import { situs } from "../content/situs.js";
 import { susunKlien, susunProyek, susunSitus, ratakanKlien } from "../lib/isi/gabung.js";
 import { dataTeks, gabungPesan, kolomTeks, namaKolom } from "../cms/teks.js";
 import { jalurAset, placeholderSama, slugValid, tautanHttps, tautanKlien, teksProyekAman, warnaHex } from "../cms/aturan.js";
-import { bacaIdToken, COOKIE_STATE, COOKIE_TUJUAN, emailSah, pasangSesi, stateCocok, tujuanAman, tukarKode, urlMasuk } from "../cms/google.js";
+import { asalPublik, bacaIdToken, COOKIE_STATE, COOKIE_TUJUAN, emailSah, pasangSesi, stateCocok, tujuanAman, tukarKode, urlMasuk } from "../cms/google.js";
 import { NextResponse } from "next/server.js";
 import { generatePayloadCookie } from "payload/shared";
 import { pasangTombolIntip, TANDA } from "../components/admin/intip-sandi.js";
@@ -253,6 +253,23 @@ test("Google: URL masuk meminta scope email dan pilih akun", () => {
   assert.equal(u.searchParams.get("prompt"), "select_account");
   assert.equal(u.searchParams.get("state"), "s1");
   assert.equal(u.searchParams.get("response_type"), "code");
+});
+
+test("Google: asal publik memakai alamat situs di produksi, bukan localhost di belakang tunnel", () => {
+  const dalam = new URL("http://localhost:3210/api/google/mulai");
+  assert.equal(asalPublik(dalam, { siteUrl: "https://farrez.dev", produksi: true }), "https://farrez.dev");
+  // jalur dan slash di akhir tidak ikut
+  assert.equal(asalPublik(dalam, { siteUrl: "https://farrez.dev/id/", produksi: true }), "https://farrez.dev");
+});
+
+test("Google: asal publik jatuh ke origin permintaan di dev, tanpa siteUrl, atau siteUrl tidak sah", () => {
+  const dev = new URL("http://localhost:3000/api/google/mulai");
+  assert.equal(asalPublik(dev, { siteUrl: "https://farrez.dev", produksi: false }), "http://localhost:3000");
+  assert.equal(asalPublik(dev, { produksi: true }), "http://localhost:3000");
+  assert.equal(asalPublik(dev), "http://localhost:3000");
+  assert.equal(asalPublik(dev, { siteUrl: "bukan url", produksi: true }), "http://localhost:3000");
+  // alamat http polos tidak dipakai sebagai redirect_uri produksi
+  assert.equal(asalPublik(dev, { siteUrl: "http://farrez.dev", produksi: true }), "http://localhost:3000");
 });
 
 test("Google: kode ditukar dengan POST form; respons gagal jadi null", async () => {

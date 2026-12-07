@@ -3,7 +3,7 @@ import { getPayload } from "payload";
 import { addSessionToUser, generatePayloadCookie } from "payload/shared";
 import { getFieldsToSign, jwtSign } from "payload";
 import config from "@payload-config";
-import { bacaIdToken, COOKIE_STATE, COOKIE_TUJUAN, emailSah, googleSiap, pasangSesi, stateCocok, tujuanAman, tukarKode } from "@/cms/google";
+import { asalPublik, bacaIdToken, COOKIE_STATE, COOKIE_TUJUAN, emailSah, googleSiap, pasangSesi, stateCocok, tujuanAman, tukarKode } from "@/cms/google";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +11,12 @@ export const dynamic = "force-dynamic";
 // (node_modules/payload/dist/auth/operations/login.js): sesi di akun, JWT, cookie payload-token.
 export async function GET(req) {
   const url = new URL(req.url);
+  const asal = asalPublik(url, { siteUrl: process.env.NEXT_PUBLIC_SITE_URL, produksi: process.env.NODE_ENV === "production" });
   const ke = tujuanAman(req.cookies.get(COOKIE_TUJUAN)?.value);
   const keLogin = (alasan) => {
     // Tujuan ikut dibawa lagi, supaya mencoba ulang tetap berakhir di halaman yang sama.
     const ulang = ke ? `&redirect=${encodeURIComponent(ke)}` : "";
-    const r = NextResponse.redirect(`${url.origin}/admin/login?google=${alasan}${ulang}`);
+    const r = NextResponse.redirect(`${asal}/admin/login?google=${alasan}${ulang}`);
     r.cookies.delete({ name: COOKIE_STATE, path: "/api/google" });
     r.cookies.delete({ name: COOKIE_TUJUAN, path: "/api/google" });
     return r;
@@ -28,7 +29,7 @@ export async function GET(req) {
     code: url.searchParams.get("code") ?? "",
     clientId,
     clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    redirectUri: `${url.origin}/api/google/balik`,
+    redirectUri: `${asal}/api/google/balik`,
   }).catch(() => null);
   const email = emailSah(bacaIdToken(idToken), { clientId });
   if (!email) return keLogin("gagal");
@@ -54,7 +55,7 @@ export async function GET(req) {
     tokenExpiration: koleksi.auth.tokenExpiration,
   });
   return pasangSesi(
-    NextResponse.redirect(`${url.origin}${ke ?? "/admin"}`),
+    NextResponse.redirect(`${asal}${ke ?? "/admin"}`),
     generatePayloadCookie({ collectionAuthConfig: koleksi.auth, cookiePrefix: payload.config.cookiePrefix, token, returnCookieAsObject: true }),
   );
 }
