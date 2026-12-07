@@ -1,0 +1,58 @@
+name: web
+
+# Gerbang situs SvelteKit (slice 6, ADR 0055): tes Vitest, build, lalu gerbang baseline. Gerbang tidak
+# menjalankan Lighthouse: skor, LCP, dan TBT bergantung CPU runner bersama dan tidak sebanding dengan
+# tabel baseline (diukur di PC Farrez). Yang diukur di sini tidak bergantung kecepatan mesin: byte, JS,
+# jumlah permintaan, CLS, galat konsol, dan dunia 3D siap. Batasnya web/scripts/gerbang/anggaran.json.
+# Hanya untuk PR (push ke master tidak mengulang tes PR) dan tombol manual.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "web/**"
+      - "messages/**"
+      - "content/**"
+      - "components/**"
+      - "app/globals.css"
+      - "lib/bank/**"
+      - ".github/workflows/web.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  gerbang:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.draft == false && !contains(github.event.pull_request.labels.*.name, 'jalur-cepat'))
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Tes
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Jalankan hasil build
+        run: |
+          npx vite preview --port 4173 --strictPort > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://localhost:4173/en && break; sleep 1; done
+      - name: Gerbang baseline
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/gerbang/gerbang.mjs http://localhost:4173 --ulang 3
+      - name: Log bila gagal
+        if: failure()
+        run: tail -n 60 preview.log || true

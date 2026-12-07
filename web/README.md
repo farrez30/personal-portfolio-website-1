@@ -70,3 +70,9 @@ local check; the Vercel build on Linux is the full build.
   `/lab/<zona>`. `/api/bank/*` is `src/lib/server/bank.js` (forwards to the Rust API through
   `../lib/bank/api.js`; env `BANK_API_ASAL`, `BANK_API_KUNCI`, `IP_DARI_CLOUDFLARE`). A new route in the old `app/`
   fails `src/lib/url-lama.test.js` until it is mapped there.
+
+- **Gate (slice 6):** `.github/workflows/web.yml` runs tests, build and `scripts/gerbang/gerbang.mjs` (bytes, JS,
+  requests, CLS, console errors and world-ready against `scripts/gerbang/anggaran.json`, taken from the baseline
+  table). Locally: `npx vite build`, `npx vite preview --port 4173`, then
+  `node scripts/gerbang/gerbang.mjs http://localhost:4173` (set `CHROME_PATH` if Chrome is elsewhere). Lighthouse
+  scores are not gated in CI (shared runner CPU); measure them on the PC with the baseline's `ab.mjs`.
