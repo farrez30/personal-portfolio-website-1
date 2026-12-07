@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLantai, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang } from "./lantai.js";
+import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
@@ -265,6 +265,43 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const d = q ?? (indeks >= iHarga ? NOTA.ke : NOTA.dari);
     nota.matrix.fromArray(susun(d.posisi, d.rot ?? [0, d.ry, 0], [d.s, d.s, d.s]));
     nota.matrixWorldNeedsUpdate = true;
+  };
+
+  // Pemandu perpindahan kampus (pejalan, perahu, drone): satu grup mesh per pemandu, digeser tiap bingkai
+  // oleh pose.pemandu (naskah.js). Tersembunyi di luar perpindahannya.
+  const pemandu = {};
+  for (const [nama, daftarBenda] of Object.entries(susunPemandu())) {
+    const g = new THREE.Group();
+    g.name = `pemandu:${nama}`;
+    g.matrixAutoUpdate = false;
+    g.visible = false;
+    const per = new Map();
+    for (const o of daftarBenda) {
+      const k = `${o.bahan}|${o.bayang ? 1 : 0}`;
+      if (!per.has(k)) per.set(k, []);
+      per.get(k).push(siapkan(o));
+    }
+    for (const [k, daf] of per) {
+      const [bhn, bayang] = k.split("|");
+      const gm = mergeGeometries(daf);
+      daf.forEach((x) => x.dispose());
+      const m = new THREE.Mesh(gm, bahan[bhn]);
+      m.castShadow = bayang === "1";
+      g.add(m);
+    }
+    scene.add(g);
+    pemandu[nama] = g;
+  }
+  const letakPemandu = (q) => {
+    for (const [nama, g] of Object.entries(pemandu)) {
+      const d = q?.[nama];
+      const tampak = !!d && d.tampak !== false;
+      if (g.visible !== tampak) g.visible = tampak;
+      if (!tampak) continue;
+      const k = d.skala ?? 1;
+      g.matrix.fromArray(susun(d.posisi, [0, d.ry ?? 0, 0], [k, k, k]));
+      g.matrixWorldNeedsUpdate = true;
+    }
   };
 
   // ---- Kota (F4) -------------------------------------------------------------------------------
@@ -661,11 +698,62 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   };
   const lihat = new THREE.Vector3();
 
+  // ---- Paralaks (masukan Farrez 7 Des 2026) -----------------------------------------------------
+  // Gerak mouse ke segala arah (atau geser horizontal di layar sentuh) menggeser kamera sedikit ke samping dan
+  // atas sambil tetap menatap titik yang sama, jadi benda dekat bergeser lebih jauh daripada yang jauh: layar
+  // terasa hidup dan tiga dimensi. Hanya di kampus (tahap gedung); gulir atas-bawah tetap memindah babak.
+  // Besarnya mengikut jarak kamera ke titik lihat, jadi bidikan dekat dan bidikan jauh sama terasa. Dipegas
+  // supaya halus; mati saat gerak dikurangi.
+  const para = { tx: 0, ty: 0, x: 0, y: 0 };
+  const PARA = { geser: 0.032, tambah: 0.012, maks: 0.7, pegas: 5 };
+  const aturPara = (nx, ny) => {
+    para.tx = Math.max(-1, Math.min(1, nx));
+    para.ty = Math.max(-1, Math.min(1, ny));
+  };
+  const parSentuh = { x0: 0, id: -1 };
+  const parGerak = (e) => {
+    if (kurangiGerak) return;
+    if (e.pointerType === "touch") {
+      if (e.pointerId !== parSentuh.id) return;
+      aturPara(((e.clientX - parSentuh.x0) / (innerWidth * 0.45)) * 0.8, 0);
+      return;
+    }
+    aturPara((e.clientX / innerWidth - 0.5) * 2, -(e.clientY / innerHeight - 0.5) * 2);
+  };
+  const parTurun = (e) => {
+    if (e.pointerType !== "touch") return;
+    parSentuh.id = e.pointerId;
+    parSentuh.x0 = e.clientX;
+  };
+  const parLepas = (e) => {
+    if (e.pointerType === "touch" && e.pointerId !== parSentuh.id) return;
+    parSentuh.id = -1;
+    aturPara(0, 0);
+  };
+  const parKeluar = () => aturPara(0, 0);
+  addEventListener("pointermove", parGerak, { passive: true });
+  addEventListener("pointerdown", parTurun, { passive: true });
+  addEventListener("pointerup", parLepas, { passive: true });
+  addEventListener("pointercancel", parLepas, { passive: true });
+  document.documentElement.addEventListener("pointerleave", parKeluar);
+  const arahKanan = new THREE.Vector3();
+  const arahAtas = new THREE.Vector3();
+  const paralaks = (p) => {
+    if ((p.tahap ?? "gedung") !== "gedung" || (!para.x && !para.y)) return;
+    const j = camera.position.distanceTo(lihat);
+    const amp = Math.min(PARA.maks, PARA.geser * j + PARA.tambah);
+    camera.updateMatrixWorld(true);
+    arahKanan.setFromMatrixColumn(camera.matrixWorld, 0);
+    arahAtas.setFromMatrixColumn(camera.matrixWorld, 1);
+    camera.position.addScaledVector(arahKanan, para.x * amp).addScaledVector(arahAtas, para.y * amp * 0.6);
+    camera.lookAt(lihat);
+  };
   const pasang = (p) => {
     camera.position.set(...p.posisi);
     lihat.set(...p.lihat);
     camera.up.set(...naikPose(p)); // atas = y dunia, kecuali potongan antartablet (naskah.js naikPose)
     camera.lookAt(lihat);
+    paralaks(p);
     const j = camera.position.distanceTo(lihat);
     // Rentang depth sempit di sekitar sasaran supaya tepi depth tidak bergerigi (previs dunia penuh),
     // per tahap di satuan lokalnya. Kabut ikut jarak kamera: saat serah terima kota ke peta kamera
@@ -884,8 +972,24 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Kamera pergi (gulir cepat) saat globe masih ditarik: tarikan dilepas, bumi kembali ke arah dasarnya.
     if (tahap.globe?.seret.aktif() && !(indeks === iPenutup && !blend)) tahap.globe.seret.lepas(1);
     if (tahap.globe?.seret.aktif()) kotor = true;
+    // paralaks: pegas ke arah sasaran, hanya di kampus; menggambar ulang selama masih bergerak
+    {
+      const di = (pose?.tahap ?? "gedung") === "gedung" && !kurangiGerak;
+      const [sx, sy] = di ? [para.tx, para.ty] : [0, 0];
+      const k = 1 - Math.exp(-dt * PARA.pegas);
+      if (Math.abs(sx - para.x) > 1e-3 || Math.abs(sy - para.y) > 1e-3) {
+        para.x += (sx - para.x) * k;
+        para.y += (sy - para.y) * k;
+        kotor = true;
+      } else if (para.x !== sx || para.y !== sy) {
+        para.x = sx;
+        para.y = sy;
+        kotor = true;
+      }
+    }
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
+    letakPemandu(blend ? pose.pemandu : null);
     pasang(pose);
     letakZona();
     if (tampak.includes("gedung")) aturKota(t, ramai);
@@ -1144,6 +1248,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       dibuang = true;
       cancelAnimationFrame(raf);
       ro.disconnect();
+      removeEventListener("pointermove", parGerak);
+      removeEventListener("pointerdown", parTurun);
+      removeEventListener("pointerup", parLepas);
+      removeEventListener("pointercancel", parLepas);
+      document.documentElement.removeEventListener("pointerleave", parKeluar);
       for (const n of ["peta", "globe", "lab"])
         tahap[n]?.scene.traverse((o) => {
           o.geometry?.dispose();

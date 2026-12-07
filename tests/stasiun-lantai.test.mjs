@@ -1,12 +1,12 @@
 // Kontrak kampus cerita v5 (ADR 0040): tiap meja babak di gedung divisinya menghadap sisi terbuka, pose
-// kamera di dalam gedungnya dan tidak di dalam benda, hero di plaza menatap gedung pertama, menara di
+// kamera di dalam gedungnya dan tidak di dalam benda, hero di atas kampus menatap kanal, menara di
 // titik temu benang sinyal kota, perpindahan sela tidak menembus gedung, dan matematika matriks sama
 // dengan three.js (dunia.js memakai matriksnya apa adanya).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
-import { ANCHOR_V5, JENIS, poseAnchor, poseAntara, durasiAntara, poseDalam, poseBlend, lintasTahap, gedungDi, DORONG, BATAS_DALAM } from "../components/stasiun/naskah.js";
+import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, PODIUM, LEMBAH, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
+import { ANCHOR_V5, JENIS, poseAnchor, poseAntara, durasiAntara, poseDalam, poseBlend, lintasTahap, gedungDi, DORONG, BATAS_DALAM, BATAS_KAMPUS } from "../components/stasiun/naskah.js";
 import { POSE_KOTA } from "../components/stasiun/kota.js";
 import { SUAR_KLIEN } from "../components/stasiun/kotaHidup.js";
 
@@ -70,7 +70,7 @@ test("tablet tarikan berdiri menghadap kamera babaknya, tablet biaya tergeletak 
 test("tiap meja babak di gedung divisinya, menghadap sisi terbukanya; gedung berurutan berbeda", () => {
   for (const [id, x, z, putar] of TEMPAT) {
     const G = gedungBabak(id);
-    assert.equal(gedungDi([x, 0.5, z]), G, `${id} di gedungnya`);
+    assert.equal(gedungDi([x, G.h + 0.5, z]), G, `${id} di gedungnya`);
     assert.equal(putar, G.ry, `${id} menghadap sisi terbuka`);
   }
   assert.equal(new Set(GEDUNG.map((g) => g.divisi)).size, 7, "tujuh divisi, satu gedung masing-masing");
@@ -110,7 +110,8 @@ test("kamera babak di dalam gedungnya, di bawah atap, dan tidak di dalam benda a
   for (const [id, p] of Object.entries(POSE)) for (const q of [p, p.tegak]) {
     if (id === "gerbang") continue;
     assert.equal(gedungDi(q.posisi), gedungBabak(id), `${id} di luar gedungnya: ${q.posisi}`);
-    assert.ok(q.posisi[1] > 0.3 && q.posisi[1] < TINGGI - 0.3, `${id} tinggi ${q.posisi[1]}`);
+    const tinggi = q.posisi[1] - gedungBabak(id).h; // diukur dari lantai teras gedungnya
+    assert.ok(tinggi > 0.3 && tinggi < TINGGI - 0.3, `${id} tinggi ${tinggi}`);
     const kena = PADAT.find((o) => dalam(q.posisi, batas(o), 0.05));
     assert.equal(kena, undefined, `${id} di dalam ${kena?.kel ?? kena?.bentuk}`);
   }
@@ -120,16 +121,18 @@ test("menara gerbang: suar amber di titik temu benang sinyal kota, tidak menabra
   const suar = BENDA.find((o) => o.kel?.startsWith("menara") && o.bahan === "lampu");
   const b = batas(suar);
   assert.ok(Math.abs(b.max[1] - SUAR_KLIEN[1]) < 1e-6 && Math.abs(suar.m[12] - SUAR_KLIEN[0]) < 1e-6 && Math.abs(suar.m[14] - SUAR_KLIEN[2]) < 1e-6, `suar di ${suar.m.slice(12, 15)}`);
-  assert.equal(gedungDi([MENARA.x, 1, MENARA.z]), null, "menara di plaza, bukan di dalam gedung");
+  // menara berdiri di atap gedung studio konten (penanda tinggi babak 4): lantai gedung di bawahnya, puncaknya di udara
+  assert.equal(gedungDi([MENARA.x, MENARA.tiang, MENARA.z]), null, "puncak menara di udara di atas atap");
+  assert.equal(gedungDi([MENARA.x, gedungBabak("biaya").h + 1, MENARA.z]), gedungBabak("biaya"), "kaki menara di atas gedung studio konten");
 });
 
-test("hero di atas plaza (2 sampai 12 m), menatap meja pertama lewat sisi terbuka gedungnya", () => {
-  const [, x, z] = TEMPAT[0];
+test("hero di atas kampus (5 sampai 16 m), di dalam tapak podium, menatap kanal di antara gedung pertama dan kedua", () => {
   for (const p of [POSE.gerbang, POSE.gerbang.tegak]) {
-    assert.ok(Math.hypot(p.lihat[0] - x, p.lihat[2] - z) < 2, "titik lihat hero di dekat meja dorongan");
+    assert.ok(p.lihat[2] > LEMBAH.utara - 3 && p.lihat[2] < LEMBAH.selatan + 3, `titik lihat hero di kanal: z ${p.lihat[2]}`);
     assert.equal(gedungDi(p.posisi), null, "hero di luar gedung");
-    assert.ok(p.posisi[1] > 2 && p.posisi[1] < 12, `tinggi hero ${p.posisi[1]}`);
-    // tidak ada dinding, atap, atau benda lain di antara hero dan meja pertama
+    assert.ok(p.posisi[1] > 5 && p.posisi[1] < 16, `tinggi hero ${p.posisi[1]}`);
+    assert.ok(p.posisi[0] > PODIUM.x0 && p.posisi[0] < PODIUM.x1 && p.posisi[2] > PODIUM.z0 && p.posisi[2] < PODIUM.z1, "hero di atas tapak podium, bukan di atas blok kota");
+    // tidak ada dinding, atap, atau benda lain di antara hero dan titik lihatnya
     const kena = PADAT.map(batas).find((b) => kenaRuas(p.posisi, p.lihat, b) && Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p.lihat[k], 0, p.lihat[k] - b.max[k]))) > 0.6);
     assert.equal(kena, undefined, `hero terhalang benda di ${kena?.min}`);
   }
@@ -167,7 +170,8 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   assert.equal(durasiAntara(rm - 3, rm - 1), 1.2);
   for (let a = 0; a < ANCHOR_V5.length; a++) for (let b = 0; b < ANCHOR_V5.length; b++) {
     const makro = Math.abs(a - b) === 1 && JENIS[ANCHOR_V5[Math.min(a, b)].keluar].makro;
-    if (!makro) assert.ok(durasiAntara(a, b) <= BATAS_DALAM, `${a} ke ${b}`);
+    const batas = JENIS[ANCHOR_V5[Math.min(a, b)].keluar].kampus ? BATAS_KAMPUS : BATAS_DALAM;
+    if (!makro) assert.ok(durasiAntara(a, b) <= batas, `${a} ke ${b}`);
   }
 });
 
@@ -183,14 +187,14 @@ test("dorongan dalam babak: mulai 5% lebih jauh, berakhir tepat di pose, titik l
   assert.deepEqual(poseDalam(p, -3).posisi, awal.posisi);
 });
 
-// Blend biasa (dari hero ke meja pertama), layar lebar dan tegak, 41 titik. Perpindahan lain di kampus
-// memakai jalurnya sendiri (stasiun-jalur.test.mjs) atau terbang (sela, di bawah).
+// Blend biasa di dalam satu gedung: dari pose layar lebar ke pose layar tegak babak yang sama (kampus v2 tidak
+// punya perpindahan jenis blend antarbabak; jalurnya masing-masing diuji di stasiun-jalur.test.mjs, dan lompatan
+// antargedung terbang, lihat sela di bawah).
 const PASANGAN = [];
-for (let i = 0; i + 1 < ANCHOR_V5.length; i++) for (const tegak of [false, true]) {
-  if (ANCHOR_V5[i].keluar !== "blend") continue;
-  const a = poseAnchor(i, tegak);
-  const b = poseAnchor(i + 1, tegak);
-  if (a && b) PASANGAN.push([`${ANCHOR_V5[i].id} ke ${ANCHOR_V5[i + 1].id}${tegak ? " tegak" : ""}`, a, b]);
+for (const id of Object.keys(POSE)) {
+  const i = ANCHOR_V5.findIndex((x) => x.id === id);
+  const [a, b] = [poseAnchor(i, false), poseAnchor(i, true)];
+  if (a && b && id !== "gerbang") PASANGAN.push([`${id} lebar ke tegak`, a, b]);
 }
 // Perpindahan sela di dalam kampus (gulir menyela, tautan lompat): dari pose babak mana pun ke pose babak
 // lain mana pun, tanpa serah terima.
@@ -216,7 +220,7 @@ test("perpindahan sela antara dua gedung kampus: mulai dan berakhir tepat di pos
 });
 
 test("blend antarbabak mulai dan berakhir tepat di pose kedua babak", () => {
-  assert.ok(PASANGAN.length >= 2);
+  assert.ok(PASANGAN.length >= 7);
   for (const [nama, a, b] of PASANGAN) {
     for (const [u, p] of [[0, a], [1, b]]) {
       const q = poseBlend(a, b, u);

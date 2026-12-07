@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { ANCHOR_V5, JENIS, BATAS_DALAM, durasiPindah, periksaNaskah, pemicuAnchorV5, perluRantai, jalurAnchor, durasiRuas, durasiAntara, lintasTahap, RUAS_MIN, RUAS_MAKS, rencanaPindah, skalaTekanan, TEKANAN_LANTAI } from "../components/stasiun/naskah.js";
+import { ANCHOR_V5, JENIS, BATAS_DALAM, BATAS_KAMPUS, durasiPindah, periksaNaskah, pemicuAnchorV5, perluRantai, jalurAnchor, durasiRuas, durasiAntara, lintasTahap, RUAS_MIN, RUAS_MAKS, rencanaPindah, skalaTekanan, TEKANAN_LANTAI } from "../components/stasiun/naskah.js";
 import { BABAK_V5 } from "../content/cerita-v5.js";
 
 test("naskah v5 sehat: tanpa jenis sama berturut-turut, durasi dalam gedung di bawah batas", () => {
@@ -25,14 +25,17 @@ test("pemeriksa menangkap dua jenis sama berturut-turut", () => {
 });
 
 test("pemeriksa menangkap perpindahan dalam gedung yang terlalu lama, tapi tidak serah terima makro", () => {
-  assert.match(periksaNaskah([{ id: "a", keluar: "orbit", durasi: BATAS_DALAM + 0.1 }]).join(), /melewati/);
+  assert.match(periksaNaskah([{ id: "a", keluar: "blend", durasi: BATAS_DALAM + 0.1 }]).join(), /melewati/);
+  // perpindahan antargedung kampus (jarak 15 sampai 30 m) boleh sampai BATAS_KAMPUS, tidak lebih
+  assert.deepEqual(periksaNaskah([{ id: "a", keluar: "jalan", durasi: BATAS_KAMPUS }]), []);
+  assert.match(periksaNaskah([{ id: "a", keluar: "jalan", durasi: BATAS_KAMPUS + 0.1 }]).join(), /melewati/);
   assert.deepEqual(periksaNaskah([{ id: "a", keluar: "zoom-satelit", durasi: 5.5 }]), []);
   assert.equal(JENIS["zoom-satelit"].makro, true);
 });
 
 test("gerak dikurangi: semua perpindahan jadi potongan", () => {
   ANCHOR_V5.forEach((_, i) => assert.equal(durasiPindah(i, true), 0));
-  assert.equal(durasiPindah(1), 1.8);
+  assert.equal(durasiPindah(1), ANCHOR_V5[1].durasi);
   assert.equal(durasiPindah(99), 0);
 });
 
@@ -165,7 +168,8 @@ test("hentakan gulir melewati seluruh naskah: rantai maju dan mundur selesai dal
       total += durasiRuas(asal, k, jalan.length - m);
       asal = k;
     });
-    assert.ok(total < 6, `${dari} ke ${ke}: ${total.toFixed(2)} s`);
+    // sebelas anchor dengan ruas antargedung kampus yang lebih panjang: tetap hitungan detik, bukan puluhan
+    assert.ok(total < 7, `${dari} ke ${ke}: ${total.toFixed(2)} s`);
     assert.ok(total > jalan.length * RUAS_MIN - 1e-9, "tetap terbaca sebagai gerak, bukan potongan");
   }
 });

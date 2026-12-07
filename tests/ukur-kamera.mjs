@@ -20,8 +20,8 @@ const deg = (r) => (r * 180) / Math.PI;
 // Ukur satu perpindahan i ke i+1 pada `n` bingkai. Kamera yang terlihat bisa dua lapis sekaligus
 // (serah terima antartahap: pose utama + `silang` dengan bobot w), dan di w = 1 jalur berganti dari
 // lapis utama ke lapis silang tanpa terlihat (gambar kedua tahap sudah sama). Jadi tiap tahap diukur
-// sebagai deretannya sendiri, bukan dicampur. Potongan layar tablet (e = 0,5) dikecualikan karena
-// memang pindah antartablet yang tampil sama.
+// sebagai deretannya sendiri, bukan dicampur. Potongan layar tablet ke radar dan potongan di balik perahu
+// (e = 0,5) dikecualikan karena memang pindah ke tempat lain yang tampil sama atau tertutup.
 export function ukurJalur(i, [namaB, bingkai], n = 240) {
   const a = poseAnchor(i, bingkai.tegak);
   const b = poseAnchor(i + 1, bingkai.tegak);
@@ -57,7 +57,7 @@ export function ukurJalur(i, [namaB, bingkai], n = 240) {
   for (let k = 0; k <= n; k++) {
     const e = k / n;
     const p = poseAntara(i, i + 1, a, b, e, bingkai);
-    const tanpa = jenis === "layar" && Math.abs(e - 0.5) < 0.5 / n + 1e-9;
+    const tanpa = (jenis === "layar" || jenis === "perahu") && Math.abs(e - 0.5) < 0.5 / n + 1e-9;
     catat(p.tahap ?? "-", p, e, tanpa);
     if (p.silang) catat(p.silang.tahap ?? "silang", p.silang, e, false);
   }

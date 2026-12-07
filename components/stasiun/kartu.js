@@ -22,13 +22,15 @@ export const VARIAN = ["geser", "naik", "putar", "tirai"];
 // terbaca sebagai satu peristiwa.
 const KELUARGA = {
   blend: "naik", // dari gerbang: kartu pertama naik pelan
+  susur: "naik", // turun dari bidikan pembuka menyusuri kanal: kartu pertama naik pelan
   ikut: "geser", // kamera mengikuti kartu yang terbang: teks ikut meluncur ke samping
-  whip: "geser", // whip pan ke meja berikutnya
+  jalan: "geser", // kamera berjalan di belakang pejalan menyeberang jembatan
+  perahu: "geser", // perahu lewat dari kiri ke kanan
   layar: "tirai", // masuk lewat layar yang sama: sapuan seperti tirai layar
-  orbit: "putar", // kamera memutari meja: kartu berputar pada tepi kirinya
-  pilar: "putar", // lewat di balik pilar
-  crane: "naik", // plafon dibuka, kamera naik
-  pintu: "naik", // keluar lewat pintu, naik ke atas kota
+  crane: "naik", // kamera naik tegak di atas kampus
+  drone: "putar", // kamera menikung mengikuti drone: kartu berputar pada tepi kirinya
+  terbang: "naik", // kamera terbang di atas plaza
+  kampus: "naik", // keluar gedung, naik ke atas kota
   "serah-peta": "tirai", // gedung jadi titik di peta
   "serah-globe": "tirai",
   "zoom-satelit": "tirai",
