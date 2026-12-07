@@ -18,10 +18,19 @@ import { buatObjek, perbaruiObjek, pasangKedalaman, aturGradien, aturLampuObjek 
 import { buatSkenario } from "./skenario.js";
 import { pasangEfek } from "./efek.js";
 import { pasangPegangan } from "./pegang3d.js";
-import { GEDUNG, PANGGUNG, keSetempat } from "../lantai.js";
+import { GEDUNG, PANGGUNG, keSetempat, jarakGedung } from "../lantai.js";
 
 export const LAPIS_PAPAN = 1;
 export const LAPIS_EFEK = 2;
+// papan yang jauh dari kamera (JARAK_TINTA m) hanya digambar di pass warna: di layar tokoh sekecil itu tidak butuh
+// garis tinta di sekelilingnya, dan setiap papan di pass normal = satu draw call
+export const LAPIS_PAPAN_JAUH = 3;
+export const JARAK_TINTA = 9;
+// kamera lebih dekat dari ini ke badan tokoh: papannya tidak digambar (kepala 2D membesar sampai menutup layar)
+export const JARAK_LEWAT = 0.8;
+// isi gedung (tokoh dan objek) hanya digambar bila kamera dalam JARAK_ISI m dari tapak gedung; cangkang dan perabot
+// lantai.js mengikuti DEKAT (18 m). Dari gerbang atau perpindahan jauh, isi lebih kecil dari lima piksel.
+export const JARAK_ISI = 12;
 // objek yang berpindah sendiri (skenario.js, katalog-gedung jalur): tidak digabung
 const BERPINDAH = new Set(["troli", "forklift", "drone", "gelasKopi", "tumpukanKotak", "tumpukanAmbil"]);
 
@@ -93,7 +102,7 @@ export function rapatkanStatis(akar, { toon, lampu }) {
     if (!c.isMesh || !c.visible || c.userData?.cahayaObjek || bendera(c) || c.onBeforeRender !== NOL) return;
     const m = c.material;
     if (Array.isArray(m) || m.map || m.transparent || m.side === THREE.DoubleSide || c.isInstancedMesh || c.isSkinnedMesh) return;
-    const jenis = m.isMeshToonMaterial ? `toon|${c.castShadow ? 1 : 0}` : m.isMeshBasicMaterial ? "lampu" : null;
+    const jenis = m.isMeshToonMaterial ? "toon|1" : m.isMeshBasicMaterial ? "lampu" : null;
     if (!jenis) return;
     // objek yang tampil dan hilang bersama induknya (visible = false di grup) ikut induknya, jadi aman
     const pemilik = pemilikDari(c);
@@ -113,7 +122,7 @@ export function rapatkanStatis(akar, { toon, lampu }) {
   for (const c of buang) c.parent.remove(c);
   let jumlah = 0;
   for (const [pemilik, w] of wadah) {
-    for (const [kunci, geo] of [["toon1", w.toon1], ["toon0", w.toon0], ["lampu", w.lampu]]) {
+    for (const [kunci, geo] of [["toon1", w.toon1], ["lampu", w.lampu]]) {
       if (!geo.length) continue;
       const mesh = new THREE.Mesh(mergeGeometries(geo), kunci === "lampu" ? lampu : toon);
       mesh.name = `isi:${kunci}`;
@@ -142,6 +151,13 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     const grup = new THREE.Group(); grup.name = `isi:${G.id}`; grup.position.set(G.x, G.h, G.z); grup.rotation.y = G.ry; grup.visible = false; scene.add(grup);
     return { G, grup, dibangun: false, tokoh: [], skenario: null, objek: null, pusat: new THREE.Vector3(G.x, G.h + 1.5, G.z), jari: Math.hypot(G.w, G.d) / 2 + 3 };
   });
+  // Bayangan lantai tokoh: satu mesh berinstans untuk semua tokoh yang tampak (dulu satu lingkaran per tokoh = satu
+  // draw call per tokoh), di luar pass normal.
+  const bayangGeo = new THREE.CircleGeometry(0.2, 24).rotateX(-Math.PI / 2);
+  const bayangMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.24, depthWrite: false });
+  const bayang = new THREE.InstancedMesh(bayangGeo, bayangMat, 128);
+  bayang.name = "isi:bayang"; bayang.count = 0; bayang.frustumCulled = false; bayang.renderOrder = 1; scene.add(bayang); tanpaTepi.push(bayang);
+  const mBayang = new THREE.Matrix4(), vBayang = new THREE.Vector3(), qNol = new THREE.Quaternion(), sBayang = new THREE.Vector3(1.3, 1, 0.65);
   const pegang = pasangPegangan(scene, () => aktif);
   const efek = pasangEfek(scene, () => aktif.map((x) => x.w));
 
@@ -154,7 +170,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     papan.userData.warna = papan.material;
     papan.userData.normal = bahanNormalPapan(papan);
     papanSemua.push(papan);
-    for (const c of w.g.children) if (c !== papan && c.isMesh) tanpaTepi.push(c);
+    for (const c of [...w.g.children]) if (c !== papan && c.isMesh) { w.g.remove(c); c.geometry.dispose(); c.material.dispose(); }
     induk.add(w.g);
     const x = { w, o };
     daftarTokoh.push(x);
@@ -216,6 +232,20 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     }
   };
 
+  // pejalan pemandu perpindahan kampus (naskah.js pose.pemandu.pejalan): satu tokoh yang berjalan sambil main HP,
+  // diletakkan di titik dan arah pemandunya tiap bingkai (dulu kapsul berlaptop di lantai.js susunPemandu)
+  const pejalan = [];
+  const letakPejalan = (d) => {
+    if (!d?.tampak) { for (const x of pejalan) { x.o.tersembunyi = true; x.w.g.visible = false; } return; }
+    if (!pejalan.length) {
+      const induk = new THREE.Group(); induk.name = "isi:pejalan"; scene.add(induk);
+      pejalan.push(tambahTokoh(induk, [], { pos: [0, 0], arah: 0, peran: null, bawa: "hp", gerak: 1, tanpaProp: true, tersembunyi: true }, 77));
+    }
+    const x = pejalan[0], induk = x.w.g.parent;
+    induk.position.y = d.posisi[1];
+    x.o.pos[0] = d.posisi[0]; x.o.pos[1] = d.posisi[2]; x.o.arah = d.ry ?? 0; x.o.tersembunyi = false;
+  };
+
   const bola = new THREE.Sphere(), saring = new THREE.Frustum(), pv = new THREE.Matrix4();
   let waktu = 0;
   const perbaruiTokoh = (daftar, dt, kamera) => { for (const { w, o } of daftar) { w.g.visible = !o.tersembunyi; if (!o.tersembunyi) w.perbarui(o, waktu, kamera, dt); } };
@@ -223,6 +253,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
   return {
     papanSemua,
     efek,
+    pejalan: letakPejalan,
     // ada papan yang digambar bingkai ini (adegan.js melewatkan pass lapis bila tidak)
     get tampak() { return aktif.length > 0; },
     diam() { aktif.length = 0; },
@@ -248,8 +279,9 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
       waktu += dt;
       pv.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); saring.setFromProjectionMatrix(pv);
       aktif.length = 0;
+      const kp = kamera.position.toArray();
       for (const g of gedung) {
-        const dekat = zona.has(g.G.id);
+        const dekat = zona.has(g.G.id) && jarakGedung(g.G, kp) < JARAK_ISI;
         g.grup.visible = dekat && g.dibangun;
         if (dekat && !g.dibangun) bangunGedung(g);
         if (!g.grup.visible || !saring.intersectsSphere(bola.set(g.pusat, g.jari))) continue;
@@ -262,6 +294,19 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
       }
       perbaruiTokoh(tokohKampus, dt, kamera);
       aktif.push(...tokohKampus);
+      for (const x of pejalan) if (!x.o.tersembunyi) { perbaruiTokoh([x], dt, kamera); aktif.push(x); }
+      let nb = 0;
+      for (const x of aktif) {
+        if (nb >= 128) break;
+        x.w.g.getWorldPosition(vBayang);
+        const papan = x.w.g.children[0];
+        const jauh = vBayang.distanceToSquared(kamera.position) > JARAK_TINTA * JARAK_TINTA;
+        // kamera yang melintas tepat di samping tokoh: kepalanya memenuhi layar, jadi papan disembunyikan
+        papan.visible = Math.hypot(vBayang.x - kamera.position.x, vBayang.y + 0.9 - kamera.position.y, vBayang.z - kamera.position.z) > JARAK_LEWAT;
+        if (papan.userData.jauh !== jauh) { papan.userData.jauh = jauh; papan.layers.set(jauh ? LAPIS_PAPAN_JAUH : LAPIS_PAPAN); }
+        bayang.setMatrixAt(nb++, mBayang.compose(vBayang.setY(vBayang.y + 0.006), qNol, sBayang));
+      }
+      bayang.count = nb; bayang.instanceMatrix.needsUpdate = true;
       efek.perbarui(waktu, dt, kamera);
       pegang.perbarui(waktu, dt, kamera);
       // efek dan pegangan membuat mesh sendiri: efek di lapis 2, glow transparan tidak masuk pass normal

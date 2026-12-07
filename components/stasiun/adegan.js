@@ -293,6 +293,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     pemandu[nama] = g;
   }
   const letakPemandu = (q) => {
+    isi?.pejalan(q?.pejalan);
     for (const [nama, g] of Object.entries(pemandu)) {
       const d = q?.[nama];
       const tampak = !!d && d.tampak !== false;
@@ -368,10 +369,12 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // senggang sesudah bingkai pertama, supaya hero tidak menunggu 400 KB kode tokoh dan objek.
   let isi = null;
   let isiMuat = null;
+  // ?tanpa-isi (hanya mode uji): dunia tanpa tokoh dan objek previs, untuk membandingkan anggaran gambar
+  const tanpaIsi = uji && new URLSearchParams(location.search).has("tanpa-isi");
   const muatIsi = () => {
-    isiMuat ??= import("./isi/isiHidup.js").then(({ buatIsiHidup, LAPIS_PAPAN, LAPIS_EFEK }) => {
+    isiMuat ??= import("./isi/isiHidup.js").then(({ buatIsiHidup, LAPIS_PAPAN, LAPIS_EFEK, LAPIS_PAPAN_JAUH }) => {
       isi = buatIsiHidup({ scene, bahan, ramp, hp, tanpaTepi, saatBangun: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
-      isi.LAPIS = { papan: LAPIS_PAPAN, efek: LAPIS_EFEK };
+      isi.LAPIS = { papan: LAPIS_PAPAN, efek: LAPIS_EFEK, papanJauh: LAPIS_PAPAN_JAUH };
       isi.pasangLama(benda.tokoh ?? []);
       scene.userData.isi = isi;
       return isi;
@@ -541,7 +544,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const isiLapis = (sc, normal) => {
     const h = sc.userData.isi;
     if (!h?.tampak) return;
-    camera.layers.mask = normal ? 1 << h.LAPIS.papan : (1 << h.LAPIS.papan) | (1 << h.LAPIS.efek);
+    camera.layers.mask = normal ? 1 << h.LAPIS.papan : (1 << h.LAPIS.papan) | (1 << h.LAPIS.efek) | (1 << h.LAPIS.papanJauh);
     if (normal) h.pakaiNormal(true);
     // latar warna selalu menghapus target walau autoClear mati, jadi dilepas selama lapis digambar
     const latar = sc.background;
@@ -1139,14 +1142,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!isi) return;
     const g = isi.gedung(), tampak = g.map((x) => x.grup.visible);
     g.forEach((x) => (x.grup.visible = x.dibangun));
-    const { papan, efek: lapisEfek } = isi.LAPIS;
+    const { papan, efek: lapisEfek, papanJauh } = isi.LAPIS;
     renderer.setRenderTarget(rtNormal);
     camera.layers.mask = 1 << papan;
     isi.pakaiNormal(true);
     await renderer.compileAsync(scene, camera);
     isi.pakaiNormal(false);
     renderer.setRenderTarget(rtWarna);
-    camera.layers.mask = (1 << papan) | (1 << lapisEfek);
+    camera.layers.mask = (1 << papan) | (1 << lapisEfek) | (1 << papanJauh);
     const efekGambar = [];
     scene.getObjectByName("efek")?.traverse((m) => { if (m.isMesh) efekGambar.push([m, m.visible]); });
     efekGambar.forEach(([m]) => (m.visible = true));
@@ -1158,6 +1161,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   };
   // Muat dan bangun semua isi sekaligus (dibuka langsung di babak gedung), atau satu gedung per senggang.
   const bangunIsi = async () => {
+    if (tanpaIsi) return;
     const h = await muatIsi();
     for (const f of h.antrean()) f();
     await kompilasiIsi();
@@ -1209,6 +1213,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         });
       lanjut([
         async () => {
+          if (tanpaIsi) return;
           const h = await muatIsi();
           for (const f of h.antrean()) await new Promise((r) => senggang(() => { f(); kotor = true; r(); }));
           await kompilasiIsi();
