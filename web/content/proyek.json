@@ -1,0 +1,186 @@
+{
+  "daftar": [
+    {
+      "slug": "erp-software-house",
+      "tampil": true,
+      "judul": {
+        "id": "ERP untuk banyak klien",
+        "en": "ERP for many clients"
+      },
+      "status": "dipakai",
+      "periode": "2023 – 2026",
+      "ringkas": {
+        "id": "Software house tempat saya bekerja membangun ERP dan back-office untuk beberapa klien: distribusi dan servis, asuransi kesehatan, sampai payroll perkebunan. Nama kliennya disamarkan.",
+        "en": "The software house I work at builds ERP and back-office systems for several clients: distribution and service, health insurance, plantation payroll. Client names are withheld."
+      }
+    },
+    {
+      "slug": "viralytics",
+      "tampil": true,
+      "judul": {
+        "id": "Viralytics",
+        "en": "Viralytics"
+      },
+      "status": "dipakai",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Sistem kerja untuk agency KOL: kampanye, brief, kontrak, sampai invoice dalam satu tempat, menggantikan spreadsheet dan grup WhatsApp.",
+        "en": "An operating system for KOL agencies: campaigns, briefs, contracts, and invoices in one place instead of spreadsheets and WhatsApp groups."
+      }
+    },
+    {
+      "slug": "coderoach-os",
+      "tampil": true,
+      "judul": {
+        "id": "Coderoach OS",
+        "en": "Coderoach OS"
+      },
+      "status": "dipakai",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Aplikasi internal studio: proyek, jam kerja, invoice, kas, dan pembukuan. Status pekerjaan ikut bergerak sendiri dari pull request dan deploy.",
+        "en": "The studio's internal app: projects, timesheets, invoices, cash, and bookkeeping. Work status moves on its own from pull requests and deploys."
+      }
+    },
+    {
+      "slug": "fifofun",
+      "tampil": true,
+      "judul": {
+        "id": "FiFoFun",
+        "en": "FiFoFun"
+      },
+      "status": "dipakai",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Perencana keuangan rumah tangga. Mutasi bank diimpor dari e-Statement, lalu tiap baris dicocokkan dengan saldo dari bank, jadi anggarannya bisa dipercaya.",
+        "en": "A household budget planner. Bank e-Statements are imported and every line is matched against the bank's own balance, so the budget can be trusted."
+      }
+    },
+    {
+      "slug": "nds-etl",
+      "tampil": true,
+      "judul": {
+        "id": "Dashboard jaringan distributor",
+        "en": "Distributor network dashboard"
+      },
+      "status": "dipakai",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Dashboard untuk distributor sebuah perusahaan network marketing, banyak di antaranya orang tua yang membuka lewat HP. Isinya rencana repeat order mingguan: berapa, di posisi mana, kapan.",
+        "en": "A dashboard for distributors of a network marketing company, many of them older people on their phones. It plans the weekly repeat order: how much, where in the network, and when."
+      }
+    },
+    {
+      "slug": "akarkita",
+      "tampil": true,
+      "judul": {
+        "id": "AkarKita",
+        "en": "AkarKita"
+      },
+      "status": "dipakai",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Pohon keluarga privat, hanya lewat undangan. Sebutan kerabat Sunda dan garis suku Minang ikut dihitung, jadi yang muda tahu harus memanggil siapa dengan sebutan apa.",
+        "en": "A private, invite-only family tree. It works out Sundanese kinship terms and Minang clan lines, so the younger ones know what to call whom."
+      }
+    },
+    {
+      "slug": "pilot-iklan",
+      "tampil": true,
+      "judul": {
+        "id": "Pilot iklan usaha keluarga",
+        "en": "Family shop ad pilot"
+      },
+      "status": "berjalan",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Iklan Meta untuk toko keluarga, dari iklan ke obrolan WhatsApp, dengan aturan iklan produk kesehatan dicek sebelum tayang.",
+        "en": "Meta ads for a family-run shop, from the ad into a WhatsApp chat, with health-product ad rules checked before anything goes live."
+      }
+    },
+    {
+      "slug": "jeda",
+      "tampil": true,
+      "judul": {
+        "id": "Jeda",
+        "en": "Jeda"
+      },
+      "status": "pilot",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Catatan pikiran di antara sesi terapi. Tetap jalan tanpa sinyal, dan psikolog hanya bisa membaca lewat tautan yang dibagikan klien.",
+        "en": "A thought journal for the days between therapy sessions. It works offline, and the psychologist only reads what the client chooses to share."
+      }
+    },
+    {
+      "slug": "yiheecam",
+      "tampil": true,
+      "judul": {
+        "id": "YiheeCam",
+        "en": "YiheeCam"
+      },
+      "status": "pilot",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Aplikasi Android pengganti app kamera aksi yang sudah ditinggalkan vendornya: live view, rekam, setting, baterai, dan kartu SD.",
+        "en": "An Android app replacing an action camera app its vendor abandoned: live view, recording, settings, battery, and SD card."
+      }
+    },
+    {
+      "slug": "d-day",
+      "tampil": true,
+      "judul": {
+        "id": "d-day",
+        "en": "d-day"
+      },
+      "status": "pilot",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Mesin trading kripto semi-otomatis untuk seorang teman. Sudah lulus uji di testnet dan belum pernah memakai uang sungguhan.",
+        "en": "A semi-automatic crypto trading engine built for a friend. It has passed its testnet gate and has never touched real money."
+      }
+    },
+    {
+      "slug": "gdl-logistics",
+      "tampil": true,
+      "judul": {
+        "id": "GDL Logistics",
+        "en": "GDL Logistics"
+      },
+      "status": "berjalan",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Landing page untuk perusahaan truk pendingin antarperusahaan: muatan yang digulir berubah jadi truk dalam 120 bingkai foto, lalu permintaan penawaran dikirim lewat email.",
+        "en": "A landing page for a business-to-business refrigerated trucking company: the cargo turns into a truck over 120 photo frames as you scroll, and quote requests go out by email."
+      }
+    },
+    {
+      "slug": "securitysahabat",
+      "tampil": true,
+      "judul": {
+        "id": "SecuritySahabat",
+        "en": "SecuritySahabat"
+      },
+      "status": "pilot",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Agen tanya jawab keamanan dan kepatuhan untuk karyawan, karya tim bersama Muhammad Izzat dan Wafi untuk Tencent Cloud Hackathon Indonesia 2026: jawaban boleh atau tidak selalu mengutip sumber, hanya dari dokumen yang boleh dilihat penanya, dan tercatat.",
+        "en": "A security and compliance Q&A agent for employees, built as a team with Muhammad Izzat and Wafi for Tencent Cloud Hackathon Indonesia 2026: every yes-or-no answer cites its source, uses only documents the asker may see, and is logged."
+      }
+    },
+    {
+      "slug": "flash-sale-lab",
+      "tampil": true,
+      "judul": {
+        "id": "Flash Sale Lab",
+        "en": "Flash Sale Lab"
+      },
+      "status": "pilot",
+      "periode": "2026",
+      "ringkas": {
+        "id": "Lab flash sale yang diuji beban sungguhan: hampir 114 ribu pembeli dan bot berebut 6.000 stok, habis di detik ke-42 tanpa satu pun kelebihan jual, lalu rekamannya diputar ulang per detik untuk orang awam.",
+        "en": "A flash sale lab under a real load test: almost 114 thousand buyers and bots fight over 6,000 items, sold out at second 42 without a single oversell, and the recording plays back second by second for non-engineers."
+      }
+    }
+  ]
+}

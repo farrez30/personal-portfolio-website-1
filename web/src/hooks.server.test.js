@@ -64,3 +64,16 @@ describe('bahasa di URL', () => {
 		expect(r.lokasi).toBe(ke);
 	});
 });
+
+describe('/admin', () => {
+	test.each(['/admin', '/admin/config.yml'])('%s tidak dialihkan ke bahasa', async (path) => {
+		const r = await minta(path);
+		expect(r.status).toBe(200);
+		expect(r.sampai).toEqual([path]);
+		expect(r.robots).toBe('noindex, nofollow');
+	});
+
+	test('jalur yang hanya mirip /admin tetap lewat Paraglide', async () => {
+		expect((await minta('/administrasi')).status).toBe(307);
+	});
+});

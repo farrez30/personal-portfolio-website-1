@@ -19,10 +19,22 @@ npm run build    # see the Windows note below
   `en`. `/de`, `/ja`, `/nl` and their subpaths answer 308 to `/en/...` (`src/lib/lokal-lama.js`).
 - **Tokens and fonts** come from `../app/globals.css` by path; fonts are self-hosted through Fontsource.
 - **Content and styles** are read from the old site by path until cut-over: `../content/*.js` on the
-  server only (`src/lib/server/isi.js`, because `situs.js` and `lab.js` read `process.env`), and each
+  server only (`src/lib/server/isi.js`, because `situs.js` and `lab.js` read `process.env`), overlaid by
+  `content/situs.json`, `klien.json` and `proyek.json` (next bullet), and each
   component imports the old component's CSS file (`../components/ringan/ringan.css` and so on).
   Images, the CV and the lab explainers are served from `../public` (`files.assets` in `vite.config.js`).
-  Until slice 3 the content comes from the files, not the CMS, so items hidden in Payload still show.
+- **CMS (slice 3, ADR 0051):** `content/*.json` is what `/admin` (Sveltia CMS 5.3.0) edits, and it
+  overlays the old `content/*.js`. Rules in `src/lib/konten.js`: `tampil: false` hides a client or
+  project; text is replaced only when it is a non-empty string (a blank language keeps the old text);
+  `situs.json` values are used only when well formed (email, digits-only WhatsApp, https links);
+  unknown slugs, bad shapes and a missing file fall back to the old content, so a typo in the CMS cannot
+  break a page. Build-time data: an edit is a commit, so it shows after the deploy. The Immersive
+  version reads the same merge through `imersif/bersama.js`. The CMS fields are one object in
+  `src/lib/admin/config.js`, served as `/admin/config.yml` (JSON is valid YAML), and a test keeps its
+  field names equal to the keys in the JSON files, so a new key needs a new field there.
+  `/admin` skips Paraglide (`adaJalurAdmin` in `hooks.server.js`) and answers 503 until
+  `ADMIN_API_ASAL` (the login proxy's address, https) is set on the Vercel project. Sveltia loads from
+  unpkg with a pinned version and an SRI hash (`src/lib/admin/halaman.js`).
 - **Icons** are SVG path data in `src/lib/ikon.js`, one export per icon, generated from react-icons by
   `scripts/ikon.mjs` together with `src/lib/teknologi.js` (the architecture tech catalog). After adding a
   technology to `components/arsitektur/teknologi.js`, run `node web/scripts/ikon.mjs` from a checkout

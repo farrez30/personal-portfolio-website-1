@@ -1,0 +1,266 @@
+{
+  "daftar": [
+    {
+      "slug": "uruzin",
+      "tampil": true,
+      "nama": "Uruzin",
+      "industri": {
+        "id": "Jasa perizinan usaha",
+        "en": "Business licensing"
+      },
+      "kerja": {
+        "id": "Situs perusahaan sejak 2023, lalu sistem operasional dan keuangan untuk timnya.",
+        "en": "The company site since 2023, then an operations and finance system for the team."
+      }
+    },
+    {
+      "slug": "masaya-food",
+      "tampil": true,
+      "nama": "Masaya Food",
+      "industri": {
+        "id": "F&B, jaringan gerai",
+        "en": "Food and beverage chain"
+      },
+      "kerja": {
+        "id": "Dua merek dari satu perusahaan, PT Maharani Sukses Jaya.",
+        "en": "Two brands from one company, PT Maharani Sukses Jaya."
+      }
+    },
+    {
+      "slug": "rpn-agro",
+      "tampil": true,
+      "nama": "RPN Agro",
+      "industri": {
+        "id": "Produksi pangan",
+        "en": "Food production"
+      },
+      "kerja": {
+        "id": "Sistem dapur produksi sambal: bahan masuk per harga, biaya dihitung dari batch yang benar-benar dimasak.",
+        "en": "A system for a chilli sauce kitchen: stock in by price layer, costs from the batch actually cooked."
+      }
+    },
+    {
+      "slug": "tgr",
+      "tampil": true,
+      "nama": "The Global Review",
+      "industri": {
+        "id": "Media",
+        "en": "Media"
+      },
+      "kerja": {
+        "id": "Situs media untuk Global Future Institute, isinya tetap diatur dari WordPress.",
+        "en": "A media site for Global Future Institute, still managed from WordPress."
+      }
+    },
+    {
+      "slug": "raja-roti",
+      "tampil": true,
+      "nama": "Raja Roti Cemerlang",
+      "industri": {
+        "id": "Manufaktur pangan",
+        "en": "Food manufacturing"
+      },
+      "kerja": {
+        "id": "Situs perusahaan dengan halaman hubungan investor, plus landing merek Royal Breadcrumb.",
+        "en": "A company site with an investor relations page, plus a landing page for the Royal Breadcrumb brand."
+      }
+    },
+    {
+      "slug": "saychick",
+      "tampil": true,
+      "nama": "SayChick",
+      "industri": {
+        "id": "Pengolahan unggas",
+        "en": "Poultry processing"
+      },
+      "kerja": {
+        "id": "Sistem produksi dan distribusi untuk PT Jantan Jadi Juara.",
+        "en": "A production and distribution system for PT Jantan Jadi Juara."
+      }
+    },
+    {
+      "slug": "success-career",
+      "tampil": true,
+      "nama": "Success Career",
+      "industri": {
+        "id": "Pengembangan karier",
+        "en": "Career development"
+      },
+      "kerja": {
+        "id": "Platform asesmen psikometri untuk PT Sukses Cipta Inspirasi.",
+        "en": "A psychometric assessment platform for PT Sukses Cipta Inspirasi."
+      }
+    },
+    {
+      "slug": "studentchanges",
+      "tampil": true,
+      "nama": "StudentChanges!",
+      "industri": {
+        "id": "Pendidikan",
+        "en": "Education"
+      },
+      "kerja": {
+        "id": "Pemetaan bakat siswa, dengan laporan yang bisa dibaca orang tua dan guru.",
+        "en": "Student talent mapping, with reports parents and teachers can read."
+      }
+    },
+    {
+      "slug": "terasol",
+      "tampil": true,
+      "nama": "Rumah Sehat Terasol",
+      "industri": {
+        "id": "Kesehatan",
+        "en": "Wellness"
+      },
+      "kerja": {
+        "id": "Aplikasi untuk mengelola mitra dan acara skrining kesehatan.",
+        "en": "An app to manage partners and health screening events."
+      }
+    },
+    {
+      "slug": "viralytics",
+      "tampil": true,
+      "nama": "Viralytics",
+      "industri": {
+        "id": "Agency KOL",
+        "en": "KOL agency"
+      },
+      "kerja": {
+        "id": "Kampanye, brief, kontrak, sampai invoice agency KOL dalam satu tempat.",
+        "en": "Campaigns, briefs, contracts, and invoices for a KOL agency in one place."
+      }
+    },
+    {
+      "slug": "tumtim",
+      "tampil": true,
+      "nama": "Tumtim Cookies & Bakery",
+      "industri": {
+        "id": "Toko kue",
+        "en": "Bakery"
+      },
+      "kerja": {
+        "id": "Situs toko kue yang bisa diperbarui sendiri lewat WordPress.",
+        "en": "A bakery site the owners can update themselves in WordPress."
+      }
+    },
+    {
+      "slug": "sanden",
+      "tampil": true,
+      "nama": "Sanden Intercool Indonesia",
+      "industri": {
+        "id": "Distribusi pendingin komersial",
+        "en": "Commercial refrigeration"
+      },
+      "kerja": {
+        "id": "ERP distribusi dan servis, plus portal untuk pelanggannya.",
+        "en": "A distribution and service ERP, plus a portal for its customers."
+      }
+    },
+    {
+      "slug": "jasindo",
+      "tampil": true,
+      "nama": "Asuransi Jasindo",
+      "industri": {
+        "id": "Asuransi",
+        "en": "Insurance"
+      },
+      "kerja": {
+        "id": "Sistem administrasi klaim asuransi kesehatan dan asuransi kecelakaan diri.",
+        "en": "Claims administration for health and personal accident insurance."
+      }
+    },
+    {
+      "slug": "bni",
+      "tampil": true,
+      "nama": "BNI",
+      "industri": {
+        "id": "Perbankan",
+        "en": "Banking"
+      },
+      "kerja": {
+        "id": "ACMS, sistem pengelolaan klaim asuransi aset untuk Divisi PFA.",
+        "en": "ACMS, an asset insurance claims system for the PFA division."
+      }
+    },
+    {
+      "slug": "pbt",
+      "tampil": true,
+      "nama": "Putera Bangka Tani",
+      "industri": {
+        "id": "Perkebunan sawit",
+        "en": "Oil palm estate"
+      },
+      "kerja": {
+        "id": "Payroll untuk perkebunan dan pabrik kelapa sawit.",
+        "en": "Payroll for an oil palm estate and mill."
+      }
+    },
+    {
+      "slug": "saksama",
+      "tampil": true,
+      "nama": "Saksama",
+      "industri": {
+        "id": "Asuransi kesehatan",
+        "en": "Health insurance"
+      },
+      "kerja": {
+        "id": "Sistem administrasi klaim asuransi kesehatan.",
+        "en": "Health insurance claims administration."
+      }
+    },
+    {
+      "slug": "fifofun",
+      "tampil": true,
+      "nama": "FiFoFun",
+      "industri": {
+        "id": "Keuangan rumah tangga",
+        "en": "Household finance"
+      }
+    },
+    {
+      "slug": "nds-etl",
+      "tampil": true,
+      "nama": "NDS RO",
+      "industri": {
+        "id": "Jaringan distributor",
+        "en": "Distributor network"
+      }
+    },
+    {
+      "slug": "akarkita",
+      "tampil": true,
+      "nama": "AkarKita",
+      "industri": {
+        "id": "Keluarga",
+        "en": "Family"
+      }
+    },
+    {
+      "slug": "jeda",
+      "tampil": true,
+      "nama": "Jeda",
+      "industri": {
+        "id": "Kesehatan mental",
+        "en": "Mental health"
+      }
+    },
+    {
+      "slug": "yiheecam",
+      "tampil": true,
+      "nama": "YiheeCam",
+      "industri": {
+        "id": "Kamera aksi",
+        "en": "Action camera"
+      }
+    },
+    {
+      "slug": "d-day",
+      "tampil": true,
+      "nama": "d-day",
+      "industri": {
+        "id": "Trading kripto",
+        "en": "Crypto trading"
+      }
+    }
+  ]
+}

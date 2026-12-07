@@ -143,6 +143,25 @@ grants only. `/api/bank/masuk` and `/sesi` on the Next site forward to it when `
 - Left for later slices: owner login through Google (slice 3, replaces the Payload session check), named tunnel
   and WAF rule once a domain exists, uptime check and front-end fallback message (ADR 0052).
 
+## Slice 3 status (7 Dec 2026)
+
+Done in code, not yet closed: **the "an admin edit shows after deploy" test is blocked on the login proxy**
+(Google OIDC plus GitHub App token, in `crates/api`, Farrez's e-mail and GitHub App key). What exists:
+
+- `web/content/{situs,klien,proyek}.json` hold the editable fields, seeded from `content/*.js` (a test
+  asserts the merged result equals the old content until someone edits). Merge rules and fallbacks:
+  `web/src/lib/konten.js`; both layouts read the merge. `tampil: false` is how a client or project is hidden
+  (what Payload's "hidden" did); nothing is hidden at the start because Payload's current flags were not read.
+- `/admin` serves Sveltia CMS 5.3.0 (the spike's version) and `/admin/config.yml`, pointing `api_root`,
+  `base_url` and `auth_endpoint` at `ADMIN_API_ASAL`; 503 with a clear message while it is unset.
+- Proven locally: editing `situs.json` changed the e-mail on `/en`; `/admin` and `/admin/config.yml` answer
+  200 with the env set and are not redirected to `/en/admin`.
+- Not proven: Sveltia signing in and saving through the proxy (needs the proxy), and Sveltia's reading of
+  `permissions.push` with a real installation token (ADR 0051 consequence). Text in `messages/*.json` and
+  the project pages (`buklet`, `arsitektur`) are not in the CMS yet; the architecture data is code.
+- To finish: the proxy serves `/api/v3` and `/api/graphql` and `GET /auth`; set `ADMIN_API_ASAL` on
+  `farrez-web` (production); edit one value at `/admin`; check the commit lands on `master` and the deploy shows it.
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of
