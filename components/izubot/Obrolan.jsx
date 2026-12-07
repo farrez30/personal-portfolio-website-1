@@ -98,9 +98,14 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
     if (!paksaBaru && janjiSesi.current) return janjiSesi.current;
     const j = (async () => {
       if (!KUNCI_SITUS) throw new GalatApi("turnstile", 0);
-      const token = await tokenTurnstile(wadahTs.current, KUNCI_SITUS, bahasa).catch(() => {
-        throw new GalatApi("turnstile", 0);
-      });
+      // Cek Turnstile kadang gagal sekali lalu berhasil di percobaan kedua (7 Des 2026, Chrome di farrez.dev), jadi
+      // satu kali diulang diam-diam sebelum pengunjung disuruh menekan Coba lagi.
+      const ambilToken = () => tokenTurnstile(wadahTs.current, KUNCI_SITUS, bahasa);
+      const token = await ambilToken()
+        .catch(ambilToken)
+        .catch(() => {
+          throw new GalatApi("turnstile", 0);
+        });
       const s = await mulaiSesi({ perangkat: perangkat(), bahasa, turnstile: token });
       ubah((x) => ({ ...x, sesi: s.sesi, token: s.token, kedaluwarsaSesi: Date.parse(s.kedaluwarsa) || Date.now() + 6 * 864e5 }));
       return `${s.sesi}.${s.token}`;
