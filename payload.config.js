@@ -39,7 +39,11 @@ export default buildConfig({
   graphQL: { disable: true },
   secret: process.env.PAYLOAD_SECRET || "",
   db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URI || "" },
+    pool: {
+      connectionString: process.env.DATABASE_URI || "",
+      // Hanya diisi saat build di ayam-pod: prerender paralel membuka terlalu banyak koneksi ke Neon dan habis waktu.
+      ...(process.env.DB_POOL_MAX ? { max: Number(process.env.DB_POOL_MAX) } : {}),
+    },
     // Skema hanya lewat migrasi (npm run cms:migrasi), juga saat dev, supaya skrip yang
     // diarahkan ke DB produksi tidak pernah mendorong skema sendiri.
     push: false,
