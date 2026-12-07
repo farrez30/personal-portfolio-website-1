@@ -364,6 +364,20 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   pasBayang(...BAYANG_LANTAI, 40);
   scene.add(kunci);
   scene.userData.tanpaTepi = tanpaTepi;
+  // Isi hidup (isi/isiHidup.js): tokoh 2D dan objek previs di ketujuh gedung. Dimuat terpisah dan dibangun saat
+  // senggang sesudah bingkai pertama, supaya hero tidak menunggu 400 KB kode tokoh dan objek.
+  let isi = null;
+  let isiMuat = null;
+  const muatIsi = () => {
+    isiMuat ??= import("./isi/isiHidup.js").then(({ buatIsiHidup, LAPIS_PAPAN, LAPIS_EFEK }) => {
+      isi = buatIsiHidup({ scene, bahan, ramp, hp, tanpaTepi, saatBangun: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
+      isi.LAPIS = { papan: LAPIS_PAPAN, efek: LAPIS_EFEK };
+      isi.pasangLama(benda.tokoh ?? []);
+      scene.userData.isi = isi;
+      return isi;
+    });
+    return isiMuat;
+  };
 
   // ---- Lapisan rasa gedung (dunia.js): bayangan kontak, glow, sinar jendela, debu -----------------
   // Semuanya di luar pass normal (tanpaTepi), jadi tidak digarisi tinta dan tidak menambah pass.
@@ -522,6 +536,23 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const tukarNormal = (awan) => {
     for (const o of awan.children) [o.material, o.userData.normal] = [o.userData.normal, o.material];
   };
+  // Papan tokoh (lapis kamera 1) dan efek (lapis 2) digambar sesudah mesh gedung. Pass normal: papan dengan bahan
+  // normalnya (alfa 0,5, tanpa garis tinta) dan tanpa efek; pass warna: papan dan efek bersama, urut jarak.
+  const isiLapis = (sc, normal) => {
+    const h = sc.userData.isi;
+    if (!h?.tampak) return;
+    camera.layers.mask = normal ? 1 << h.LAPIS.papan : (1 << h.LAPIS.papan) | (1 << h.LAPIS.efek);
+    if (normal) h.pakaiNormal(true);
+    // latar warna selalu menghapus target walau autoClear mati, jadi dilepas selama lapis digambar
+    const latar = sc.background;
+    sc.background = null;
+    renderer.autoClear = false;
+    renderer.render(sc, camera);
+    renderer.autoClear = true;
+    sc.background = latar;
+    if (normal) h.pakaiNormal(false);
+    camera.layers.mask = 1;
+  };
   // `akhir` = { vignette, butir } hanya untuk pass yang tampil di layar; pass lapisan silang tanpa itu.
   const gambarTahap = (nama, keluar, lapis, akhir = null) => {
     const sc = tahap[nama].scene;
@@ -548,6 +579,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.setRenderTarget(rtNormal);
     renderer.render(sc, camera);
     sc.overrideMaterial = null;
+    isiLapis(sc, true);
     sc.background = latarSc;
     tanpa.forEach((o, i) => (o.visible = lalu[i]));
     // awan (awan3d.js): adegan sendiri, digambar sesudah adegan induk di kedua pass
@@ -561,6 +593,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     }
     renderer.setRenderTarget(rtWarna);
     renderer.render(sc, camera);
+    isiLapis(sc, false);
     if (awan) {
       renderer.autoClear = false;
       renderer.render(awan, camera);
@@ -677,6 +710,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Jeda gerak global (F7, WCAG 2.2.2): lalu lintas kota, satelit, dan gerak latar modul berhenti
   // di tempat dan lanjut dari titik yang sama. jamGerak = waktu dikurangi lama jeda (ms).
   let jeda = false;
+  let paksaUji = null; // kamera bebas untuk penyelidikan (window.__stasiunUji.paksa), bukan jalur naskah
   let jedaMulai = null;
   let jedaTotal = 0;
   const jamGerak = (t) => (jedaMulai ?? t) - jedaTotal;
@@ -954,6 +988,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       }
       kotor = true;
     } else if (kotor) pose = sasaran;
+    if (paksaUji && pose) pose = { ...pose, posisi: paksaUji.posisi, lihat: paksaUji.lihat };
     // Kota bergerak terus selama babak ramai (kecuali gerak dikurangi): lalu lintas memadat
     // sejalan gulir di babak itu.
     const ramai = indeks === iRamai || (blend && blend.lalu === iRamai);
@@ -987,11 +1022,19 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         kotor = true;
       }
     }
+    // Isi hidup bergerak: selama gedung dengan tokoh tampak di bingkai, adegan digambar tiap bingkai (kecuali dijeda
+    // atau gerak dikurangi, saat tokoh membeku di pose pertamanya).
+    const zonaIsi = isi && tampak.includes("gedung") ? zonaDetail(camera.position.toArray()) : null;
+    if (zonaIsi && !kurangiGerak && !jeda && isi.perluGambar(camera, zonaIsi)) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     letakPemandu(blend ? pose.pemandu : null);
     pasang(pose);
     letakZona();
+    if (zonaIsi) {
+      camera.updateMatrixWorld();
+      isi.perbarui(kurangiGerak || jeda ? 0 : dt, camera, zonaDetail(camera.position.toArray()));
+    } else isi?.diam();
     if (tampak.includes("gedung")) aturKota(t, ramai);
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Satu cabang tumbuh dulu, lalu jaringan melebar ke kota lain sejalan gulir babak langkah-kecil (k 0 di geser 0,08,
@@ -1091,6 +1134,34 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.setRenderTarget(null);
     awan.visible = tampak;
   };
+  // Program papan tokoh (lapis 1, bahan warna dan bahan normal) dan efek (lapis 2) dikompilasi sebelum tampil.
+  const kompilasiIsi = async () => {
+    if (!isi) return;
+    const g = isi.gedung(), tampak = g.map((x) => x.grup.visible);
+    g.forEach((x) => (x.grup.visible = x.dibangun));
+    const { papan, efek: lapisEfek } = isi.LAPIS;
+    renderer.setRenderTarget(rtNormal);
+    camera.layers.mask = 1 << papan;
+    isi.pakaiNormal(true);
+    await renderer.compileAsync(scene, camera);
+    isi.pakaiNormal(false);
+    renderer.setRenderTarget(rtWarna);
+    camera.layers.mask = (1 << papan) | (1 << lapisEfek);
+    const efekGambar = [];
+    scene.getObjectByName("efek")?.traverse((m) => { if (m.isMesh) efekGambar.push([m, m.visible]); });
+    efekGambar.forEach(([m]) => (m.visible = true));
+    await renderer.compileAsync(scene, camera);
+    efekGambar.forEach(([m, v]) => (m.visible = v));
+    camera.layers.mask = 1;
+    renderer.setRenderTarget(null);
+    g.forEach((x, i) => (x.grup.visible = tampak[i]));
+  };
+  // Muat dan bangun semua isi sekaligus (dibuka langsung di babak gedung), atau satu gedung per senggang.
+  const bangunIsi = async () => {
+    const h = await muatIsi();
+    for (const f of h.antrean()) f();
+    await kompilasiIsi();
+  };
   const kompilasi = async () => {
     const tampak = kota?.mesh.map((m) => m.visible);
     kota?.mesh.forEach((m) => (m.visible = true));
@@ -1119,6 +1190,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       const p = poseAnchor(Math.max(0, indeks), tegak) ?? poseAnchor(0, tegak);
       pasang(p);
       if (indeks >= iKebiasaan && indeks < iLangkah) bangunKota();
+      if (indeks > 0 && indeks < iLangkah) await bangunIsi();
       // Dibuka langsung di babak peta atau globe: tahapnya dipanaskan sebelum bingkai pertama.
       if (indeks === iLangkah) await panaskan("peta");
       if (indeks === iPenutup) await panaskan("globe");
@@ -1136,6 +1208,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           lanjut(sisa.slice(1));
         });
       lanjut([
+        async () => {
+          const h = await muatIsi();
+          for (const f of h.antrean()) await new Promise((r) => senggang(() => { f(); kotor = true; r(); }));
+          await kompilasiIsi();
+        },
         async () => {
           if (kota) return;
           bangunKota();
@@ -1263,6 +1340,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           });
         });
       rtLapis?.dispose();
+      isi?.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         [].concat(o.material ?? []).forEach((m) => {
@@ -1290,6 +1368,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       scene,
       camera,
       renderer,
+      isi: () => isi,
+      paksa(p) {
+        paksaUji = p;
+        kotor = true;
+      },
       layar: quad.material.uniforms,
       // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
       tahap: (n) => tahap[n],

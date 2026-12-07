@@ -1358,7 +1358,7 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
     durasi = ((cepat ?? 0.15) / watak.tempo) * (0.85 + rnd() * 0.3);
     if (BESAR.has(nama)) panggung.besar.set(benih, waktu + 2.5);
   };
-  const v = new THREE.Vector3();
+  const v = new THREE.Vector3(), qInduk = new THREE.Quaternion();
   return {
     // KONTRAK untuk modul lain (objek 3D di tangan, efek di atas kepala). Koordinat dunia three.js.
     // titik(): { kepala, atasKepala, tanganKanan, tanganKiri, tanganBelakang, tanganKiriBelakang, leher, pandang } atau null sebelum bingkai pertama.
@@ -1381,7 +1381,10 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
       posLalu = [o.pos[0], o.pos[1]];
       if (dt > 0) laju += (Math.min(3, jarakTempuh / dt) - laju) * Math.min(1, dt * 10);
       wadah.position.set(o.pos[0], 0, o.pos[1]);
-      wadah.getWorldPosition(v); const kx2 = kamera.position.x - v.x, kz2 = kamera.position.z - v.z, kl = Math.hypot(kx2, kz2) || 1;
+      // SITUS: wadah boleh berada di grup yang diputar (gedung di tepi selatan kanal menghadap utara). Arah ke kamera
+      // dihitung di kerangka induk, supaya papan dan arah hadap (o.arah) memakai satu kerangka.
+      wadah.getWorldPosition(v); wadah.parent?.getWorldQuaternion(qInduk); const yawInduk = 2 * Math.atan2(qInduk.y, qInduk.w), cY = Math.cos(yawInduk), sY = Math.sin(yawInduk);
+      const dxw = kamera.position.x - v.x, dzw = kamera.position.z - v.z, kx2 = dxw * cY - dzw * sY, kz2 = dxw * sY + dzw * cY, kl = Math.hypot(kx2, kz2) || 1;
       papan.rotation.y = Math.atan2(kx2, kz2);
       const fx = -Math.sin(o.arah ?? 0), fz = -Math.cos(o.arah ?? 0);
       const dot = (fx * kx2 + fz * kz2) / kl, sil = (fx * kz2 - fz * kx2) / kl;

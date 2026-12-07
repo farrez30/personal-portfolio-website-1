@@ -13,13 +13,19 @@
 // Animasi: objek boleh punya userData.hidup(waktu, dt, konteks); konteks = { w, o } milik tokoh pemakai.
 // perbaruiObjek(akar, waktu, dt) memanggil semuanya sekali per bingkai dan memperbarui isi layar.
 import * as THREE from "three";
-import { gradien2 } from "./ligne.js";
+import { gradien2 } from "./gradien.js";
 import { teksturLayar, perbaruiLayar, pantauLayar, ukurPiksel } from "./layar.js";
-import { mergeGeometries } from "./vendor/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { buatTokoh2d } from "./tokoh2d.js";
 
+// SITUS: gradient map toon dan lampu titik dipasang situs. Gradient map diganti ramp gedung (adegan.js) sebelum objek
+// pertama dibuat; PointLight objek tidak dipasang (tiap lampu titik menambah program shader seluruh dunia dan
+// anggaran HP), glow lampu diurus lapisan rasa dunia.js.
+let GRADIEN = gradien2, LAMPU_OBJEK = true;
+export const aturGradien = (g) => { GRADIEN = g; bahan.clear(); };
+export const aturLampuObjek = (nyala) => { LAMPU_OBJEK = nyala; };
 const bahan = new Map();
-export const B = (warna) => { if (!bahan.has(warna)) bahan.set(warna, new THREE.MeshToonMaterial({ color: warna, gradientMap: gradien2 })); return bahan.get(warna); };
+export const B = (warna) => { if (!bahan.has(warna)) bahan.set(warna, new THREE.MeshToonMaterial({ color: warna, gradientMap: GRADIEN })); return bahan.get(warna); };
 const nyalaBahan = new Map();
 // bahan menyala: tidak terpengaruh cahaya ruangan, tanpa garis tepi
 export const N = (warna) => { if (!nyalaBahan.has(warna)) { const m = new THREE.MeshBasicMaterial({ color: warna, toneMapped: false }); m.userData.outlineParameters = { visible: false }; nyalaBahan.set(warna, m); } return nyalaBahan.get(warna); };
@@ -41,7 +47,7 @@ export const layar = (g, jenis, w, h, x, y, z, varian = 0) => {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bhn); m.position.set(x, y, z); m.rotation.y = Math.PI; pantauLayar(m, h); g.add(m); return m;
 };
 // cahaya kecil dari layar/lampu ke benda di dekatnya (lantai meja, keyboard). Jarak pendek supaya murah.
-export const cahaya = (g, warna, kuat, jarak, x, y, z) => { const l = new THREE.PointLight(warna, kuat, jarak, 2); l.position.set(x, y, z); l.userData.cahayaObjek = true; g.add(l); return l; };
+export const cahaya = (g, warna, kuat, jarak, x, y, z) => { const l = new THREE.PointLight(warna, kuat, jarak, 2); l.position.set(x, y, z); l.userData.cahayaObjek = true; l.visible = LAMPU_OBJEK; g.add(l); return l; };
 
 // bagian yang bergerak atau hilang-muncul tidak ikut digabung (lihat rapatkan)
 const gerak = (...o) => { for (const m of o) if (m) m.userData.gerak = true; return o[0]; };
@@ -122,7 +128,7 @@ const tabletBerdiri = (g, { x = 0, y = 0.42, z = 0, jenis = "kasir", varian = 0,
 // di kanan pengguna (x negatif meja) tanpa diputar, jadi kaca menghadap pengguna dan port belakang ke dinding.
 const pcTower = (g, { x = 0, y = 0, z = 0, ry = 0 } = {}) => {
   const m = new THREE.Group(); kotak(m, 0.18, 0.4, 0.38, W.hitam, 0, 0, 0);
-  kotak(m, 0.005, 0.34, 0.32, new THREE.MeshToonMaterial({ color: 0x1b1f2a, gradientMap: gradien2 }), 0.092, 0.03, 0);
+  kotak(m, 0.005, 0.34, 0.32, new THREE.MeshToonMaterial({ color: 0x1b1f2a, gradientMap: GRADIEN }), 0.092, 0.03, 0);
   const kipas = [];
   for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 6, 20), N(0xff4d8d).clone()); c.material.userData.outlineParameters = { visible: false }; c.position.set(0, 0.06 + i * 0.1, -0.192); m.add(c); kipas.push(c); }
   const strip = kotak(m, 0.004, 0.33, 0.01, N(0x7d8bff).clone(), 0.095, 0.035, -0.15); strip.material.userData.outlineParameters = { visible: false };
@@ -134,7 +140,7 @@ const lampuMeja = (g, x, y, z, ry = 0) => {
   const m = new THREE.Group(); silinder(m, 0.06, 0.07, 0.015, W.hitam, 0, 0, 0); pipa(m, [0, 0.01, 0], [0, 0.28, 0.06], 0.008, W.hitam); pipa(m, [0, 0.28, 0.06], [0, 0.3, -0.12], 0.008, W.hitam);
   const kap = kotak(m, 0.2, 0.02, 0.05, W.hitam, 0, 0.29, -0.13); kotak(m, 0.18, 0.004, 0.035, N(0xfff3d1), 0, 0.287, -0.13); void kap;
   // kap logam opak: cahaya ke bawah ke meja (dulu PointLight ke segala arah)
-  const sorot = new THREE.SpotLight(0xfff0cc, 1.2, 0.9, 0.75, 0.8, 1.5); sorot.position.set(0, 0.27, -0.13); sorot.target.position.set(0, 0, -0.16); sorot.userData.cahayaObjek = true; m.add(sorot, sorot.target);
+  const sorot = new THREE.SpotLight(0xfff0cc, 1.2, 0.9, 0.75, 0.8, 1.5); sorot.visible = LAMPU_OBJEK; sorot.position.set(0, 0.27, -0.13); sorot.target.position.set(0, 0, -0.16); sorot.userData.cahayaObjek = true; m.add(sorot, sorot.target);
   m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m;
 };
 const tanaman = (g, x, y, z, s = 1, warnaPot = W.putih) => {
@@ -349,7 +355,7 @@ export const OBJEK = {
     const hp = pasangHpSiaran(kep, 0.074, 0.142, [0, 0, -0.0165]);
     const efekHp = { jenis: "perangkat", lokal: [0, 1.35, -0.03], arah: [0, 0, -1] }; g.userData.efek = [efekHp];
     const pendar = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.34, 36), new THREE.MeshBasicMaterial({ map: halo(), color: 0xfff4c8, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false })); pendar.material.userData.outlineParameters = { visible: false }; pendar.position.z = -0.02; kep.add(pendar);
-    const l = new THREE.SpotLight(0xfff2d6, 6, 3.2, 1.05, 1, 1.4); /* sebar 120 derajat, tepi selembut mungkin */ l.position.set(0, 0, -0.05); l.target.position.set(0, 0, -1.1); l.userData.cahayaObjek = true; kep.add(l, l.target);
+    const l = new THREE.SpotLight(0xfff2d6, 6, 3.2, 1.05, 1, 1.4); l.visible = LAMPU_OBJEK; /* sebar 120 derajat, tepi selembut mungkin */ l.position.set(0, 0, -0.05); l.target.position.set(0, 0, -1.1); l.userData.cahayaObjek = true; kep.add(l, l.target);
     // kolam cahaya lebar dan lembut di lantai, dari kaki ring light sampai di bawah talent
     const kolam = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ map: halo(), color: 0xffe9a8, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending })); kolam.material.userData.outlineParameters = { visible: false }; kolam.rotation.x = -Math.PI / 2; kolam.position.set(0, 0.008, -1.0); g.add(gerak(kolam));
     const vk = new THREE.Vector3();
@@ -366,7 +372,7 @@ export const OBJEK = {
     return g;
   },
   // softbox di stand lampu untuk memotret produk dan pengisi cahaya reflektor
-  softbox: () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; pipa(g, [0, 0.3, 0], [Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25], 0.01, W.hitam); } silinder(g, 0.012, 0.012, 0.95, W.hitam, 0, 0.3, 0); const kep = new THREE.Group(); kep.position.set(0, 1.25, 0); kep.rotation.x = -0.6; /* muka (-z) menunduk ke titik bidik lampu */ g.add(kep); const kot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.07, 0.3, 4, 1, true), B(W.hitam)); kot.material = new THREE.MeshToonMaterial({ color: W.hitam, gradientMap: gradien2, side: THREE.DoubleSide }); kot.rotation.x = -Math.PI / 2; kot.rotation.y = Math.PI / 4; kot.position.z = -0.15; kep.add(kot); const muka = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), N(0xfffaf0)); muka.position.z = -0.3; muka.rotation.y = Math.PI; kep.add(muka); const l = new THREE.SpotLight(0xfff6e6, 5, 2.8, 0.8, 0.7, 1.4); l.position.set(0, 1.25, -0.2); l.target.position.set(0, 0.7, -0.95); l.userData.cahayaObjek = true; g.add(l, l.target);
+  softbox: () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; pipa(g, [0, 0.3, 0], [Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25], 0.01, W.hitam); } silinder(g, 0.012, 0.012, 0.95, W.hitam, 0, 0.3, 0); const kep = new THREE.Group(); kep.position.set(0, 1.25, 0); kep.rotation.x = -0.6; /* muka (-z) menunduk ke titik bidik lampu */ g.add(kep); const kot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.07, 0.3, 4, 1, true), B(W.hitam)); kot.material = new THREE.MeshToonMaterial({ color: W.hitam, gradientMap: GRADIEN, side: THREE.DoubleSide }); kot.rotation.x = -Math.PI / 2; kot.rotation.y = Math.PI / 4; kot.position.z = -0.15; kep.add(kot); const muka = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.38), N(0xfffaf0)); muka.position.z = -0.3; muka.rotation.y = Math.PI; kep.add(muka); const l = new THREE.SpotLight(0xfff6e6, 5, 2.8, 0.8, 0.7, 1.4); l.visible = LAMPU_OBJEK; l.position.set(0, 1.25, -0.2); l.target.position.set(0, 0.7, -0.95); l.userData.cahayaObjek = true; g.add(l, l.target);
     const mukaBhn = muka.material = muka.material.clone(); mukaBhn.userData.outlineParameters = { visible: false }; gerak(muka);
     // pemegang reflektor: softbox membidik reflektor di depan dada (kepala - 0,45 m), muka dan lampu searah.
     // Pemotret produk: arah tetap dari katalog (muka ke produk), titik bidik bawaan 0,7 m di depan 0,95 m.
@@ -397,7 +403,7 @@ export const OBJEK = {
     return g;
   },
   // meja foto produk: kertas latar melengkung, produk, lampu kecil
-  mejaFoto: () => { const g = new THREE.Group(); mejaKolom(g, 0.9, 0.5, 0.6, W.putih); const lat = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.8, 16, 1, true, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xf4e3d0, gradientMap: gradien2, side: THREE.DoubleSide })); lat.rotation.z = Math.PI / 2; lat.position.set(0, 0.75, 0.05); g.add(lat); kotak(g, 0.8, 0.005, 0.3, 0xf4e3d0, 0, 0.5, -0.1); kotak(g, 0.8, 0.45, 0.005, 0xf4e3d0, 0, 0.75, 0.3); silinder(g, 0.04, 0.045, 0.16, W.merah, -0.06, 0.505, -0.06); silinder(g, 0.016, 0.016, 0.04, W.hitam, -0.06, 0.665, -0.06); kotak(g, 0.1, 0.07, 0.07, W.kuning, 0.12, 0.505, -0.05, 0.4); cangkir(g, 0.06, 0.505, -0.18); return g; },
+  mejaFoto: () => { const g = new THREE.Group(); mejaKolom(g, 0.9, 0.5, 0.6, W.putih); const lat = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.8, 16, 1, true, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: 0xf4e3d0, gradientMap: GRADIEN, side: THREE.DoubleSide })); lat.rotation.z = Math.PI / 2; lat.position.set(0, 0.75, 0.05); g.add(lat); kotak(g, 0.8, 0.005, 0.3, 0xf4e3d0, 0, 0.5, -0.1); kotak(g, 0.8, 0.45, 0.005, 0xf4e3d0, 0, 0.75, 0.3); silinder(g, 0.04, 0.045, 0.16, W.merah, -0.06, 0.505, -0.06); silinder(g, 0.016, 0.016, 0.04, W.hitam, -0.06, 0.665, -0.06); kotak(g, 0.1, 0.07, 0.07, W.kuning, 0.12, 0.505, -0.05, 0.4); cangkir(g, 0.06, 0.505, -0.18); return g; },
   // kursi sutradara dan monitor di stand C (video village)
   monitorStand: () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; pipa(g, [0, 0.25, 0], [Math.sin(a) * 0.25, 0, Math.cos(a) * 0.25], 0.01, W.logam); } silinder(g, 0.012, 0.012, 0.85, W.logam, 0, 0.25, 0); monitor(g, { jenis: "kamera", w: 0.34, h: 0.21, y: 1.0, z: 0, varian: 2, kaki: false, tinggi: 0 }); return g; },
 
@@ -414,14 +420,14 @@ export const OBJEK = {
     silinder(e, 0.035, 0.035, 0.005, N(0xfff6dc), -0.15, 0.2, -0.151).rotation.x = Math.PI / 2; kotak(e, 0.05, 0.015, 0.005, N(0x7dffb2), 0.0, 0.21, -0.152);
     for (let i = 0; i < 4; i++) cangkir(e, -0.15 + i * 0.1, 0.3, 0.02);
     // penggiling: corong biji
-    const p = new THREE.Group(); p.position.set(-0.05, 0.635, 0.12); g.add(p); kotak(p, 0.12, 0.22, 0.16, W.hitam, 0, 0, 0); const corong = silinder(p, 0.07, 0.035, 0.13, new THREE.MeshToonMaterial({ color: 0xa8865a, gradientMap: gradien2, transparent: true, opacity: 0.8 }), 0, 0.22, 0); const bij = silinder(p, 0.06, 0.03, 0.07, 0x4a2e1e, 0, 0.23, 0);
+    const p = new THREE.Group(); p.position.set(-0.05, 0.635, 0.12); g.add(p); kotak(p, 0.12, 0.22, 0.16, W.hitam, 0, 0, 0); const corong = silinder(p, 0.07, 0.035, 0.13, new THREE.MeshToonMaterial({ color: 0xa8865a, gradientMap: GRADIEN, transparent: true, opacity: 0.8 }), 0, 0.22, 0); const bij = silinder(p, 0.06, 0.03, 0.07, 0x4a2e1e, 0, 0.23, 0);
     p.userData.hidup = (t, dt, ctx) => { const giling = ctx?.w?.keadaan().pose?.startsWith("giling"); corong.rotation.y = giling ? t * 9 : 0; bij.rotation.y = corong.rotation.y; p.position.x = -0.05 + (giling ? Math.sin(t * 60) * 0.002 : 0); };
     // stasiun pour-over: dudukan, dripper, server kaca, timbangan menyala
     // r15: stasiun di tepi konter sisi barista (dulu di tengah kedalaman konter, 0,48 m dari badan): tangan 2D tidak bisa
     // menjulur ke depan, jadi dari sudut serong ketel di tangan tampak 20 cm di samping dripper
     const s = new THREE.Group(); s.position.set(-0.45, 0.635, -0.15); g.add(s);
     kotak(s, 0.16, 0.02, 0.16, W.hitam, 0, 0, 0); layar(s, "timbang", 0.07, 0.03, 0, 0.012, -0.081, 0);
-    silinder(s, 0.05, 0.04, 0.1, new THREE.MeshToonMaterial({ color: 0xcfe3ee, gradientMap: gradien2, transparent: true, opacity: 0.7 }), 0, 0.02, 0); silinder(s, 0.03, 0.03, 0.03, 0x5a341f, 0, 0.022, 0);
+    silinder(s, 0.05, 0.04, 0.1, new THREE.MeshToonMaterial({ color: 0xcfe3ee, gradientMap: GRADIEN, transparent: true, opacity: 0.7 }), 0, 0.02, 0); silinder(s, 0.03, 0.03, 0.03, 0x5a341f, 0, 0.022, 0);
     pipa(s, [0.06, 0.02, 0.06], [0.06, 0.2, 0.06], 0.008, W.kayuTua); kotak(s, 0.14, 0.012, 0.03, W.kayuTua, 0, 0.18, 0.06); silinder(s, 0.055, 0.025, 0.06, W.putih, 0, 0.14, 0);
     // tablet kasir di dudukan, menghadap barista
     hadapDatar(tabletBerdiri(g, { x: -0.72, y: 0.635, z: 0.02, jenis: "kasir" }), [-0.55, 1.42, -0.5]);
@@ -606,7 +612,7 @@ export const OBJEK = {
   drone: () => { const g = new THREE.Group(); kotak(g, 0.18, 0.05, 0.18, W.gelap, 0, 0, 0); const baling = []; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { kotak(g, 0.12, 0.02, 0.02, W.abu, sx * 0.1, 0.02, sz * 0.1, sx * sz * Math.PI / 4); const b = gerak(new THREE.Group()); b.position.set(sx * 0.15, 0.06, sz * 0.15); g.add(b); kotak(b, 0.14, 0.004, 0.018, W.abuMuda, 0, 0, 0); baling.push(b); } bola(g, 0.018, N(0x40ff70), 0, 0.01, 0.09, 8); silinder(g, 0.022, 0.022, 0.03, W.hitam, 0, -0.03, 0.06); g.userData.melayang = true; g.userData.hidup = (t) => baling.forEach((b, i) => (b.rotation.y = t * 40 * (i % 2 ? 1 : -1))); return g; },
   pot: () => { const g = new THREE.Group(); tanaman(g, 0, 0, 0, 1.6, W.merah); return g; },
   // ruang personal: kursi santai dan lampu lantai menyala
-  lampuLantai: () => { const g = new THREE.Group(); silinder(g, 0.12, 0.14, 0.02, W.hitam, 0, 0, 0); pipa(g, [0, 0.02, 0], [0, 1.3, 0], 0.012, W.hitam); const kap = silinder(g, 0.13, 0.17, 0.2, new THREE.MeshToonMaterial({ color: 0xf3dcb0, gradientMap: gradien2, side: THREE.DoubleSide }), 0, 1.2, 0); kap.material.userData = {}; const bohlam = bola(g, 0.05, N(0xfff1c8), 0, 1.25, 0, 10); void bohlam; const l = cahaya(g, 0xffe2a8, 0.9, 2.2, 0, 1.15, 0); const kolam = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ map: halo(), color: 0xffd890, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); kolam.material.userData.outlineParameters = { visible: false }; kolam.rotation.x = -Math.PI / 2; kolam.position.y = 0.007; g.add(kolam); void l; return g; },
+  lampuLantai: () => { const g = new THREE.Group(); silinder(g, 0.12, 0.14, 0.02, W.hitam, 0, 0, 0); pipa(g, [0, 0.02, 0], [0, 1.3, 0], 0.012, W.hitam); const kap = silinder(g, 0.13, 0.17, 0.2, new THREE.MeshToonMaterial({ color: 0xf3dcb0, gradientMap: GRADIEN, side: THREE.DoubleSide }), 0, 1.2, 0); kap.material.userData = {}; const bohlam = bola(g, 0.05, N(0xfff1c8), 0, 1.25, 0, 10); void bohlam; const l = cahaya(g, 0xffe2a8, 0.9, 2.2, 0, 1.15, 0); const kolam = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), new THREE.MeshBasicMaterial({ map: halo(), color: 0xffd890, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending })); kolam.material.userData.outlineParameters = { visible: false }; kolam.rotation.x = -Math.PI / 2; kolam.position.y = 0.007; g.add(kolam); void l; return g; },
   sofa: () => { const g = new THREE.Group(); kotak(g, 0.7, 0.2, 0.55, 0x8a9a72, 0, 0.12, 0); kotak(g, 0.6, 0.08, 0.48, 0xa3b38a, 0, 0.3, 0.02); kotak(g, 0.7, 0.34, 0.12, 0x8a9a72, 0, 0.3, -0.22); for (const sx of [-1, 1]) kotak(g, 0.08, 0.2, 0.55, 0x7a8a64, sx * 0.35, 0.3, 0); for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pipa(g, [sx * 0.3, 0, sz * 0.22], [sx * 0.3, 0.12, sz * 0.22], 0.015, W.kayuTua); g.userData.sandaran = true; return g; },
   dinding: () => { const g = new THREE.Group(); kotak(g, 1.4, 1.6, 0.1, W.krem, 0, 0, 0); kotak(g, 1.4, 0.08, 0.12, W.putih, 0, 0, 0); kotak(g, 0.34, 0.24, 0.02, W.biru, 0.35, 1.0, -0.06); kotak(g, 0.3, 0.2, 0.005, 0xd6a447, 0.35, 1.02, -0.072); kotak(g, 0.1, 0.1, 0.01, W.putih, -0.4, 1.15, -0.055); return g; },
 };
