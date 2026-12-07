@@ -139,7 +139,6 @@ case "${1:-}" in
           /usr/local/bin/cloudflared tunnel create portofolio-uji
         fi
         id=$(/usr/local/bin/cloudflared tunnel list -o json | python3 -c 'import json,sys; print(next(t["id"] for t in json.load(sys.stdin) if t["name"]=="portofolio-uji"))')
-        /usr/local/bin/cloudflared tunnel route dns portofolio-uji "$UJI_HOST" || true
         cat > "$CF/uji.yml" <<YML
 # Named tunnel portofolio-uji (ADR 0066): hostname uji untuk latihan cut-over, terpisah dari tunnel produksi.
 tunnel: $id
@@ -153,6 +152,9 @@ ingress:
 YML
         chmod 600 "$CF/uji.yml"
         /usr/local/bin/cloudflared tunnel --config "$CF/uji.yml" ingress validate
+        # Dengan --config uji.yml dan id tunnel: tanpa itu cloudflared membaca tunnel dari config.yml produksi dan
+        # CNAME uji menunjuk ke tunnel produksi (terjadi 8 Des 2026, jawabannya 404 dari aturan tangkap-semua).
+        /usr/local/bin/cloudflared tunnel --config "$CF/uji.yml" route dns --overwrite-dns "$id" "$UJI_HOST"
         install -m 644 "$DIR/portofolio-uji-cf.service" "$UNIT/"
         systemctl --user daemon-reload
         systemctl --user enable portofolio-uji-cf.service >/dev/null
