@@ -3,6 +3,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { alihLokalLama } from '#lib/lokal-lama.js';
+import { putuskan, teruskan, tanpaBahasa } from '#lib/zona.js';
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 export const lokalLama = ({ event, resolve }) => {
@@ -11,13 +12,20 @@ export const lokalLama = ({ event, resolve }) => {
 	return resolve(event);
 };
 
-// /admin (Sveltia, ADR 0051) tidak punya bahasa: tanpa pengecualian ini Paraglide mengalihkannya ke /en/admin.
-/** @param {string} jalur */
-export const adaJalurAdmin = (jalur) => jalur === '/admin' || jalur.startsWith('/admin/');
+/** @type {import('@sveltejs/kit/hooks').Handle} */
+// Alamat situs lama yang tetap hidup (slice 5): zona lab dan /bank diteruskan ke proyek Vercel
+// masing-masing, v5 dan contoh-lapisan dialihkan. Sebelum Paraglide, karena zona tidak berbahasa.
+/** @type {import('@sveltejs/kit/hooks').Handle} */
+export const zonaLama = async ({ event, resolve }) => {
+	const p = putuskan(event.url);
+	if (!p) return resolve(event);
+	if (p.jenis === 'alih') redirect(p.permanen ? 308 : 307, p.ke);
+	return teruskan(event.request, p.ke);
+};
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 export const paraglide = ({ event, resolve }) =>
-	adaJalurAdmin(event.url.pathname) ? resolve(event) : paraglideMiddleware(
+	tanpaBahasa(event.url.pathname) ? resolve(event) : paraglideMiddleware(
 		event.request,
 		({ request, locale }) =>
 			resolve(
@@ -52,5 +60,5 @@ export const noindex = async ({ event, resolve }) => {
 	return res;
 };
 
-export const urutan = [noindex, lokalLama, paraglide];
+export const urutan = [noindex, lokalLama, zonaLama, paraglide];
 export const handle = sequence(...urutan);

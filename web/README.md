@@ -64,3 +64,9 @@ npm run build    # see the Windows note below
 On Windows without Developer Mode, `npm run build` finishes the Vite build and then stops at the
 adapter with `EPERM ... symlink`: adapter-vercel links function folders. Use `npx vite preview` for a
 local check; the Vercel build on Linux is the full build.
+
+- **Old URLs (slice 5, ADR 0065):** `src/lib/zona.js` and the `zonaLama` handle send lab zones and `/bank` to their
+  Vercel projects, redirect `/v5` and the retired locales, and skip Paraglide for `/api`, `/admin`, `/bank` and
+  `/lab/<zona>`. `/api/bank/*` is `src/lib/server/bank.js` (forwards to the Rust API through
+  `../lib/bank/api.js`; env `BANK_API_ASAL`, `BANK_API_KUNCI`, `IP_DARI_CLOUDFLARE`). A new route in the old `app/`
+  fails `src/lib/url-lama.test.js` until it is mapped there.
