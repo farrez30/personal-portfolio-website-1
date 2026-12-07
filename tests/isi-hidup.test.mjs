@@ -88,7 +88,9 @@ function simulasi(nama, detik = 90) {
   }
   grup.updateMatrixWorld(true);
   const objek = grup.children.map((ob) => ({ jenis: ob.userData.jenis, kotak: new THREE.Box3().setFromObject(ob) }));
-  return { objek, jejak, terdekat, terdekatAntre, antreMaks, tokoh };
+  let segitiga = 0, mesh = 0;
+  grup.traverse((m) => { if (m.isMesh) { mesh++; segitiga += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } });
+  return { objek, jejak, terdekat, terdekatAntre, antreMaks, tokoh, segitiga, mesh };
 }
 
 const GEDUNG_SKENARIO = GEDUNG.filter((G) => PANGGUNG[G.id].skenario);
@@ -242,4 +244,23 @@ test("pass tinta: papan tokoh menulis alfa 0,5 di target normal dan adegan.js me
   assert.ok(LAPIS_PAPAN > 0 && LAPIS_EFEK > 0, "lapis 0 dipakai gedung");
   assert.match(adegan, /isiLapis\(sc, true\)/);
   assert.match(adegan, /isiLapis\(sc, false\)/);
+});
+
+test("anggaran isi: segitiga objek per gedung di bawah 8 ribu dan seluruh isi di bawah 25 ribu (sisa dari 70 ribu kampus per pass)", () => {
+  let jumlah = 0;
+  for (const G of GEDUNG) {
+    const P = PANGGUNG[G.id];
+    let tri = 0;
+    if (P.skenario) tri += simulasi(P.skenario, 1).segitiga;
+    for (const s of P.sel ?? []) {
+      const e = KATALOG[s.divisi ?? G.divisi].isi[s.i];
+      for (const [jenis] of e.objek ?? []) {
+        const ob = buatObjek(jenis);
+        ob.traverse((m) => { if (m.isMesh) tri += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
+      }
+    }
+    assert.ok(tri <= 8000, `${G.id}: ${Math.round(tri)} segitiga objek`);
+    jumlah += tri;
+  }
+  assert.ok(jumlah <= 25000, `seluruh isi ${Math.round(jumlah)} segitiga`);
 });
