@@ -1,7 +1,7 @@
 # 0063. Self-host the site on ayam-pod behind Cloudflare
 
 - Date: 2026-12-04
-- Status: Accepted (not built yet: waiting for the personal domain)
+- Status: Accepted. Cut over on 7 Dec 2026: farrez.dev and www.farrez.dev serve from ayam-pod through the named tunnel `portofolio`
 
 ## Context
 On 4 Dec 2026 the redeploy of PR #206 hit Vercel Hobby's limit of 100 deployments a day
@@ -53,3 +53,10 @@ with the VPS. Option 1 is faster to ship, and it does not wait for the rewrite.
   `next.config.mjs` and has not been run.
 - Revisit when the SvelteKit rewrite ships (option 2 becomes cheap), if the VPS gets overloaded, or if Cloudflare
   flags the large files.
+
+## Cut-over, 7 Dec 2026
+- Build on the VPS (`BANGUN_DI=server`) worked once the Neon pool was capped (`DB_POOL_MAX=3`) and the build ran at Nice 19; parallel prerender had timed out against Neon before. The PC build stays the default.
+- DNS: apex and www are proxied CNAMEs to the tunnel (made with `cloudflared tunnel route dns`; dashboard API writes return 403 for scripted fetches). Rollback: apex A 64.29.17.1 (DNS only) and www CNAME acc2ccd064be6466.vercel-dns-017.com.
+- Visitor IP comes from `cf-connecting-ip` only (`IP_DARI_CLOUDFLARE=1`); `x-real-ip` and `x-forwarded-for` can be forged behind the tunnel.
+- While editing the zone the Hostinger MX `mx1` (priority 5) disappeared and was re-added by hand. Cause unknown: check the MX records after any DNS edit.
+- Still open: Cache Rule, Redirect Rule www to apex, WAF, and Google admin login keys.
