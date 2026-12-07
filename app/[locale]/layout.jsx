@@ -31,7 +31,7 @@ const mono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://farrez.vercel.app";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://farrez.dev";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
