@@ -11,7 +11,7 @@ import * as teksLab from '../../../../components/stasiun/teksLab.js';
 import * as kartu from '../../../../components/stasiun/kartu.js';
 import * as suaraBersama from '../../../../components/imersif/suara.js';
 import * as cerita from '../../../../content/cerita-v5.js';
-import * as isiProyek from '../../../../content/proyek.js';
+import { proyek as proyekGabung, KLIEN as klienGabung } from '../konten.js';
 import * as musik from '../../../../content/musik.js';
 import * as daftarLagu from '../../../../components/musik/daftarLagu.js';
 import * as pengecil from '../../../../components/musik/pengecil.js';
@@ -60,7 +60,8 @@ export const suara = /** @type {any} */ (suaraBersama).suara;
 export const BABAK_V5 = C.BABAK_V5;
 export const JUDUL_V5 = C.JUDUL_V5;
 /** @type {any[]} */
-export const PROYEK = /** @type {any} */ (isiProyek).proyek;
+// Proyek dan klien dari ../konten.js: isi lama ditimpa JSON dari /admin.
+export const PROYEK = /** @type {any} */ (proyekGabung);
 export const { LAGU, albumMusik, SUASANA, SEMUA_SUASANA, SUASANA_LAGU, TEKS_PEMUTAR } = MS;
 export const { antrianSuasana, laguBerikutnya, formatDurasi, suasanaOtomatis } = DL;
 export const buatPengecil = PK.buatPengecil;
@@ -68,7 +69,10 @@ export const VARIAN = /** @type {any} */ (coretan).VARIAN;
 export const tataCatatan = /** @type {any} */ (tata).tataCatatan;
 export const { skenarioHalaman, seksiAktif, kunciLihat, skenarioAktif, tujuanHalaman } = SK;
 
-export const { KELOMPOK, KLIEN, klienKelompok, cakramDepan } = /** @type {any} */ (klien);
+export const { KELOMPOK, cakramDepan } = /** @type {any} */ (klien);
+export const KLIEN = /** @type {any} */ (klienGabung);
+/** @param {string} k @param {any[]} [daftar] */
+export const klienKelompok = (k, daftar = KLIEN) => daftar.filter((x) => x.kelompok === k);
 export const { kemajuanSeksi, bentukCincin } = /** @type {any} */ (cincin);
 
 // Adegan three.js dimuat terpisah, sesudah halaman tampil (sama dengan import() di DuniaV5.jsx).

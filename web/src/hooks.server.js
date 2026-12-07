@@ -11,9 +11,13 @@ export const lokalLama = ({ event, resolve }) => {
 	return resolve(event);
 };
 
+// /admin (Sveltia, ADR 0051) tidak punya bahasa: tanpa pengecualian ini Paraglide mengalihkannya ke /en/admin.
+/** @param {string} jalur */
+export const adaJalurAdmin = (jalur) => jalur === '/admin' || jalur.startsWith('/admin/');
+
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 export const paraglide = ({ event, resolve }) =>
-	paraglideMiddleware(
+	adaJalurAdmin(event.url.pathname) ? resolve(event) : paraglideMiddleware(
 		event.request,
 		({ request, locale }) =>
 			resolve(
