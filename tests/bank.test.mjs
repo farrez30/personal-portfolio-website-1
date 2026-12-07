@@ -188,6 +188,19 @@ test("IP pengunjung dari x-real-ip lebih dulu, tanpa IP tidak dikirim header kos
   assert.equal("x-klien-ip" in ambil.panggilan[0].opsi.headers, false);
 });
 
+test("di belakang Cloudflare hanya cf-connecting-ip yang dipercaya", async () => {
+  const cf = { IP_DARI_CLOUDFLARE: "1" };
+  const palsu = { "x-real-ip": "6.6.6.6", "x-forwarded-for": "6.6.6.6, 7.7.7.7" };
+  assert.equal(ipKlien(reqMasuk({ ...palsu, "cf-connecting-ip": " 2.2.2.2 " }), cf), "2.2.2.2");
+  // tanpa header Cloudflare jangan jatuh ke header yang bisa dipalsukan pengunjung
+  assert.equal(ipKlien(reqMasuk(palsu), cf), "");
+  // tanpa penanda, perilaku Vercel tetap
+  assert.equal(ipKlien(reqMasuk({ ...palsu, "cf-connecting-ip": "2.2.2.2" }), {}), "6.6.6.6");
+  const ambil = ambilPalsu(new Response(null, { status: 303, headers: { location: "/bank" } }));
+  await teruskanMasuk(reqMasuk({ ...palsu, "cf-connecting-ip": "2.2.2.2" }), { env: { ...env, ...cf }, ambil });
+  assert.equal(ambil.panggilan[0].opsi.headers["x-klien-ip"], "2.2.2.2");
+});
+
 test("sesi hanya mengirim cookie tamu ke API", async () => {
   const req = new Request("https://farrez.vercel.app/api/bank/sesi", { headers: { cookie: "payload-token=rahasia; bank-tamu=a.b; lain=1" } });
   assert.equal(cookieTamu(req), "bank-tamu=a.b");

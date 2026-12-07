@@ -3,3 +3,5 @@
 crates/**/*.service text eol=lf
 deploy/**/*.service text eol=lf
 crates/**/*.sql text eol=lf
+deploy/**/*.yml text eol=lf
+deploy/**/*.sh text eol=lf

@@ -3,6 +3,9 @@
 #   pasang.sh node                 pasang Node $NODE_VERSI ke ~/portofolio-web/node (checksum dari nodejs.org)
 #   pasang.sh env                  baca KUNCI=nilai dari stdin, gabung ke env (600); PAYLOAD_SECRET dan kunci bank diisi bila belum ada
 #   pasang.sh pasang <rilis>       bongkar ~/portofolio-web/masuk/<rilis>.tar.gz, alihkan kini, restart, cek; gagal = kembali ke rilis lama
+#   pasang.sh bangun <rilis>       cadangan saat PC tidak bisa build: bangun masuk/<rilis>.src.tar di sini, env build dari
+#                                  stdin, prioritas terendah, batas dua inti dan prioritas rendah; hasilnya masuk/<rilis>.tar.gz
+#   pasang.sh tunnel               pasang config dan unit named tunnel farrez.dev, lalu tunggu tersambung
 #   pasang.sh uji mulai|alamat|berhenti   quick tunnel sementara ke situs, untuk uji sebelum ada domain
 set -euo pipefail
 umask 077
@@ -103,6 +106,50 @@ case "${1:-}" in
     fi
     exit 1
     ;;
+  bangun)
+    rilis="${2:?nama rilis}"
+    [[ "$rilis" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "nama rilis tidak sah" >&2; exit 2; }
+    src="$DIR/bangun/$rilis"
+    rm -rf "$src"; mkdir -p "$src"
+    trap 'rm -rf "$src"' EXIT
+    tar -xf "$DIR/masuk/$rilis.src.tar" -C "$src"
+    baca_stdin > "$src/.env.production.local"
+    echo "env build: $(grep -c '=' "$src/.env.production.local") baris"
+    # Hermes dan API berbagi dua inti ini, jadi build boleh memakai dua inti tetapi dengan prioritas terendah (Nice 19), karena satu inti membuat koneksi ke Neon habis waktu.
+    systemd-run --user --wait --pipe --collect --quiet -p CPUQuota=190% -p Nice=19 -p MemoryMax=3500M \
+      -p WorkingDirectory="$src" -E PATH="$DIR/node/bin:/usr/bin:/bin" -E NEXT_TELEMETRY_DISABLED=1 -E SITUS_MANDIRI=1 -E NODE_OPTIONS=--dns-result-order=ipv4first -E DB_POOL_MAX=3 \
+      bash -c 'npm ci --no-audit --no-fund --loglevel=error && npx next build' > "$DIR/bangun/$rilis.log" 2>&1 \
+      || { tail -n 40 "$DIR/bangun/$rilis.log" >&2; exit 1; }
+    rm -f "$src/.env.production.local"
+    s="$src/.next/standalone"
+    find "$s" -maxdepth 2 -name '.env*' -delete
+    cp -r "$src/public" "$s/"
+    cp -r "$src/.next/static" "$s/.next/"
+    [[ -f "$s/server.js" ]] || { echo "server.js tidak ada di hasil build" >&2; exit 1; }
+    sandi=$(grep '^DATABASE_URI=' "$ENVF" | cut -d= -f2- | sed -E 's#^[a-z]+://[^:]+:([^@]+)@.*#\1#')
+    if [[ -n "$sandi" ]] && grep -rqaF -- "$sandi" "$s"; then echo "sandi database ditemukan di hasil build" >&2; exit 1; fi
+    unset sandi
+    tar -czf "$DIR/masuk/$rilis.tar.gz" -C "$s" .
+    rm -f "$DIR/masuk/$rilis.src.tar"
+    echo "hasil build: $(du -h "$DIR/masuk/$rilis.tar.gz" | cut -f1), bersih dari .env dan sandi"
+    ;;
+  tunnel)
+    # Named tunnel farrez.dev; kredensialnya dibuat sekali dengan "cloudflared tunnel create portofolio".
+    [[ -s "$HOME/.cloudflared/cert.pem" ]] || { echo "belum login: cloudflared tunnel login" >&2; exit 1; }
+    mkdir -p "$UNIT"
+    install -m 600 "$DIR/cloudflared.yml" "$HOME/.cloudflared/config.yml"
+    /usr/local/bin/cloudflared tunnel --config "$HOME/.cloudflared/config.yml" ingress validate
+    install -m 644 "$DIR/portofolio-cf.service" "$UNIT/"
+    systemctl --user daemon-reload
+    systemctl --user enable portofolio-cf.service >/dev/null
+    systemctl --user restart portofolio-cf.service
+    for _ in $(seq 1 30); do
+      n=$(journalctl --user -u portofolio-cf --since "-1min" --no-pager -o cat | grep -c "Registered tunnel connection" || true)
+      [[ "$n" -ge 1 ]] && { echo "tunnel tersambung ($n koneksi)"; exit 0; }
+      sleep 1
+    done
+    echo "tunnel belum tersambung" >&2; journalctl --user -u portofolio-cf -n 20 --no-pager -o cat >&2; exit 1
+    ;;
   uji)
     case "${2:-}" in
       mulai)
@@ -124,5 +171,5 @@ case "${1:-}" in
     esac
     ;;
   *)
-    sed -n '2,6p' "$0"; exit 2 ;;
+    sed -n "2,9p" "$0"; exit 2 ;;
 esac

@@ -299,6 +299,12 @@ test("penerus: kunci proxy dan IP ikut, header sesi aneh dibuang", () => {
   assert.equal(h["x-klien-ip"], "203.0.113.9");
 });
 
+test("penerus: di belakang Cloudflare x-real-ip pengunjung diabaikan", () => {
+  const env = { BANK_API_KUNCI: "k".repeat(40), BANK_API_ASAL: "http://127.0.0.1:8787", IP_DARI_CLOUDFLARE: "1" };
+  assert.equal(kepalaTerus(minta("{}", { "cf-connecting-ip": "198.51.100.4" }), env)["x-klien-ip"], "198.51.100.4");
+  assert.equal("x-klien-ip" in kepalaTerus(minta(), env), false);
+});
+
 test("penerus: tanpa BANK_API_ASAL tidak memanggil apa pun; aksi di luar daftar ditolak; badan > 4 KB ditolak", async () => {
   let dipanggil = 0;
   const ambil = async () => (dipanggil++, new Response("{}"));

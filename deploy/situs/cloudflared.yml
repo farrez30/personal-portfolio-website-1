@@ -1,0 +1,15 @@
+# Named tunnel "portofolio" (ADR 0063). Disalin ke ~/.cloudflared/config.yml oleh pasang.sh tunnel.
+# Situs dan API hanya mendengar di localhost; tunnel satu-satunya jalan masuk dari luar.
+tunnel: 64746056-2005-45db-b0a3-3f2798307e4f
+credentials-file: /home/ubuntu/.cloudflared/64746056-2005-45db-b0a3-3f2798307e4f.json
+no-autoupdate: true
+
+ingress:
+  - hostname: farrez.dev
+    service: http://127.0.0.1:3210
+  # www diarahkan ke apex oleh Redirect Rule di Cloudflare; ini cadangan bila aturan itu hilang.
+  - hostname: www.farrez.dev
+    service: http://127.0.0.1:3210
+  - hostname: api.farrez.dev
+    service: http://127.0.0.1:8787
+  - service: http_status:404

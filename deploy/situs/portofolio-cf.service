@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare named tunnel portofolio (farrez.dev dan api.farrez.dev)
+After=network-online.target portofolio-web.service portofolio-api.service
+
+[Service]
+ExecStart=/usr/local/bin/cloudflared --config %h/.cloudflared/config.yml tunnel run portofolio
+Restart=always
+RestartSec=5
+MemoryMax=200M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
