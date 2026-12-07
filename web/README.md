@@ -80,3 +80,7 @@ local check; the Vercel build on Linux is the full build.
 - **Archive (slice 8, ADR 0056):** `src/routes/arsip/cd/` and `src/lib/arsip/` (ports of the rack-world React
   components; the plain modules stay in `../components/dunia` and `../components/imersif`). A change to those
   modules affects both sites until cut-over. `vite.config.js` aliases `@` to the repo root for them.
+
+- **Izubot (slice 9):** `src/lib/izubot/` (ports of `Izubot.jsx` and `Obrolan.jsx`; the plain modules stay in
+  `../components/izubot`) and `src/lib/server/izubot.js` for `/api/izubot/*` (env `BANK_API_ASAL`, `BANK_API_KUNCI`,
+  `IP_DARI_CLOUDFLARE`, `TURNSTILE_SITE_KEY`). A change to `components/izubot/*.js` affects both sites until cut-over.

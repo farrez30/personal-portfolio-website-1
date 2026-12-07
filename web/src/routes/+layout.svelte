@@ -14,10 +14,11 @@
 	import Bilah from '#lib/komponen/Bilah.svelte';
 	import PemutarMusik from '#lib/imersif/PemutarMusik.svelte';
 	import Pembuka from '#lib/imersif/Pembuka.svelte';
+	import Izubot from '#lib/izubot/Izubot.svelte';
 	import { SKRIP_PRA_GAMBAR, modeKini, pasangMode, setMode } from '#lib/mode.svelte.js';
 
-	/** @type {{children: import('svelte').Snippet}} */
-	let { children } = $props();
+	/** @type {{children: import('svelte').Snippet, data: { turnstile: string }}} */
+	let { children, data } = $props();
 
 	const lokal = /** @type {'id' | 'en'} */ (getLocale());
 	// Mode dipilih sesudah terpasang (ModeProvider di situs lama); skrip pra-gambar di head sudah
@@ -51,6 +52,7 @@
 <Bilah />
 <main id="isi">{@render children()}</main>
 <PemutarMusik locale={lokal} mode={modeKini()} />
+<Izubot kunciSitus={data.turnstile} />
 <Pembuka locale={lokal} jalur={deLocalizeHref(page.url.pathname)} mode={modeKini()} keRingan={() => setMode('ringan')} />
 
 <style>

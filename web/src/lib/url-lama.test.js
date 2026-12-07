@@ -36,7 +36,7 @@ const PETA = {
 	'/api/bank/sesi': ['rute', 'api/bank/sesi/+server.js'],
 	'/api/google/balik': ['celah', 'login Google Payload pensiun; pemilik masuk lewat proxy Google slice 3'],
 	'/api/google/mulai': ['celah', 'login Google Payload pensiun; pemilik masuk lewat proxy Google slice 3'],
-	'/api/izubot/[aksi]': ['celah', 'irisan 9: agen obrolan (ADR 0045-0049) di tumpukan baru'],
+	'/api/izubot/[aksi]': ['rute', 'api/izubot/[aksi]/+server.js'],
 	'/api/[...slug]': ['celah', 'REST Payload pensiun bersama Payload (ADR 0051)']
 };
 
