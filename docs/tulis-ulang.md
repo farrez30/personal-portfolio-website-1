@@ -34,7 +34,7 @@ Immersive home downloads about 2 MB of audio before the world is ready on mobile
 | 4 | Immersive: Svelte host for the shared 3D modules, story text, chalk hints, music player | world ready at or under baseline |
 | 5 | Zone rewrites and redirects in `vercel.json` | every old URL answers 200 or a redirect |
 | 6 | Tests (pure modules as is, components in Vitest) and the baseline gate in CI | green |
-| 7 | Cut-over (ADR 0055): merge 3D branches, move shared folders into `web/`, move the alias | production measured, rollback rehearsed |
+| 7 | Cut-over (ADR 0066, replaces the alias plan of 0055): self-host `web/` on ayam-pod, switch the tunnel port; merge 3D branches, move shared folders into `web/` | production measured, rollback rehearsed |
 | 8 | Archive `/arsip/cd` ported (ADR 0056) | old project can retire |
 | 9 | Chat agent (ADR 0045-0049) on the new stack | separate project |
 
@@ -244,6 +244,51 @@ which the Izubot server does not trigger because it writes LF).
 Not proven: Turnstile in a real browser session (the pane could not load the Cloudflare widget, so the panel showed its
 "could not check this browser, try again" state), a full answer from the real API and model, motion frame by frame (the
 transitions and activities were read from code, not compared with the old site), dragging and throwing the robot.
+
+## Slice 7 status (8 Dec 2026): rehearsed, production not moved
+
+Farrez chose self-hosting on ayam-pod (ADR 0066); nothing was moved. `deploy/web/` builds `web/` with adapter-node
+(`ADAPTER=node`, plain JS output, no `node_modules` on the server), installs it as `portofolio-svelte.service` on
+`127.0.0.1:3211` beside Next on `:3210`, and switches a hostname between them with
+`pasang.sh alih next|svelte uji|prod`. Rehearsal hostname: `uji.farrez.dev` on its own tunnel `portofolio-uji`
+(production tunnel untouched; `alih ... prod` refuses without `IZIN_PROD=ya`). Steps, rollback and who serves what:
+`deploy/web/README.md`. `INDEKS=1` turns the noindex off; without it every page stays noindex.
+
+Measured 8 Dec 2026 with the baseline's `ab.mjs` (Lighthouse 12.8.2 mobile, simulated throttling, A = `farrez.dev` Next,
+B = `uji.farrez.dev` SvelteKit, alternated in one Chrome session, median of 3; the PC was shared with other sessions, one
+light-home run had benchmarkIndex 293 and one 911, so read the scores as a direction, not to the point):
+
+| Page | Baseline 3 Dec (Vercel) | Next on ayam-pod (A) | SvelteKit on ayam-pod (B) |
+|---|---|---|---|
+| Light home `/en` | 45, LCP 3,950, TBT 2,391, CLS 0.297 | 49, LCP 4,802, TBT 3,125, CLS 0.002 | **68**, LCP 4,500, TBT 349, CLS 0.002 |
+| Immersive home `/en` | 39, LCP 3,129, TBT 5,857, CLS 0.714 | 43, LCP 4,602, TBT 5,861, CLS 0.074 | **46**, LCP 3,612, TBT 4,274, CLS 0.074 |
+| Project `/en/proyek/viralytics` | 83, LCP 2,742, TBT 494, CLS 0 | 70, LCP 3,496, TBT 884, CLS 0 | **86**, LCP 3,021, TBT 210, CLS 0 |
+
+Raw runs: `_referensi/portofolio-arah/tulis-ulang/baseline/slice-7-8des/`. B beats A on every row. Against the 3 Dec
+baseline, score, TBT and CLS are met everywhere, but **LCP is not**: Light home 4,500 against 3,950 and project 3,021
+against 2,742. The Next site shows the same rise on ayam-pod (4,802 and 3,496), so it is the move from Vercel to the
+Jakarta VPS behind Cloudflare, not the rewrite; HTML time to first byte through the two tunnels is the same (0.2 to
+0.6 s, five alternated requests each). ADR 0055's gate ("every median matched or beaten") therefore fails on LCP as
+written and needs Farrez to restate it as A against B on the same host. World ready (`stasiun:siap`) was not re-measured
+on ayam-pod.
+
+Every old URL: 67 requested on both hostnames, 62 identical. The five differences: `/` answers 200 without a
+`Sec-Fetch-Dest: document` header (curl, crawlers) where Next answers 307 to `/en` (browsers get 307 on both);
+`/en/contoh-lapisan` is a 307 to `/en` by ADR 0065 where Next serves the page; `/admin` and `/admin/config.yml` are 503
+until the login proxy exists; `/musik` is 404 where Next redirects to `/en/musik`, which is also 404. The Izubot API
+path answers identically on both (`sesi` with a fake Turnstile token: 403 `turnstile` from the Rust API; `tanya` with
+no session: 401; unknown action 404; no Origin 403). The `TURNSTILE_SITE_KEY` env is the one Next has baked in.
+
+Rollback rehearsal on `uji.farrez.dev` (production config checksum identical before and after): to Next in 2.8 s, back
+to SvelteKit in 2.4 s, each proven from the public address; a target that answers 200 but is not the right framework
+is detected and the config restored (22 s); `prod` without `IZIN_PROD=ya` exits 3 and changes nothing.
+
+Not at parity, so cut-over is **not recommended yet**:
+- `/admin`: Sveltia needs the login proxy (`ADMIN_API_ASAL`, slice 3 open); Payload's admin stops answering on farrez.dev
+  at the switch, and the Payload hidden-client flags were never read, so hidden clients show on the new home.
+- Owner session for `/bank` (guests only), the Kontak helix, and the Izubot chat flow itself (needs a real Turnstile
+  pass by a person; only the API path was exercised).
+- Motion frame by frame against the old site for the archive and the chat (slices 8 and 9) is still unchecked.
 
 ## Rules while both sites live in this repo
 

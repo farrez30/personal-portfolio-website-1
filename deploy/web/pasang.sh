@@ -13,8 +13,8 @@ ENVF="$HOME/.config/portofolio-svelte/env"
 NEXT_ENV="$HOME/.config/portofolio-web/env"
 UNIT="$HOME/.config/systemd/user"
 CF="$HOME/.cloudflared"
-PORT_NEXT=3210
-PORT_SVELTE=3211
+PORT_NEXT=${PORT_NEXT:-3210}   # PORT_* hanya diganti saat menguji jalur gagal alih
+PORT_SVELTE=${PORT_SVELTE:-3211}
 UJI_HOST=uji.farrez.dev
 
 baca_stdin() { tr -d '\r' | sed '1s/^\xEF\xBB\xBF//'; }

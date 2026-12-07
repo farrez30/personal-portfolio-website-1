@@ -35,7 +35,8 @@ Next site stays alive as the rollback."
 - A rehearsal hostname, `uji.farrez.dev` on its own tunnel, runs the same switch script as production
   (`pasang.sh alih`); moving production needs `IZIN_PROD=ya`, so a rehearsal cannot move it by mistake.
 - New dependency: `@sveltejs/adapter-node` 6.0.6 (official, `npm audit` clean, released 25 Nov 2026).
-- Not at parity yet (see `docs/tulis-ulang.md`, slice 7 status): the Izubot mascot and chat panel have no Svelte UI,
-  the CMS login proxy for `/admin` is not live, owner bank login is missing, and Payload's hidden-client flags
-  were never read. Cut-over waits on Farrez's go.
+- Not at parity yet (details and measurements in `docs/tulis-ulang.md`, slice 7 status): the CMS login proxy for `/admin`
+  is not live, owner bank login is missing, Payload's hidden-client flags were never read, and the LCP part of ADR 0055's
+  gate fails against the Vercel baseline for hosting reasons (it must be restated as the new site against Next on the
+  same host). Cut-over waits on Farrez's go.
 - Revisit if SvelteKit's memory or CPU on the 2-core VPS hurts Hermes, or if Cloudflare flags the large files (ADR 0063).
