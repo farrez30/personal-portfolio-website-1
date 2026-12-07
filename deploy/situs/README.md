@@ -1,6 +1,6 @@
 # Situs di ayam-pod
 
-Situs Next.js jalan di ayam-pod sebagai `output: "standalone"` (ADR 0063). Build dikerjakan di PC lewat Docker, server hanya menerima hasilnya. Vercel tetap hidup sampai domain pribadi dipindah.
+Situs Next.js jalan di ayam-pod sebagai `output: "standalone"` (ADR 0063). Build dikerjakan di PC lewat Docker, server hanya menerima hasilnya. Sejak 7 Des 2026 farrez.dev dan www dilayani dari sini lewat named tunnel `portofolio`; proyek Vercel dibiarkan sebagai cadangan untuk rollback DNS.
 
 ## Susunan di server
 
@@ -28,6 +28,7 @@ Dari Git Bash di akar repo:
 deploy/situs/kirim.sh --env      # kirim DATABASE_URI dari Neon ke server, tanpa dicetak
 deploy/situs/kirim.sh            # build origin/master, kirim, pasang, cek /id 200
 deploy/situs/kirim.sh HEAD       # build commit yang sedang di-checkout
+BANGUN_DI=server TURNSTILE_SITE_KEY=<kunci situs> deploy/situs/kirim.sh HEAD   # build di server saat PC tidak bisa
 ```
 
 Di server:
@@ -49,5 +50,6 @@ bash ~/portofolio-web/pasang.sh uji berhenti
 
 ## Belum
 
-- Named tunnel, Cache Rule, dan WAF menunggu domain.
+- Cache Rule, Redirect Rule www ke apex, dan WAF belum dipasang (penulisan DNS dan aturan lewat API dashboard ditolak 403; lewat UI atau token API).
+- Setelah mengubah DNS, cek MX Hostinger masih dua (mx1 prioritas 5, mx2 prioritas 10).
 - Uji lewat quick tunnel tidak sama dengan produksi: tanpa CDN, tanpa WAF, dan alamatnya berganti.
