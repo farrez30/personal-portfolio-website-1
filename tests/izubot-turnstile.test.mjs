@@ -74,3 +74,9 @@ test("obrolan: panel memakai data-lenis-prevent supaya roda mouse menggulir daft
   const src = readFileSync(new URL("../components/izubot/Obrolan.jsx", import.meta.url), "utf8");
   assert.match(src, /<section className="obrolan" data-lenis-prevent /);
 });
+
+test("obrolan: cek Turnstile yang gagal diulang satu kali sebelum galat ditampilkan", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/izubot/Obrolan.jsx", import.meta.url), "utf8");
+  assert.match(src, /await ambilToken\(\)\s*\.catch\(ambilToken\)/);
+});
