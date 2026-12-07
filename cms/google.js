@@ -20,6 +20,22 @@ const PENERBIT = new Set(["https://accounts.google.com", "accounts.google.com"])
 
 export const googleSiap = (env = process.env) => Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
+/**
+ * Alamat publik situs untuk redirect_uri dan pengalihan. Di belakang Cloudflare Tunnel, server
+ * Next hanya melihat localhost:3210, jadi `url.origin` salah dan Google menolak redirect_uri.
+ * Di produksi dipakai NEXT_PUBLIC_SITE_URL (diisi saat build); di dev tetap origin permintaan.
+ * Header Host tidak dipercaya: nilainya bisa dipalsukan.
+ */
+export function asalPublik(url, { siteUrl, produksi } = {}) {
+  if (produksi && siteUrl) {
+    try {
+      const u = new URL(siteUrl);
+      if (u.protocol === "https:") return u.origin;
+    } catch {}
+  }
+  return url.origin;
+}
+
 export const buatState = () => randomBytes(24).toString("base64url");
 
 export function stateCocok(dariCookie, dariUrl) {
