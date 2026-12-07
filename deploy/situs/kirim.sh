@@ -14,8 +14,8 @@ url_db() { neonctl connection-string --project-id "$NEON_PROYEK" --database-name
 
 kirim_skrip() {
   "${SSH[@]}" 'mkdir -p ~/portofolio-web/masuk'
-  scp -q -o BatchMode=yes "$AKAR/deploy/situs/pasang.sh" "$AKAR/deploy/situs/portofolio-web.service" "$HOST:portofolio-web/"
-  "${SSH[@]}" 'chmod 755 ~/portofolio-web/pasang.sh && sed -i "s/\r$//" ~/portofolio-web/pasang.sh ~/portofolio-web/portofolio-web.service'
+  scp -q -o BatchMode=yes "$AKAR/deploy/situs/pasang.sh" "$AKAR/deploy/situs/portofolio-web.service" "$AKAR/deploy/situs/portofolio-cf.service" "$AKAR/deploy/situs/cloudflared.yml" "$HOST:portofolio-web/"
+  "${SSH[@]}" 'chmod 755 ~/portofolio-web/pasang.sh && sed -i "s/\r$//" ~/portofolio-web/pasang.sh ~/portofolio-web/*.service ~/portofolio-web/cloudflared.yml'
 }
 
 if [[ "${1:-}" == "--env" ]]; then
@@ -40,14 +40,29 @@ bersih() {
 }
 trap bersih EXIT
 
-git -C "$AKAR" worktree add -q --detach "$SUMBER" "$REF"
-
 # Env build: NEXT_PUBLIC_* (nilainya ikut tertanam di bundel, sama seperti di Vercel), DATABASE_URI supaya halaman
 # statis dirender dari CMS, PAYLOAD_SECRET sekali pakai (hanya syarat payload.config saat build, tidak tersimpan).
 U=$(url_db); [[ "$U" == postgres* ]] || { echo "connection string Neon tidak didapat" >&2; exit 1; }
-{ grep -E '^NEXT_PUBLIC_[A-Z_]+=' "$ENV_PUBLIK" | tr -d '\r'
+{ grep -E '^NEXT_PUBLIC_[A-Z_]+=' "$ENV_PUBLIK" | grep -v '^NEXT_PUBLIC_SITE_URL=' | tr -d '\r'
+  printf 'NEXT_PUBLIC_SITE_URL=%s\n' "${SITUS_URL:-https://farrez.dev}"
+  # kunci situs Turnstile Izubot memang publik; tanpa ini panel chat tidak bisa memverifikasi pengunjung
+  [[ -n "${TURNSTILE_SITE_KEY:-}" ]] && printf 'NEXT_PUBLIC_TURNSTILE_SITE_KEY=%s\n' "$TURNSTILE_SITE_KEY"
   printf 'DATABASE_URI=%s\nPAYLOAD_SECRET=%s\n' "$U" "$(openssl rand -hex 32)"; } > "$RAHASIA"
 echo "env build: $(grep -c '=' "$RAHASIA") baris"
+grep -q '^NEXT_PUBLIC_TURNSTILE_SITE_KEY=.' "$RAHASIA" || { echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY kosong: isi TURNSTILE_SITE_KEY" >&2; exit 1; }
+
+# Cadangan saat PC tidak bisa build (disk penuh, Docker mati): sumber dikirim sebagai tar dan dibangun di
+# ayam-pod dengan batas satu inti. Pemeriksaan .env dan sandi dijalankan pasang.sh di sana.
+if [[ "${BANGUN_DI:-pc}" == server ]]; then
+  kirim_skrip
+  git -C "$AKAR" archive --format=tar "$REF" | ssh -o BatchMode=yes -o ConnectTimeout=15 "$HOST" "cat > ~/portofolio-web/masuk/$RILIS.src.tar"
+  ssh -o BatchMode=yes "$HOST" "bash ~/portofolio-web/pasang.sh bangun $RILIS" < "$RAHASIA"
+  rm -f "$RAHASIA"; unset U
+  "${SSH[@]}" "bash ~/portofolio-web/pasang.sh node >/dev/null && bash ~/portofolio-web/pasang.sh pasang $RILIS"
+  exit 0
+fi
+
+git -C "$AKAR" worktree add -q --detach "$SUMBER" "$REF"
 
 # Keluaran langsung tar: standalone memuat symlink (.next/node_modules/pg-<hash>) yang tidak bisa dibuat
 # di NTFS tanpa hak admin, jadi jangan dibongkar di Windows. Server Linux yang membongkarnya.
