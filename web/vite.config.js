@@ -10,7 +10,14 @@ export default defineConfig({
 	// Modul dunia di ../components mengimpor three; tanpa dedupe Vite mencarinya dari folder
 	// modul itu (node_modules akar repo), yang tidak dipasang di build Vercel (npm ci --prefix web).
 	// Modul rak CD lama di ../components (arsip, ADR 0056) mengimpor lewat alias @/ yang menunjuk akar repo.
-	resolve: { dedupe: ['three', 'n8ao', 'postprocessing'], alias: { '@': fileURLToPath(new URL('..', import.meta.url)) } },
+	resolve: {
+		dedupe: ['three', 'n8ao', 'postprocessing', 'leafthrough'],
+		alias: [
+			// Katalog teknologi tanpa React untuk gambar.js (src/lib/arsip/teknologi-gambar.js); harus sebelum '@'.
+			{ find: '@/components/arsitektur/teknologi', replacement: fileURLToPath(new URL('./src/lib/arsip/teknologi-gambar.js', import.meta.url)) },
+			{ find: '@', replacement: fileURLToPath(new URL('..', import.meta.url)) }
+		]
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {
