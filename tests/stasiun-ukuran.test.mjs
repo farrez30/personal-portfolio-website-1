@@ -41,13 +41,15 @@ export function cekTembus(benda) {
 export function cekMelayang(benda) {
   const p = benda.filter(padat);
   const bb = p.map(batas);
+  const dinding = p.filter((o) => o.kel?.startsWith("gedung#") && o.bentuk === "kotak" && o.ukuran[1] > 2).map(batas);
   const hasil = [];
   p.forEach((o, i) => {
     const a = bb[i];
     if (a.min[1] <= SENTUH) return;
     if (o.kel && BOLEH_MELAYANG.has(o.kel.replace(/#\d+/, ""))) return;
-    if (a.min[2] < -3.74 && a.min[2] > -3.9) return; // menempel di dinding belakang
-    if (a.max[0] > 19.74 || a.min[0] < -19.74) return; // menempel di dinding samping (muka dalam x = 19,85)
+    // menempel di dinding gedung kampus (poster, papan, layar dinding): kotaknya dalam 3 cm dari dinding
+    // (bidang gambar poster duduk di muka bingkainya, sekitar 2,5 cm dari dinding)
+    if (dinding.some((c) => [0, 1, 2].every((k) => Math.max(c.min[k] - a.max[k], a.min[k] - c.max[k]) <= 0.03))) return;
     const tumpu = p.some((q, j) => {
       if (j === i || (o.kel && o.kel === q.kel && q.bentuk === o.bentuk && false)) return false;
       const c = bb[j];
@@ -196,9 +198,10 @@ test("kartu terbang melewati jalurnya tanpa menembus benda lain", () => {
 
 test("pemeriksa nota merah bila ada benda di jalurnya", () => {
   const rusak = klon(BENDA);
-  const N = notaTerbang();
-  const tengah = N.dari.posisi.map((v, k) => (v + N.ke.posisi[k]) / 2);
-  rusak.push({ bentuk: "kotak", ukuran: [1, 3, 1], bahan: "toon", m: susun([tengah[0], 0.9, tengah[2]]) });
+  // kotak di tengah jalur terbang kartu (di atas plaza, antara dua gedung)
+  const i = ANCHOR_V5.findIndex((x) => x.keluar === "ikut");
+  const tengah = poseJalur(i, poseAnchor(i, false), poseAnchor(i + 1, false), 0.5, { aspek: 16 / 9, tegak: false }).nota.posisi;
+  rusak.push({ bentuk: "kotak", ukuran: [1, 1, 1], bahan: "toon", m: susun(tengah) });
   assert.ok(cekNotaTerbang(rusak).length > 0);
 });
 

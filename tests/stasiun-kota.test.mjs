@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { susunKota, kulitGedung, batasKota, POSE_KOTA, JALAN_DEPAN, TANAH, TINGGI_LANTAI, MOBIL, jumlahTampak } from "../components/stasiun/kota.js";
-import { batas, LANTAI, CELAH_JENDELA } from "../components/stasiun/lantai.js";
+import { batas, LANTAI, PODIUM } from "../components/stasiun/lantai.js";
 
 const K = susunKota();
 const BATAS = batasKota();

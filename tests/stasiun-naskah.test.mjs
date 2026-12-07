@@ -32,7 +32,7 @@ test("pemeriksa menangkap perpindahan dalam gedung yang terlalu lama, tapi tidak
 
 test("gerak dikurangi: semua perpindahan jadi potongan", () => {
   ANCHOR_V5.forEach((_, i) => assert.equal(durasiPindah(i, true), 0));
-  assert.equal(durasiPindah(1), 1.4);
+  assert.equal(durasiPindah(1), 1.8);
   assert.equal(durasiPindah(99), 0);
 });
 
@@ -114,9 +114,9 @@ test("gerak dikurangi tetap memotong; selain itu tidak pernah, dari keadaan mana
   }
 });
 
-test("masukan Farrez 2 Des 2026: gulir menyela derek lalu masuk pintu, atau menyela serah terima lalu lanjut, dirantai bukan dipotong", () => {
+test("masukan Farrez 2 Des 2026: gulir menyela derek lalu keluar kampus, atau menyela serah terima lalu lanjut, dirantai bukan dipotong", () => {
   const id = (x) => ANCHOR_V5.findIndex((a) => a.id === x);
-  // derek (data ke kebiasaan) disela saat kamera menuju kebiasaan, lalu anchor ramai (lewat pintu, makro)
+  // derek (data ke kebiasaan) disela saat kamera menuju kebiasaan, lalu anchor ramai (keluar kampus, makro)
   assert.deepEqual(rencanaPindah({ lalu: id("kebiasaan"), ke: id("ramai"), sedang: { lalu: id("data"), ke: id("kebiasaan"), rantai: false, makro: false } }), { mode: "rantai", dari: id("kebiasaan") });
   // serah terima ke peta (makro) disela, lalu langkah-kecil dan penutup
   assert.deepEqual(rencanaPindah({ lalu: id("langkah-kecil"), ke: id("penutup"), sedang: { lalu: id("ramai"), ke: id("langkah-kecil"), rantai: false, makro: true } }), { mode: "rantai", dari: id("langkah-kecil") });

@@ -1,12 +1,14 @@
-// Kontrak lantai kantor cerita v5 (F2): susunan meja berselang, pose kamera di dalam gedung dan
-// tidak di dalam benda, pandangan ke meja tidak terhalang pilar, tanaman, atau orang di lorong,
-// dan matematika matriks sama dengan three.js (dunia.js memakai matriksnya apa adanya).
+// Kontrak kampus cerita v5 (ADR 0040): tiap meja babak di gedung divisinya menghadap sisi terbuka, pose
+// kamera di dalam gedungnya dan tidak di dalam benda, hero di plaza menatap gedung pertama, menara di
+// titik temu benang sinyal kota, perpindahan sela tidak menembus gedung, dan matematika matriks sama
+// dengan three.js (dunia.js memakai matriksnya apa adanya).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, PILAR_LEWAT, LABEL, LANTAI } from "../components/stasiun/lantai.js";
-import { ANCHOR_V5, JENIS, poseAnchor, durasiAntara, poseDalam, poseBlend, lintasTahap, DORONG, BATAS_DALAM } from "../components/stasiun/naskah.js";
+import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
+import { ANCHOR_V5, JENIS, poseAnchor, poseAntara, durasiAntara, poseDalam, poseBlend, lintasTahap, gedungDi, DORONG, BATAS_DALAM } from "../components/stasiun/naskah.js";
 import { POSE_KOTA } from "../components/stasiun/kota.js";
+import { SUAR_KLIEN } from "../components/stasiun/kotaHidup.js";
 
 const BENDA = susunLantai();
 const PADAT = BENDA.filter((o) => o.bahan === "toon" || o.bahan === "layar");
@@ -65,16 +67,23 @@ test("tablet tarikan berdiri menghadap kamera babaknya, tablet biaya tergeletak 
   }
 });
 
-test("meja dua baris berselang: belakang menghadap dinding, depan diputar 180 derajat", () => {
-  const meja = TEMPAT.filter(([id]) => id !== "data");
-  meja.forEach(([id, , z, putar], i) => {
-    const belakang = i % 2 === 0;
-    assert.equal(putar, belakang ? 0 : Math.PI, `${id} putar`);
-    assert.ok(belakang ? z < 0 : z > 0, `${id} baris`);
+test("tiap meja babak di gedung divisinya, menghadap sisi terbukanya; gedung berurutan berbeda", () => {
+  for (const [id, x, z, putar] of TEMPAT) {
+    const G = gedungBabak(id);
+    assert.equal(gedungDi([x, 0.5, z]), G, `${id} di gedungnya`);
+    assert.equal(putar, G.ry, `${id} menghadap sisi terbuka`);
+  }
+  assert.equal(new Set(GEDUNG.map((g) => g.divisi)).size, 7, "tujuh divisi, satu gedung masing-masing");
+  // tapak gedung tidak saling bertumpuk (sela 1 m)
+  const tapak = GEDUNG.map((G) => {
+    const p = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => keSetempat({ ...G, x: 0, z: 0, ry: -G.ry }, [sx * G.w / 2, 0, sz * G.d / 2]));
+    return { min: [Math.min(...p.map((q) => q[0])) + G.x, 0, Math.min(...p.map((q) => q[2])) + G.z], max: [Math.max(...p.map((q) => q[0])) + G.x, 1, Math.max(...p.map((q) => q[2])) + G.z] };
   });
-  // urutan di lantai sama dengan urutan babak, dari kiri ke kanan
-  const x = TEMPAT.map((t) => t[1]);
-  assert.deepEqual([...x].sort((a, b) => a - b), x);
+  for (let i = 0; i < tapak.length; i++) for (let j = i + 1; j < tapak.length; j++) {
+    const a = tapak[i];
+    const b = { min: tapak[j].min.map((v) => v - 1), max: tapak[j].max.map((v) => v + 1) };
+    assert.ok(!potong(a, b), `${GEDUNG[i].id} dan ${GEDUNG[j].id} bertumpuk`);
+  }
 });
 
 test("setiap babak di lantai kantor punya pose lebar dan tegak di ANCHOR_V5", () => {
@@ -97,41 +106,33 @@ test("setiap babak di lantai kantor punya pose lebar dan tegak di ANCHOR_V5", ()
   assert.equal(poseAnchor(id("modul-lab"), true).tahap, "lab");
 });
 
-test("kamera selalu di dalam gedung dan tidak di dalam benda apa pun", () => {
-  const ruang = { min: [-LANTAI.lebar / 2 + 0.2, 0.3, -3.75], max: [LANTAI.lebar / 2 - 0.2, LANTAI.tinggi, 3.85] };
-  for (const [nama, p] of SEMUA_POSE) {
-    assert.ok(dalam(p.posisi, ruang), `${nama} di luar gedung: ${p.posisi}`);
-    const kena = PADAT.find((o) => dalam(p.posisi, batas(o), 0.05));
-    assert.equal(kena, undefined, `${nama} di dalam ${kena?.bentuk} ${kena?.ukuran}`);
+test("kamera babak di dalam gedungnya, di bawah atap, dan tidak di dalam benda apa pun", () => {
+  for (const [id, p] of Object.entries(POSE)) for (const q of [p, p.tegak]) {
+    if (id === "gerbang") continue;
+    assert.equal(gedungDi(q.posisi), gedungBabak(id), `${id} di luar gedungnya: ${q.posisi}`);
+    assert.ok(q.posisi[1] > 0.3 && q.posisi[1] < TINGGI - 0.3, `${id} tinggi ${q.posisi[1]}`);
+    const kena = PADAT.find((o) => dalam(q.posisi, batas(o), 0.05));
+    assert.equal(kena, undefined, `${id} di dalam ${kena?.kel ?? kena?.bentuk}`);
   }
 });
 
-test("pandangan kamera ke titik lihatnya tidak terhalang pilar, tanaman, atau orang di lorong", () => {
-  // benda lorong: semua yang tinggi berdiri di z antara dua baris meja
-  const lorong = PADAT.map(batas).filter((b) => b.min[2] > -1.6 && b.max[2] < 0.4 && b.max[1] > 1);
-  assert.ok(lorong.length >= 5, "pilar, tanaman, dan orang di lorong ikut diperiksa");
-  for (const [nama, p] of SEMUA_POSE) {
-    const kena = lorong.find((b) => kenaRuas(p.posisi, p.lihat, b));
-    assert.equal(kena, undefined, `${nama} terhalang benda di ${kena?.min}`);
-  }
+test("menara gerbang: suar amber di titik temu benang sinyal kota, tidak menabrak benda lain", () => {
+  const suar = BENDA.find((o) => o.kel?.startsWith("menara") && o.bahan === "lampu");
+  const b = batas(suar);
+  assert.ok(Math.abs(b.max[1] - SUAR_KLIEN[1]) < 1e-6 && Math.abs(suar.m[12] - SUAR_KLIEN[0]) < 1e-6 && Math.abs(suar.m[14] - SUAR_KLIEN[2]) < 1e-6, `suar di ${suar.m.slice(12, 15)}`);
+  assert.equal(gedungDi([MENARA.x, 1, MENARA.z]), null, "menara di plaza, bukan di dalam gedung");
 });
 
-test("pilar lorong tidak menabrak meja atau benda lain", () => {
-  const tinggi = PADAT.filter((o) => o.bentuk === "kotak" && o.ukuran[1] === LANTAI.tinggi && o.ukuran[0] === 0.45);
-  assert.equal(tinggi.length, 3);
-  assert.ok(tinggi.some((o) => Math.abs(o.m[12] - PILAR_LEWAT[0]) < 1e-9 && Math.abs(o.m[14] - PILAR_LEWAT[1]) < 1e-9));
-  for (const pilar of tinggi) {
-    const bp = batas(pilar);
-    const tabrak = PADAT.filter((o) => o !== pilar && o.ukuran[0] < 5 && potong(bp, batas(o)) && batas(o).max[1] < LANTAI.tinggi);
-    assert.deepEqual(tabrak.map((o) => `${o.bentuk} ${o.ukuran}`), [], `pilar di x ${pilar.m[12]}`);
-  }
-});
-
-test("hero melihat meja pertama dari ujung lorong", () => {
+test("hero di plaza, di atas pejalan, menatap meja pertama lewat sisi terbuka gedungnya", () => {
   const [, x, z] = TEMPAT[0];
-  const l = POSE.gerbang.lihat;
-  assert.ok(Math.hypot(l[0] - x, l[2] - z) < 2, "titik lihat hero di dekat meja dorongan");
-  assert.ok(POSE.gerbang.posisi[0] < x, "kamera di ujung kiri lorong");
+  for (const p of [POSE.gerbang, POSE.gerbang.tegak]) {
+    assert.ok(Math.hypot(p.lihat[0] - x, p.lihat[2] - z) < 2, "titik lihat hero di dekat meja dorongan");
+    assert.equal(gedungDi(p.posisi), null, "hero di luar gedung");
+    assert.ok(p.posisi[1] > 2 && p.posisi[1] < 8, `tinggi hero ${p.posisi[1]}`);
+    // tidak ada dinding, atap, atau benda lain di antara hero dan meja pertama
+    const kena = PADAT.map(batas).find((b) => kenaRuas(p.posisi, p.lihat, b) && Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p.lihat[k], 0, p.lihat[k] - b.max[k]))) > 0.6);
+    assert.equal(kena, undefined, `hero terhalang benda di ${kena?.min}`);
+  }
 });
 
 test("tiap label dunia ditulis di id dan en", () => {
@@ -158,8 +159,8 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   // lompatan melewati serah terima peta atau globe: potongan
   assert.equal(durasiAntara(rm, rm + 2), 0);
   // serah terima makro (keluar jendela) memakai durasinya sendiri, melewati batas di dalam gedung
-  assert.equal(durasiAntara(rm - 1, rm), 2.8);
-  assert.equal(durasiAntara(rm, rm - 1), 2.8);
+  assert.equal(durasiAntara(rm - 1, rm), 3);
+  assert.equal(durasiAntara(rm, rm - 1), 3);
   // lompatan yang melewati serah terima antarskala: potongan, bukan blend lurus menembus dinding
   assert.equal(durasiAntara(rm - 3, rm), 0);
   assert.equal(durasiAntara(rm, 2), 0);
@@ -182,19 +183,40 @@ test("dorongan dalam babak: mulai 5% lebih jauh, berakhir tepat di pose, titik l
   assert.deepEqual(poseDalam(p, -3).posisi, awal.posisi);
 });
 
-// Semua perpindahan satu langkah antara babak berdunia di dalam gedung, layar lebar dan tegak,
-// 41 titik. Serah terima ke kota (jendela) tidak pernah memakai blend: lompatan ke sana potongan.
+// Blend biasa (dari hero ke meja pertama), layar lebar dan tegak, 41 titik. Perpindahan lain di kampus
+// memakai jalurnya sendiri (stasiun-jalur.test.mjs) atau terbang (sela, di bawah).
 const PASANGAN = [];
 for (let i = 0; i + 1 < ANCHOR_V5.length; i++) for (const tegak of [false, true]) {
-  if (lintasTahap(i, i + 1)) continue;
+  if (ANCHOR_V5[i].keluar !== "blend") continue;
   const a = poseAnchor(i, tegak);
   const b = poseAnchor(i + 1, tegak);
   if (a && b) PASANGAN.push([`${ANCHOR_V5[i].id} ke ${ANCHOR_V5[i + 1].id}${tegak ? " tegak" : ""}`, a, b]);
 }
+// Perpindahan sela di dalam kampus (gulir menyela, tautan lompat): dari pose babak mana pun ke pose babak
+// lain mana pun, tanpa serah terima.
+const KAMPUS = ANCHOR_V5.map((a, i) => i).filter((i) => ANCHOR_V5[i].id === "gerbang" || POSE[ANCHOR_V5[i].id]);
+const SELA = [];
+for (const i of KAMPUS) for (const j of KAMPUS) if (i !== j && Math.abs(i - j) > 1) for (const tegak of [false, true]) SELA.push([`${ANCHOR_V5[i].id} ke ${ANCHOR_V5[j].id}${tegak ? " tegak" : ""}`, i, j, poseAnchor(i, tegak), poseAnchor(j, tegak)]);
 const pitch = (p) => Math.asin((p.lihat[1] - p.posisi[1]) / Math.hypot(...p.lihat.map((v, k) => v - p.posisi[k])));
 
+test("perpindahan sela antara dua gedung kampus: mulai dan berakhir tepat di pose, tidak menembus benda, tidak menengadah", () => {
+  assert.ok(SELA.length >= 40);
+  for (const [nama, i, j, a, b] of SELA) {
+    for (const [e, p] of [[0, a], [1, b]]) {
+      const q = poseAntara(i, j, a, b, e);
+      q.posisi.forEach((v, k) => assert.ok(Math.abs(v - p.posisi[k]) < 1e-6, `${nama} e=${e} posisi`));
+    }
+    for (let s = 0; s <= 60; s++) {
+      const q = poseAntara(i, j, a, b, s / 60);
+      const kena = PADAT.find((o) => dalam(q.posisi, batas(o), 0.05));
+      assert.equal(kena, undefined, `${nama} di ${s / 60} menembus ${kena?.kel ?? kena?.bentuk}`);
+      assert.ok(pitch(q) < 0.1, `${nama} di ${s / 60} menengadah`);
+    }
+  }
+});
+
 test("blend antarbabak mulai dan berakhir tepat di pose kedua babak", () => {
-  assert.ok(PASANGAN.length >= 14);
+  assert.ok(PASANGAN.length >= 2);
   for (const [nama, a, b] of PASANGAN) {
     for (const [u, p] of [[0, a], [1, b]]) {
       const q = poseBlend(a, b, u);
@@ -217,14 +239,6 @@ test("blend tidak menembus benda", () => {
     const kena = PADAT.find((o) => dalam(p, batas(o), 0.05));
     assert.equal(kena, undefined, `${nama} di ${s / 40} menembus ${kena?.bentuk} ${kena?.ukuran}`);
   }
-});
-
-test("putaran antarbaris menoleh ke arah perjalanan, memandang sepanjang lorong", () => {
-  const a = POSE.dorongan;
-  const b = POSE["harga-diam"];
-  const m = poseBlend(a, b, 0.5);
-  const arah = m.lihat.map((v, k) => v - m.posisi[k]);
-  assert.ok(arah[0] > 0, "di tengah perpindahan kamera menghadap +x, ke meja berikutnya");
 });
 
 test("putaran hampir 180 derajat memilih sisi arah perjalanan walau sisi lain lebih pendek", () => {

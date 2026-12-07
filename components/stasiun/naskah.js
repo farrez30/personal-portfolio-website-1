@@ -1,4 +1,4 @@
-// Naskah kamera cerita v5 arah G (ADR 0019, 0023, 0024, 0037, 0038): lantai kantor, keluar lewat pintu ke kota, peta,
+// Naskah kamera cerita v5 arah G (ADR 0019, 0023, 0024, 0037, 0040): kampus studio tujuh gedung, keluar ke kota, peta,
 // globe malam, lalu masuk ke modul lab satelit. Satu anchor satu seksi halaman, seperti naskah toko
 // kaset (components/dunia/naskah.js); bedanya tiap anchor menyebut jenis perpindahan keluarnya.
 // Pose kamera lantai kantor datang dari components/stasiun/lantai.js (F2). Dipisah dari three.js
@@ -6,7 +6,7 @@
 
 import { pemicuAnchor as pemicuDasar, easeInOut } from "../dunia/naskah.js";
 import { BABAK_V5 } from "../../content/cerita-v5.js";
-import { POSE, TABLET, PILAR_LEWAT, notaTerbang } from "./lantai.js";
+import { POSE, TABLET, notaTerbang, GEDUNG, TINGGI, keSetempat, keDuniaGedung } from "./lantai.js";
 import { POSE_KOTA, ATAP_KLIEN } from "./kota.js";
 import { POSE_PETA, POSE_GLOBE, JAKARTA_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, JENDELA_STASIUN, SKALA_STASIUN, PUSAT_PETA, SKALA_PETA, KM_PETA, KM_GLOBE, keBola, bidangSinggung } from "./peta.js";
 import { susunLab, buatRel, poseRel, poseMasuk, JENDELA_LAB } from "./lab.js";
@@ -20,9 +20,9 @@ export const JENIS = {
   whip: { makro: false }, // whip pan ke meja berikutnya
   layar: { makro: false }, // masuk lewat layar yang sama di dua meja
   orbit: { makro: false }, // kamera memutari benda
-  pilar: { makro: false }, // lewat di balik pilar struktur
-  crane: { makro: false }, // naik, plafon dibuka seperti rumah boneka
-  pintu: { makro: true }, // terbang seperti drone lewat pintu kaca, lalu naik ke atas kota
+  terbang: { makro: false }, // terbang di atas atap ke gedung berikutnya, masuk lewat sisi terbuka
+  crane: { makro: false }, // naik tinggi di atas kampus tanpa plafon, seperti rumah boneka
+  kampus: { makro: true }, // keluar kampus, naik sampai kampus tinggal satu blok kota
   "serah-peta": { makro: true },
   "serah-globe": { makro: true },
   "zoom-satelit": { makro: true },
@@ -33,13 +33,13 @@ export const JENIS = {
 export const BATAS_DALAM = 1.8;
 
 const KELUAR = {
-  dorongan: ["ikut", 1.4, "kartu merah terbang ke meja 2"],
-  "harga-diam": ["whip", 0.8, "HP berdering di meja 3"],
-  tarikan: ["layar", 1.2, "tablet berlayar sama di meja 3 dan 4"],
-  biaya: ["orbit", 1.6, "meja pemasaran diputari"],
-  kelangsungan: ["pilar", 0.8, "pilar struktur di lorong"],
-  data: ["crane", 1.8, "plafon dibuka"],
-  kebiasaan: ["pintu", 2.8, "pintu kaca geser yang terbuka sendiri"],
+  dorongan: ["ikut", 1.8, "kartu merah terbang ke gedung situs"],
+  "harga-diam": ["whip", 1.6, "menoleh ke kafe di seberang plaza"],
+  tarikan: ["layar", 1.2, "tablet berlayar sama di kasir kafe dan studio konten"],
+  biaya: ["orbit", 1.8, "meja konten diputari, lalu terbang ke gedung ERP"],
+  kelangsungan: ["terbang", 1.8, "terbang di atas plaza ke gedung tiket dan AI"],
+  data: ["crane", 1.8, "naik di atas kampus tanpa plafon"],
+  kebiasaan: ["kampus", 3.0, "naik dari lapangan drone sampai kampus tinggal satu blok kota"],
   ramai: ["serah-peta", 4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
   "langkah-kecil": ["serah-globe", 3, "peta terus menjauh dan melengkung jadi bumi, malam turun di atas Indonesia"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
@@ -261,67 +261,134 @@ function catmullRom(titik, u) {
   });
 }
 
-// Titik antara jalur pintu (ADR 0038), di koordinat lantai: dari meja kebiasaan menyerong ke kiri
-// orang yang berdiri di sana, lurus ke pintu kaca di x = 7 setinggi mata drone (1,7 m, 0,8 m di bawah
-// ambang atas pintu), datar melewati teras dan pagarnya (1,1 m), baru naik tegak di atas jalan depan
-// (garis tengah z = 15) dan menjauh ke bidikan kota. Gulir mundur memutar titik yang sama: dari kota
-// kamera turun, terbang masuk lewat pintu, dan mendarat di meja kebiasaan.
-// Sesudah pintu kamera langsung naik di atas trotoar (z 5,6 sampai 11) sebelum menyeberang jalan: taman
-// berpohon di seberang (tata kota ADR 0033) memenuhi layar bila kamera terbang rendah di atasnya.
-export const TITIK_PINTU = [[7.2, 2.1, 0.2], [6.95, 1.98, 1.5], [7.0, 1.76, 2.8], [7.0, 1.7, 4.0], [7.0, 1.72, 5.6], [7.0, 1.72, 7.2], [7.0, 2.9, 8.4], [7.1, 13, 10.2], [7.5, 40, 13.2], [9, 92, 17], [45, 210, 95], [185, 300, 300]];
+// ---- Terbang antargedung kampus (ADR 0040) -----------------------------------------------------
+// Kamera mundur keluar lewat sisi terbuka gedung asal, naik di atas plaza setinggi TERBANG.y (jauh di
+// atas atap), melayang ke depan gedung tujuan, turun, lalu masuk lewat sisi terbukanya. Titik jalur
+// dibuat dari data gedung (lantai.js), jadi berlaku untuk pasangan gedung mana pun, juga lompatan
+// lebih dari satu babak di dalam kampus.
+export const TERBANG = { y: 7.6, keluar: 1.4, naik: 4.6, sela: 1.1 };
+// Gedung yang lantainya memuat titik p (sedikit lewat sisi terbuka), atau null di plaza dan di udara.
+export function gedungDi(p) {
+  if (p[1] > TINGGI + 0.5) return null;
+  return GEDUNG.find((G) => {
+    const [x, , z] = keSetempat(G, p);
+    return Math.abs(x) < G.w / 2 && z > -G.d / 2 && z < G.d / 2 + 0.6;
+  }) ?? null;
+}
+// Titik keluar dan titik naik di depan gedung G, segaris dengan x setempat titik p (dijepit supaya
+// menjauhi dinding samping).
+function ambangGedung(G, p) {
+  const [x] = keSetempat(G, p);
+  const xs = Math.min(G.w / 2 - TERBANG.sela - 0.4, Math.max(-G.w / 2 + TERBANG.sela + 0.4, x));
+  return {
+    keluar: keDuniaGedung(G, [xs, 2.1, G.d / 2 + TERBANG.keluar]),
+    naik: keDuniaGedung(G, [xs * 0.7, TERBANG.y, G.d / 2 + TERBANG.naik]),
+  };
+}
+// Titik kendali jalur terbang dari posisi a ke posisi b.
+export function titikTerbang(pa, pb) {
+  const [GA, GB] = [gedungDi(pa), gedungDi(pb)];
+  const titik = [pa];
+  if (GA) {
+    const t = ambangGedung(GA, pa);
+    titik.push(t.keluar, t.naik);
+  } else titik.push([pa[0], Math.max(pa[1], TERBANG.y), pa[2]]);
+  if (GB) {
+    const t = ambangGedung(GB, pb);
+    titik.push(t.naik, t.keluar);
+  } else titik.push([pb[0], Math.max(pb[1], TERBANG.y), pb[2]]);
+  titik.push(pb);
+  return titik;
+}
+// Titik di jalur Catmull-Rom pada bagian panjang busur s (0..1): laju tetap sepanjang jalur, tidak
+// lambat di ruas pendek dalam gedung lalu melesat di atas plaza.
+function sepanjang(titik, s) {
+  const N = 96;
+  const p = Array.from({ length: N + 1 }, (_, k) => catmullRom(titik, k / N));
+  const kum = [0];
+  for (let k = 1; k <= N; k++) kum.push(kum[k - 1] + Math.hypot(...p[k].map((v, j) => v - p[k - 1][j])));
+  const L = kum[N] * klamp(s);
+  let k = 1;
+  while (k < N && kum[k] < L) k++;
+  const u = (k - 1 + (L - kum[k - 1]) / (kum[k] - kum[k - 1] || 1)) / N;
+  return catmullRom(titik, Math.min(1, u));
+}
+// Arah pandang dari pose a yang diputar ke arah titik `ke` dilihat dari posisi `pos` (bobot w), jarak
+// ikut berubah; w = 1 menatap tepat ke `ke`. Arah putar dikunci ke arah putar di posisi `acuan`:
+// tanpa itu putaran "terpendek" berbalik arah begitu kedua arah pandang hampir berlawanan (orbit konten
+// ke ERP melompat 73 derajat dalam satu bingkai, tests/stasiun-kamera.test.mjs).
+const selisihSudut = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+function tatapKe(a, pos, ke, w, acuan = null) {
+  const A = arahPandang(a);
+  const d = ke.map((v, i) => v - pos[i]);
+  const j = Math.hypot(...d);
+  const T = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / j), jarak: j };
+  let dy = selisihSudut(A.yaw, T.yaw);
+  if (acuan) {
+    const yA = arahPandang({ posisi: acuan, lihat: a.lihat }).yaw;
+    const dk = ke.map((v, i) => v - acuan[i]);
+    const ref = selisihSudut(yA, Math.atan2(dk[0], dk[2]));
+    dy = ref + selisihSudut(ref, dy);
+  }
+  const arah = arahDari(A.yaw + dy * w, A.pitch + (T.pitch - A.pitch) * w);
+  const jarak = A.jarak + (T.jarak - A.jarak) * w;
+  return w >= 1 ? [...ke] : pos.map((v, i) => v + arah[i] * jarak);
+}
+// Satu penerbangan utuh dari pose a ke pose b: mundur keluar, naik, melayang, turun, masuk.
+function terbang(a, b, e, mulai = 0.08, sampai = 0.62) {
+  const posisi = sepanjang(titikTerbang(a.posisi, b.posisi), halus(e));
+  return { posisi, lihat: tatapKe(a, posisi, b.lihat, seg(e, mulai, sampai)) };
+}
+
+// Keluar kampus ke bidikan kota (serah terima gedung ke kota): mundur dari meja IoT lewat sisi
+// terbuka ke lapangan drone, naik hampir tegak di atas plaza sambil menunduk ke tengah kampus,
+// jadi kampus mengecil sampai tinggal satu blok kota, lalu menjauh ke bidikan kota. Arah pandang
+// sebagai yaw, pitch, dan jarak (seperti poseBlend), jarak dalam skala log.
+export const PUSAT_KAMPUS = [12, 0, -11];
+export function titikKampus(pa) {
+  const G = gedungDi(pa);
+  const t = G ? ambangGedung(G, pa) : { keluar: pa, naik: pa };
+  const [x, , z] = t.keluar;
+  return [pa, t.keluar, [x, 4.2, z - 1.2], [x, 14, z - 1.6], [x + 1.5, 40, z + 2], [x + 6, 92, z + 14], [x + 40, 210, z + 100], [185, 300, 300]];
+}
 
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
-// lewat tepat di sebelah orang di lorong (1,6 m menyisakan lebih dari satu meter)
+// lewat tepat di sebelah orang di sekitar meja
 const ORBIT_RADIUS = 1.6;
 const JALUR = {
-  // Kartu merah lepas dari meja 1, terbang melengkung ke meja 2; kamera mundur ke belakangnya dan
-  // mengikuti, lalu turun ke pose meja 2. Rumusnya dari nota di timbangan naskah lama (ADR 0039).
+  // Kartu merah lepas dari meja 1, terbang keluar gedung, melintas di atas plaza, dan masuk ke gedung
+  // meja 2; kamera menemaninya dari samping, lalu turun ke pose meja 2.
   ikut(a, b, e) {
     const N = notaTerbang();
-    const p = lerp(N.dari.posisi, N.ke.posisi, halus(e));
-    // Tali piring ada di kiri dan kanannya (sumbu x setempat): nota meninggalkan piring dan mendarat
-    // di piring lain hanya sepanjang sumbu z setempat, lurus di antara tali, baru bebas melengkung.
-    for (const [ujung, w] of [[N.dari, 1 - seg(e, 0.1, 0.3)], [N.ke, 1 - seg(1 - e, 0.1, 0.3)]]) {
-      const [sx, sz] = ujung.sumbuX;
-      const geser = (p[0] - ujung.posisi[0]) * sx + (p[2] - ujung.posisi[2]) * sz;
-      p[0] -= sx * geser * w;
-      p[2] -= sz * geser * w;
-    }
-    // melengkung naik lalu menyelip hampir mendatar ke piring meja 2, di bawah lengan timbangan
-    // yang menggantung piringnya (jatuh tegak dari atas menyerempet ujung lengan)
-    p[1] += 0.6 * Math.sin(Math.PI * e) * Math.sqrt(1 - e);
+    const atas = (q, dy) => [q[0], q[1] + dy, q[2]];
+    const jalur = [N.dari.posisi, atas(N.dari.posisi, 0.45), ...titikTerbang(atas(N.dari.posisi, 0.45), atas(N.ke.posisi, 0.45)).slice(1, -1).map((q) => atas(q, -1.2)), atas(N.ke.posisi, 0.45), N.ke.posisi];
+    const p = sepanjang(jalur, halus(e));
+    // Kamera menemani dari samping (tegak lurus arah terbang keseluruhan) di sisi yang sama dengan
+    // posisi awalnya, sedikit di atas kartu.
     const d = satuan([b.lihat[0] - a.lihat[0], 0, b.lihat[2] - a.lihat[2]]);
-    // Kamera menemani dari samping (tegak lurus arah terbang) di sisi yang sama dengan posisi awalnya:
-    // dari belakang nota ia harus memutar hampir setengah lingkaran melewati titik tepat di atas nota,
-    // dan memutar pandangan ratusan derajat per detik.
     const sisi = [-d[2], 0, d[0]];
     const tanda = Math.sign(sisi[0] * (a.posisi[0] - a.lihat[0]) + sisi[2] * (a.posisi[2] - a.lihat[2])) || 1;
-    const ikut = [p[0] + sisi[0] * tanda * 1.25, p[1] + 0.35, p[2] + sisi[2] * tanda * 1.25];
-    // putaran terpendek: nota tidak berputar penuh di udara (kelihatan seperti dilempar)
-    // kertas persegi panjang polos: setengah putaran tampak sama, jadi selisih dilipat ke -90..90 derajat
+    const ikut = [p[0] + sisi[0] * tanda * 1.1, p[1] + 0.45, p[2] + sisi[2] * tanda * 1.1];
+    // putaran terpendek: kertas persegi panjang polos, setengah putaran tampak sama
     const dy = ((((N.ke.ry - N.dari.ry) % Math.PI) + 1.5 * Math.PI) % Math.PI) - Math.PI / 2;
     return {
-      // kamera dijaga pada jarak yang berubah halus dari titik yang ditatapnya (bukan berpindah lurus
-      // dari pose awal): garis lurus melintas beberapa puluh senti di samping nota dan memutar
-      // pandangan belasan derajat dalam sepersekian detik
-      posisi: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)).map((v, k) => v + a.posisi[k] - a.lihat[k] + (ikut[k] - p[k] - (a.posisi[k] - a.lihat[k])) * seg(e, 0, 0.25)), b.posisi, seg(e, 0.7, 1)),
-      lihat: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)), b.lihat, seg(e, 0.75, 1)),
-      nota: { posisi: p, rot: [-0.6 * Math.sin(Math.PI * seg(e, 0.12, 0.88)), N.dari.ry + dy * halus(seg(e, 0.12, 0.88)), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
+      posisi: lerp(lerp(a.posisi, ikut, seg(e, 0, 0.22)), b.posisi, seg(e, 0.74, 1)),
+      lihat: lerp(lerp(a.lihat, p, seg(e, 0, 0.2)), b.lihat, seg(e, 0.76, 1)),
+      nota: { posisi: p, rot: [-0.5 * Math.sin(Math.PI * seg(e, 0.12, 0.88)), N.dari.ry + dy * halus(seg(e, 0.12, 0.88)), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
     };
   },
-  // Diam, menoleh cepat ke meja berikutnya dengan sedikit lewat lalu balik, baru maju ke sana.
+  // Diam, menoleh cepat ke gedung berikutnya dengan sedikit lewat lalu balik, baru terbang ke sana.
   whip(a, b, e) {
     const A = arahPandang(a);
     const B = arahPandang({ posisi: a.posisi, lihat: b.lihat });
-    // ease-out-back dari awal yang pelan: lewat sekitar 5% dari sasaran lalu balik. Rumus previs
-    // (pangkat halus kali benjolan sinus) hanya lewat 0,1%, tidak terlihat sebagai whip.
+    // ease-out-back dari awal yang pelan: lewat sekitar 5% dari sasaran lalu balik.
     const x = Math.pow(klamp(e / 0.4), 1.4) - 1;
     const s = 1 + 2.2 * x * x * x + 1.2 * x * x;
     const arah = arahDari(A.yaw + selisihYaw(A.yaw, B.yaw, a, b) * s, A.pitch + (B.pitch - A.pitch) * s);
     const jarak = A.jarak + (B.jarak - A.jarak) * s;
-    const posisi = lerp(a.posisi, b.posisi, seg(e, 0.4, 1));
-    // sesudah menoleh (s = 1) titik lihatnya tepat b.lihat
-    return { posisi, lihat: e < 0.4 ? a.posisi.map((v, i) => v + arah[i] * jarak) : b.lihat };
+    if (e < 0.4) return { posisi: [...a.posisi], lihat: a.posisi.map((v, i) => v + arah[i] * jarak) };
+    // sesudah menoleh (s = 1) titik lihatnya tepat b.lihat, dan tetap di sana selama terbang
+    return { posisi: sepanjang(titikTerbang(a.posisi, b.posisi), halus((e - 0.4) / 0.6)), lihat: [...b.lihat] };
   },
   // Masuk ke layar tablet meja ini sampai layarnya memenuhi bingkai, potong di tengah ke tablet
   // berlayar sama di meja berikutnya, lalu keluar darinya.
@@ -337,26 +404,30 @@ const JALUR = {
     const u = (e - 0.5) / 0.5;
     return { posisi: lerp(depanLayar(Q, b.fov, bingkai), b.posisi, 1 - Math.pow(1 - u, 1.8)), lihat: lerp(Q.c, b.lihat, seg(u, 0.5, 1)), naik: satuan(Q.m.slice(4, 7)), naikBobot: 1 - seg(u, 0, 0.7) };
   },
-  // Memutari meja ini sekitar 100 derajat ke sisi meja berikutnya sambil sedikit naik, lalu pindah.
+  // Memutari meja ini sekitar 100 derajat sambil sedikit naik, lalu terbang ke gedung berikutnya.
   orbit(a, b, e) {
     const r = a.posisi.map((v, i) => v - a.lihat[i]);
     const keB = b.lihat.map((v, i) => v - a.lihat[i]);
     const tanda = Math.sign(r[0] * keB[2] - r[2] * keB[0]) || 1;
-    const th = -tanda * 1.75 * seg(e, 0, 0.65);
-    const [c, s] = [Math.cos(th), Math.sin(th)];
-    // jarak mendatar membesar di tengah putaran: kamera yang hanya sepuluh senti dari garis tegak titik
-    // bidik memutar pandangan puluhan derajat dalam sekejap saat titik bidik mulai berpindah
-    const buka = 1 + Math.max(0, ORBIT_RADIUS / Math.max(0.05, Math.hypot(r[0], r[2])) - 1) * Math.sin(Math.PI * klamp(e / 0.65));
-    const p = [(r[0] * c + r[2] * s) * buka + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin(Math.PI * klamp(e / 0.65)), (-r[0] * s + r[2] * c) * buka + a.lihat[2]];
-    return { posisi: lerp(p, b.posisi, seg(e, 0.55, 1)), lihat: lerp(a.lihat, b.lihat, seg(e, 0.4, 0.85)) };
+    const putar = (f) => {
+      const th = -tanda * 1.75 * seg(f, 0, 0.6);
+      const [c, s] = [Math.cos(th), Math.sin(th)];
+      // jarak mendatar membesar di tengah putaran: kamera yang hanya sepuluh senti dari garis tegak
+      // titik bidik memutar pandangan puluhan derajat dalam sekejap saat titik bidik mulai berpindah
+      const buka = 1 + Math.max(0, ORBIT_RADIUS / Math.max(0.05, Math.hypot(r[0], r[2])) - 1) * Math.sin((Math.PI / 2) * klamp(f / 0.6));
+      return [(r[0] * c + r[2] * s) * buka + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin((Math.PI / 2) * klamp(f / 0.6)), (-r[0] * s + r[2] * c) * buka + a.lihat[2]];
+    };
+    const ujung = putar(0.6);
+    const pindah = sepanjang(titikTerbang(ujung, b.posisi), halus(seg(e, 0.5, 1)));
+    const posisi = e < 0.5 ? putar(e) : lerp(putar(e), pindah, seg(e, 0.5, 0.62));
+    return { posisi, lihat: tatapKe({ posisi, lihat: a.lihat }, posisi, b.lihat, seg(e, 0.3, 0.95), putar(0.3)) };
   },
-  // Lewat di depan pilar struktur: pilarnya menyapu bingkai seperti tirai, meja berikutnya muncul.
-  pilar(a, b, e) {
-    const c = [PILAR_LEWAT[0], a.posisi[1] + 0.1, PILAR_LEWAT[1] + 0.55];
-    return { posisi: bezier(a.posisi, c, b.posisi, halus(e)), lihat: lerp(a.lihat, b.lihat, seg(e, 0.15, 0.85)) };
+  // Terbang lurus dari gedung ke gedung di atas plaza, menatap gedung tujuan sejak naik.
+  terbang(a, b, e) {
+    return terbang(a, b, e);
   },
-  // Naik tegak sampai denah lantai terlihat utuh (tanpa plafon, seperti rumah boneka), bergeser dan
-  // berputar di atas ke meja berikutnya, lalu turun. Di atas kamera menunduk hampir tegak lurus;
+  // Naik tegak sampai seluruh kampus terlihat dari atas (tanpa plafon, seperti rumah boneka), bergeser
+  // dan berputar di atas ke gedung berikutnya, lalu turun. Di atas kamera menunduk hampir tegak lurus;
   // arah atas gambarnya diputar dari arah pandang meja asal ke arah pandang meja tujuan, jadi gambar
   // tidak terbalik mendadak saat turun.
   crane(a, b, e) {
@@ -370,27 +441,23 @@ const JALUR = {
       lihat: lerp(lerp(lerp(a.lihat, lantai(a.lihat), seg(e, 0, 0.3)), lantai(b.lihat), seg(e, 0.35, 0.65)), b.lihat, seg(e, 0.68, 1)),
     };
   },
-  // Keluar lewat pintu kaca seperti drone, naik di atas jalan, menjauh ke atas kota (serah terima
-  // gedung ke kota). Posisi di spline TITIK_PINTU; arah pandang diinterpolasi sebagai yaw, pitch, dan jarak
-  // (seperti poseBlend), bukan titik lihat yang digeser: titik lihat previs bergeser dari depan
-  // kamera ke pusat kota di belakangnya dan sempat lewat di bawah kamera. Selama keluar kamera
-  // memandang lurus ke luar pintu, saat naik menunduk ke menara seberang, lalu berputar ke
-  // gedung klien di tengah kota. Jarak pandang membesar bertahap supaya bidang dekat (near) kecil
-  // selama kamera masih dekat kusen dan dinding.
-  pintu(a, b, e) {
+  // Keluar kampus ke atas kota (serah terima gedung ke kota, makro).
+  kampus(a, b, e) {
     const s = halus(e);
-    const posisi = catmullRom([a.posisi, ...TITIK_PINTU, b.posisi], s);
+    const titik = titikKampus(a.posisi);
+    const posisi = catmullRom([...titik, b.posisi], s);
     const A = arahPandang(a);
     const B = arahPandang(b);
-    const keluar = 0;
-    const dyB = Math.atan2(Math.sin(B.yaw - keluar), Math.cos(B.yaw - keluar));
-    const yaw = A.yaw + (keluar - A.yaw) * seg(s, 0, 0.3) + dyB * seg(s, 0.62, 0.95);
-    // saat masih rendah pandangan tetap ke depan (jalan dan menara), baru menunduk setelah tinggi
-    // begitu di luar pintu kamera menunduk ke jalan (mobil, trotoar), bukan lurus ke deretan pohon taman di
-    // seberang; setelah tinggi menunduk lagi ke kota, lalu ke pose babak
-    const pitch = A.pitch + (-0.14 - A.pitch) * seg(s, 0, 0.3) + -0.1 * seg(s, 0.28, 0.42) + -0.18 * seg(s, 0.5, 0.7) + (B.pitch + 0.42) * seg(s, 0.7, 1);
+    const d = PUSAT_KAMPUS.map((v, i) => v - posisi[i]);
+    const C = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / Math.hypot(...d)), jarak: Math.hypot(...d) };
+    const [w1, w3] = [seg(s, 0.02, 0.3), seg(s, 0.62, 0.97)];
+    const yawC = A.yaw + Math.atan2(Math.sin(C.yaw - A.yaw), Math.cos(C.yaw - A.yaw)) * w1;
+    const yaw = yawC + Math.atan2(Math.sin(B.yaw - yawC), Math.cos(B.yaw - yawC)) * w3;
+    const pitchC = A.pitch + (C.pitch - A.pitch) * w1;
+    const pitch = pitchC + (B.pitch - pitchC) * w3;
     const log = (x, y, u) => Math.exp(Math.log(x) + (Math.log(y) - Math.log(x)) * u);
-    const jarak = log(log(log(A.jarak, 8, seg(s, 0, 0.3)), 60, seg(s, 0.35, 0.65)), B.jarak, seg(s, 0.65, 1));
+    const jarak = log(log(A.jarak, C.jarak, w1), B.jarak, w3);
+    if (e >= 1) return { posisi: [...b.posisi], lihat: [...b.lihat] };
     const arah = arahDari(yaw, pitch);
     return { posisi, lihat: posisi.map((v, i) => v + arah[i] * jarak) };
   },
@@ -700,5 +767,8 @@ export function periksaNaskah(daftar = ANCHOR_V5) {
 export function poseAntara(dari, ke, a, b, e, bingkai) {
   if (dari >= 0 && ke === dari + 1) return poseJalur(dari, a, b, e, bingkai);
   if (ke >= 0 && ke === dari - 1) return poseJalur(ke, b, a, 1 - e, bingkai);
+  // lompatan di dalam kampus antara dua gedung: terbang di atas atap, bukan garis lurus menembus gedung
+  const [GA, GB] = [gedungDi(a.posisi), gedungDi(b.posisi)];
+  if ((a.tahap ?? "gedung") === "gedung" && (b.tahap ?? "gedung") === "gedung" && (GA || GB) && GA !== GB) return { ...terbang(a, b, klamp(e)), fov: a.fov + (b.fov - a.fov) * klamp(e), nota: null, tahap: b.tahap };
   return { ...poseBlend(a, b, easeInOut(Math.min(1, Math.max(0, e)))), nota: null, tahap: b.tahap };
 }

@@ -5,7 +5,7 @@
 // glow, dan sinar tiap satu draw call, dan setiap lapisan mati lewat satu tombol `kualitas`.
 // Bagian murni (tanpa DOM, tanpa GPU) dites di Node: tests/dunia-polish.test.mjs.
 import * as THREE from "three";
-import { batas, terapkan, LANTAI, CELAH_JENDELA, FASAD } from "./lantai.js";
+import { batas, terapkan, LANTAI, CELAH_SINAR } from "./lantai.js";
 import { KOTA_PETA, TITIK_PETA, JARINGAN, keLokal } from "./peta.js";
 
 // ---- Kualitas: satu tombol untuk semua lapisan ------------------------------------------------
@@ -208,7 +208,8 @@ export function titikGlowPeta() {
   return [{ posisi: [x, y, z], ukuran: 40, warna: JARINGAN.glow, alfa: 0.45 }];
 }
 
-// ---- Sinar jendela dan debu (hanya babak kebiasaan, yang menghadap jendela) ---------------------
+// ---- Sinar matahari dan debu (hanya babak kebiasaan, di gedung IoT) ------------------------------
+// Sinar jatuh dari tepi atap gedung IoT (CELAH_SINAR, dua titik di tepi atap) ke lantai depannya.
 // Arah sinar = arah lampu kunci di adegan.js (dari (-500, 900, 400) ke asal).
 const ARAH_SINAR = (() => {
   const a = [500, -900, -400];
@@ -228,11 +229,15 @@ export function pikselSinar(w = 16, h = 64) {
 }
 // Tiap sinar dua bidang bersilangan (seperti rumput billboard) supaya tidak hilang dari samping.
 export function geometriSinar(jumlah = 5) {
-  const [x0, x1] = CELAH_JENDELA;
-  const tinggiAtas = FASAD.lintel - 0.05;
+  const [P0, P1] = CELAH_SINAR;
+  const tinggiAtas = P0[1];
   const t = tinggiAtas / -ARAH_SINAR[1];
   const turun = ARAH_SINAR.map((v) => v * t);
-  const lateral = [0, 0, 1];
+  // sepanjang tepi atap (u) dan mendatar tegak lurus padanya (n)
+  const sepanjangTepi = P1.map((v, k) => v - P0[k]);
+  const Lt = Math.hypot(sepanjangTepi[0], sepanjangTepi[2]);
+  const u = [sepanjangTepi[0] / Lt, 0, sepanjangTepi[2] / Lt];
+  const n = [-u[2], 0, u[0]];
   const pos = [];
   const uv = [];
   const idx = [];
@@ -243,31 +248,35 @@ export function geometriSinar(jumlah = 5) {
     idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   };
   for (let i = 0; i < jumlah; i++) {
-    const cx = x0 + ((i + 0.5) / jumlah) * (x1 - x0) + (i % 2 ? 0.12 : -0.12);
+    const f = (i + 0.5) / jumlah;
+    const pusat = P0.map((v, k) => v + sepanjangTepi[k] * f + u[k] * (i % 2 ? 0.12 : -0.12));
     const w = 0.5 + 0.18 * ((i * 7) % 3);
-    const a = [cx - w / 2, tinggiAtas, FASAD.z - 0.1];
-    const b = [cx + w / 2, tinggiAtas, FASAD.z - 0.1];
+    const a = pusat.map((v, k) => v - (u[k] * w) / 2);
+    const b = pusat.map((v, k) => v + (u[k] * w) / 2);
     tambah(a, b, b.map((v, k) => v + turun[k]), a.map((v, k) => v + turun[k]));
-    const c = [cx, tinggiAtas, FASAD.z - 0.1 - w / 2];
-    const d = [cx, tinggiAtas, FASAD.z - 0.1 + w / 2];
+    const c = pusat.map((v, k) => v - (n[k] * w) / 2);
+    const d = pusat.map((v, k) => v + (n[k] * w) / 2);
     tambah(c, d, d.map((v, k) => v + turun[k]), c.map((v, k) => v + turun[k]));
   }
-  void lateral;
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   return g;
 }
-// Debu: posisi acak deterministik di ruang antara jendela dan meja kebiasaan.
+// Debu: posisi acak deterministik di bawah tepi atap gedung IoT, ke arah sisi terbukanya.
 export function titikDebu(jumlah) {
   const acak = (i, k) => {
     const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
     return s - Math.floor(s);
   };
-  const [x0, x1] = CELAH_JENDELA;
+  const [P0, P1] = CELAH_SINAR;
+  const ke = [P1[0] - P0[0], P1[2] - P0[2]];
+  const L = Math.hypot(...ke);
+  // tegak lurus tepi atap, ke arah luar sisi terbuka (menjauhi dinding belakang); gedung IoT menghadap -z
+  const n = [-ke[1] / L, ke[0] / L];
   return Array.from({ length: jumlah }, (_, i) => ({
-    posisi: [x0 + 0.2 + acak(i, 1) * (x1 - x0 - 0.4), 0.4 + acak(i, 2) * 2.6, 0.2 + acak(i, 3) * 3.5],
+    posisi: [P0[0] + acak(i, 1) * ke[0] + n[0] * (0.2 + acak(i, 3) * 3.0), 0.4 + acak(i, 2) * 2.6, P0[2] + acak(i, 1) * ke[1] + n[1] * (0.2 + acak(i, 3) * 3.0)],
     ukuran: 0.012 + acak(i, 4) * 0.012,
     warna: 0xd9a441,
     alfa: 0.35 + acak(i, 5) * 0.35,
