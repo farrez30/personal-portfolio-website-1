@@ -177,8 +177,9 @@ test("tiap meja babak terlihat jelas: tidak ada benda di antara kamera dan mejan
 
 test("pemeriksa pandangan merah bila sekat diletakkan di antara kamera dan meja babak", () => {
   const p = POSE.kelangsungan;
+  // gedung kelangsungan berdiri di teras 3,2 m: tiang diletakkan di ketinggian garis pandang itu sendiri
   const tengah = p.posisi.map((v, k) => v + (p.lihat[k] - v) * 0.3);
-  const rusak = [...BENDA, { bentuk: "kotak", ukuran: [0.1, 1.6, 0.1], bahan: "toon", kel: "tiang#999", m: susun([tengah[0], 0.8, tengah[2]]) }];
+  const rusak = [...BENDA, { bentuk: "kotak", ukuran: [0.1, 1.6, 0.1], bahan: "toon", kel: "tiang#999", m: susun([tengah[0], tengah[1], tengah[2]]) }];
   assert.ok(penghalang(rusak).some((s) => s.startsWith("kelangsungan")));
 });
 

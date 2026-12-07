@@ -1,15 +1,16 @@
 // Kontrak perpindahan bertipe cerita v5 (F3, ADR 0023, kampus ADR 0040): tiap jenis mulai dan berakhir
 // tepat di pose babaknya, tidak menembus benda, tidak menempel dinding atau menyeret atap, tidak menatap
 // ke atas, gulir mundur memutar jalur yang sama, dan tiap jenis benar-benar melakukan geraknya (kartu
-// terbang dan diikuti, whip diam dulu lalu lewat sedikit, layar memenuhi bingkai di potongan, orbit
-// memutari meja, terbang naik di atas atap lalu masuk lewat sisi terbuka, crane naik di atas kampus tanpa
-// gambar terbalik). Jalur keluar kampus ke kota punya tesnya sendiri di bagian akhir.
+// terbang dan diikuti, pejalan menyeberang jembatan dengan kamera di belakangnya, perahu menutup bingkai
+// saat kamera pindah tepi, layar memenuhi bingkai di potongan lalu keluar dari radar, crane naik di atas
+// kampus tanpa gambar terbalik, drone memimpin dari lapangan uji). Jalur keluar kampus ke kota punya
+// tesnya sendiri di bagian akhir.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
-import { susunLantai, susun, batas, TABLET, notaTerbang, GEDUNG, TINGGI, ATAP, DINDING, PODIUM, gedungBabak, keSetempat, keDuniaGedung } from "../components/stasiun/lantai.js";
-import { ANCHOR_V5, JENIS, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE, TERBANG, PUSAT_KAMPUS, gedungDi, titikTerbang, WHIP_TOLEH } from "../components/stasiun/naskah.js";
+import { susunLantai, susun, batas, TABLET, RADAR, notaTerbang, GEDUNG, TINGGI, ATAP, DINDING, PODIUM, LEMBAH, LAPANGAN, JEMBATAN, kanalZ, gedungBabak, keSetempat, keDuniaGedung } from "../components/stasiun/lantai.js";
+import { ANCHOR_V5, JENIS, naikPose as naikPoseDi, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE, TERBANG, PUSAT_KAMPUS, gedungDi, titikTerbang } from "../components/stasiun/naskah.js";
 import { kulitGedung, batasKota, ATAP_KLIEN } from "../components/stasiun/kota.js";
 import { BIDANG_PETA, JAKARTA_PETA, TITIK_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, lajuOrbit, ORBIT_STASIUN, JENDELA_STASIUN } from "../components/stasiun/peta.js";
 import { AKHIR_GLOBE, SILANG_LAB } from "../components/stasiun/naskah.js";
@@ -47,8 +48,8 @@ const arah = (p) => p.lihat.map((v, k) => v - p.posisi[k]);
 // Pose utama dan lapisan silangnya (serah terima antartahap).
 const lapisan = (q) => (q.silang ? [q, q.silang] : [q]);
 
-test("sebelas perpindahan: blend dari hero, enam jenis di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
-  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["blend", "ikut", "whip", "layar", "orbit", "terbang", "crane", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
+test("sebelas perpindahan: susur dari hero, enam teknik film di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
+  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
   assert.equal(JALUR.length, 22);
   for (const j of JALUR) assert.ok(JENIS[j.jenis], j.nama);
 });
@@ -75,11 +76,11 @@ test("tiap jalur tidak menembus benda, juga kulit gedung dan kota di luarnya", (
   }
 });
 
-test("tiap jalur di kampus tetap di atas podium dan di dalam tapaknya; hanya blend dari hero, terbang, dan crane yang naik di atas dinding", () => {
+test("tiap jalur di kampus tetap di atas podium dan di dalam tapaknya; hanya susur, ikut, perahu, crane, dan drone yang naik di atas dinding", () => {
   for (const j of JALUR.filter((x) => !JENIS[x.jenis].makro)) for (const e of SAMPEL) {
     const p = pada(j, e).posisi;
     assert.ok(p[0] > PODIUM.x0 + 0.3 && p[0] < PODIUM.x1 - 0.3 && p[2] > PODIUM.z0 + 0.3 && p[2] < PODIUM.z1 - 0.3 && p[1] > 0.3, `${j.nama} di ${e}: ${p}`);
-    if (j.jenis === "layar") assert.ok(p[1] < TINGGI, `${j.nama} di ${e} di atas dinding`);
+    if (j.jenis === "layar") assert.ok(p[1] < gedungBabak("kelangsungan").h + TINGGI, `${j.nama} di ${e} di atas dinding`);
   }
 });
 
@@ -134,32 +135,6 @@ test("ikut: kartu lepas dari meja 1, terbang keluar gedung, kamera mengikutinya,
   for (const j of JALUR.filter((x) => x.jenis !== "ikut")) assert.equal(pada(j, 0.5).nota, null);
 });
 
-test("whip: diam di tempat selama menoleh, menoleh lewat sedikit dari sasaran lalu balik, baru maju", () => {
-  for (const j of satu("whip")) {
-    for (const e of [0.1, 0.2, 0.25]) assert.deepEqual(pada(j, e).posisi, j.a.posisi, `${j.nama} e=${e} bergerak saat menoleh`);
-    // sasaran toleh: ambang sisi terbuka gedung tujuan setinggi mejanya (mejanya di balik dinding)
-    const t = titikTerbang(j.a.posisi, j.b.posisi).at(-2);
-    const V = [t[0], j.b.lihat[1], t[2]];
-    const awal = sudut(arah(j.a), V.map((v, k) => v - j.a.posisi[k]));
-    assert.ok(awal > 1.2, "ambang gedung berikutnya di samping kamera (menoleh lebih dari 69 derajat)");
-    // arah pandang sempat melewati sasaran lalu balik: putaran yaw yang dijumlah per langkah (jadi
-    // putaran lebih dari 180 derajat tetap terhitung) lebih jauh dari putaran akhirnya di akhir tolehan
-    const yaw = (e) => { const d = arah(pada(j, e)); return Math.atan2(d[0], d[2]); };
-    let total = 0, puncak = 0, sebelum = yaw(0);
-    for (let k = 1; k <= 80; k++) {
-      const y = yaw((WHIP_TOLEH * k) / 80);
-      total += Math.atan2(Math.sin(y - sebelum), Math.cos(y - sebelum));
-      sebelum = y;
-      puncak = Math.max(puncak, Math.abs(total));
-    }
-    assert.ok(puncak > Math.abs(total) + 0.02, `${j.nama} tidak lewat sasaran (${puncak} vs ${Math.abs(total)})`);
-    // akhir tolehan: menatap ambang, digeser sejauh kamera sudah bergerak
-    const q = pada(j, WHIP_TOLEH);
-    q.lihat.forEach((v, k) => assert.ok(Math.abs(v - (V[k] + q.posisi[k] - j.a.posisi[k])) < 1e-9));
-    pada(j, 1).lihat.forEach((v, k) => assert.ok(Math.abs(v - j.b.lihat[k]) < 1e-9));
-  }
-});
-
 // Sudut layar yang tampak (termasuk bagian yang digeser dari kolom teks) dalam koordinat NDC kamera
 // tanpa offset, lalu sinar dari kamera ke tiap sudut harus kena layar tablet.
 function layarPenuh(q, T, bingkai) {
@@ -182,29 +157,23 @@ function layarPenuh(q, T, bingkai) {
   return true;
 }
 
-test("layar: tepat sebelum dan sesudah potongan, layar tablet memenuhi seluruh bingkai yang tampak", () => {
+test("layar: tepat sebelum potongan layar tablet studio konten memenuhi bingkai; sesudahnya kamera di atas radar maket ERP", () => {
   for (const j of satu("layar")) {
-    const [ida, idb] = [ANCHOR_V5[j.i].id, ANCHOR_V5[j.i + 1].id];
+    const ida = ANCHOR_V5[j.i].id;
     assert.ok(layarPenuh(pada(j, 0.4999), TABLET[ida], j.bingkai), `${j.nama} sebelum potongan`);
-    assert.ok(layarPenuh(pada(j, 0.5), TABLET[idb], j.bingkai), `${j.nama} sesudah potongan`);
-    // arah atas gambar kamera sama di kedua sisi potongan: tablet sama, gambar tidak berputar
-    const atas = (q, T) => {
-      const cam = new THREE.PerspectiveCamera();
-      cam.position.set(...q.posisi);
-      cam.lookAt(...q.lihat);
-      const kam = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
-      return kam.dot(new THREE.Vector3(...T.m.slice(4, 7)).normalize());
-    };
-    assert.ok(atas(pada(j, 0.4999), TABLET[ida]) > 0.95 && atas(pada(j, 0.5), TABLET[idb]) > 0.95, `${j.nama} gambar terbalik di potongan`);
-  }
-});
-
-test("orbit: memutari titik lihat meja sedikitnya 90 derajat sebelum pindah", () => {
-  for (const j of satu("orbit")) {
-    const r = (q) => [q.posisi[0] - j.a.lihat[0], q.posisi[2] - j.a.lihat[2]];
-    const sdt = Math.acos(r(j.a).reduce((s, v, k) => s + v * r(pada(j, 0.55))[k], 0) / (Math.hypot(...r(j.a)) * Math.hypot(...r(pada(j, 0.55)))));
-    assert.ok(sdt > Math.PI / 2, `${j.nama}: ${sdt}`);
-    assert.deepEqual(pada(j, 0.25).lihat, j.a.lihat, "selama memutar titik lihatnya tetap");
+    // arah atas gambar kamera sama dengan atas layar tablet: gambar tidak terbalik di potongan
+    const cam = new THREE.PerspectiveCamera();
+    const q = pada(j, 0.4999);
+    cam.position.set(...q.posisi);
+    cam.up.set(...naikPoseDi(q));
+    cam.lookAt(...q.lihat);
+    const kam = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    assert.ok(kam.dot(new THREE.Vector3(...TABLET[ida].m.slice(4, 7)).normalize()) > 0.95, `${j.nama} gambar terbalik di potongan`);
+    // sesudah potongan: piringan radar bundar di puncak menara bandara menutup bingkai, lalu kamera membuka ke meja ERP
+    const r = pada(j, 0.5);
+    assert.ok(Math.hypot(r.posisi[0] - RADAR.c[0], r.posisi[2] - RADAR.c[2]) < 0.1 && r.posisi[1] - RADAR.c[1] < 0.2, `${j.nama}: kamera ${r.posisi} jauh dari radar ${RADAR.c}`);
+    const jauh = (e) => Math.hypot(...pada(j, e).posisi.map((v, k) => v - RADAR.c[k]));
+    assert.ok(jauh(0.6) > jauh(0.5) && jauh(0.8) > jauh(0.6), `${j.nama}: kamera tidak menjauh dari radar`);
   }
 });
 
@@ -248,7 +217,8 @@ function periksaCangkang(nama, posisi) {
     if (!p || p[1] > 60) continue;
     const dekat = CANGKANG.find((b) => jarakKotak(b, p) < 0.15);
     if (dekat) salah.push(`${nama} e=${e}: ${jarakKotak(dekat, p).toFixed(2)} m dari dinding atau atap di ${dekat.min.map((v) => v.toFixed(1))}`);
-    for (const G of GEDUNG) if (diTapak(p, tapakAtap(G, 0.3)) && p[1] > TINGGI - 0.2 && p[1] < TINGGI + ATAP.tebal + ATAP_AMAN) salah.push(`${nama} e=${e}: ${(p[1] - TINGGI - ATAP.tebal).toFixed(2)} m di atas atap ${G.id}`);
+    // tinggi diukur dari lantai gedung (teras 0 sampai 5,2 m)
+    for (const G of GEDUNG) if (diTapak(p, tapakAtap(G, 0.3)) && p[1] - G.h > TINGGI - 0.2 && p[1] - G.h < TINGGI + ATAP.tebal + ATAP_AMAN) salah.push(`${nama} e=${e}: ${(p[1] - G.h - TINGGI - ATAP.tebal).toFixed(2)} m di atas atap ${G.id}`);
   }
   return salah;
 }
@@ -272,11 +242,13 @@ test("pemeriksa cangkang merah bila jalur melintas setinggi atap di atas gedung,
 });
 
 test("terbang: naik setinggi jalur terbang di atas plaza, lalu masuk lewat sisi terbuka gedung tujuan", () => {
-  for (const jenis of ["terbang", "whip", "orbit", "ikut"]) for (const j of satu(jenis)) {
+  for (const jenis of ["susur", "ikut"]) for (const j of satu(jenis)) {
     const titik = SAMPEL.map((e) => pada(j, e).posisi);
     const tinggi = Math.max(...titik.map((p) => p[1]));
     // ikut menemani kartu yang terbang lebih rendah (1,2 m di bawah jalur terbang)
-    assert.ok(tinggi > TERBANG.y - (jenis === "ikut" ? 1.4 : 0.3), `${j.nama}: hanya naik ${tinggi.toFixed(2)} m`);
+    // diukur dari lantai teras gedung tujuan
+    const lantai = gedungBabak(ANCHOR_V5[j.i + 1].id).h;
+    assert.ok(tinggi - lantai > TERBANG.y - (jenis === "ikut" ? 1.4 : 0.3), `${j.nama}: hanya naik ${(tinggi - lantai).toFixed(2)} m`);
     // masuk lewat sisi terbuka: tiap kali melintasi bidang sisi terbuka gedung tujuan, titiknya di dalam bukaan
     const G = gedungBabak(ANCHOR_V5[j.i + 1].id);
     let lintas = 0;
@@ -290,12 +262,14 @@ test("terbang: naik setinggi jalur terbang di atas plaza, lalu masuk lewat sisi 
   }
 });
 
-test("crane: naik tinggi di atas kampus, menunduk hampir tegak lurus, gambar tidak terbalik mendadak", () => {
+test("crane: naik tinggi di atas kampus, menunduk ke kampus, gambar tidak terbalik mendadak", () => {
   for (const j of satu("crane")) {
     const puncak = pada(j, 0.5);
-    assert.ok(Math.abs(puncak.posisi[1] - TINGGI_CRANE) < 1e-9);
-    // di atas posisi kamera babak asal, menatap tajam ke lantai gedung di bawahnya (sekitar 80 derajat)
-    assert.ok(pitch(puncak) < -1.25, `di atas menatap kampus (${pitch(puncak).toFixed(2)} rad)`);
+    // kurva Catmull-Rom melewati titik atas dan boleh sedikit melambung di atasnya
+    assert.ok(puncak.posisi[1] >= TINGGI_CRANE - 1e-9 && puncak.posisi[1] < TINGGI_CRANE + 3, `${j.nama}: tinggi di tengah ${puncak.posisi[1].toFixed(1)}`);
+    // di atas posisi kamera babak asal, menunduk ke kampus dengan sudut tetap (sekitar 55 derajat): tegak lurus
+    // memutar yaw puluhan derajat per bingkai, jadi sengaja tidak
+    assert.ok(pitch(puncak) < -0.85 && pitch(puncak) > -1.25, `di atas menatap kampus (${pitch(puncak).toFixed(2)} rad)`);
     // arah atas gambar kamera (Object3D.lookAt) berubah halus: antarsampel paling banyak 25 derajat
     let lalu = null;
     for (const e of SAMPEL) {
@@ -307,6 +281,86 @@ test("crane: naik tinggi di atas kampus, menunduk hampir tegak lurus, gambar tid
       if (lalu) assert.ok(atas.angleTo(lalu) < (25 * Math.PI) / 180, `${j.nama} e=${e} gambar berputar ${atas.angleTo(lalu)}`);
       lalu = atas;
     }
+  }
+});
+
+test("jalan: pejalan menyeberang jembatan, kamera beberapa langkah di belakangnya setinggi mata dan menatap jalurnya", () => {
+  for (const j of satu("jalan")) {
+    const wo = (e) => pada(j, e).pemandu?.pejalan;
+    assert.ok(wo(0.5)?.tampak, `${j.nama}: pejalan tidak tampak di tengah`);
+    // di tengah jalan ia ada di atas lembah kanal (di jembatan), di ujung tepat di depan kafe
+    const tengah = wo(0.45).posisi;
+    assert.ok(tengah[2] < LEMBAH.selatan + 1.5 && tengah[2] > LEMBAH.utara - 1.5 && Math.abs(tengah[0] - JEMBATAN[0].x) < 1.6, `${j.nama}: pejalan di ${tengah}, bukan di jembatan`);
+    for (const e of [0.3, 0.45, 0.6]) {
+      const q = pada(j, e);
+      const w = wo(e).posisi;
+      const ke = w.map((v, k) => v + (k === 1 ? 0.9 : 0) - q.posisi[k]);
+      // kamera di belakangnya (2 sampai 12 m), orang tampak di bingkai (di bawah titik tengah)
+      const jarak = Math.hypot(...ke);
+      assert.ok(jarak > 1.2 && jarak < 12, `${j.nama} e=${e}: jarak ke pejalan ${jarak.toFixed(1)} m`);
+      assert.ok(sudut(arah(q), ke) < 0.5, `${j.nama} e=${e}: pejalan di luar bingkai (${sudut(arah(q), ke).toFixed(2)} rad)`);
+    }
+    // jembatan dilalui: tinggi pejalan naik dari teras selatan ke teras utara tanpa melompat
+    let lalu = wo(0.02).posisi;
+    for (let e = 0.04; e <= 0.9; e += 0.02) {
+      const w = wo(e).posisi;
+      assert.ok(Math.hypot(...w.map((v, k) => v - lalu[k])) < 2.5, `${j.nama} e=${e.toFixed(2)}: pejalan melompat`);
+      lalu = w;
+    }
+    assert.ok(!wo(0.95)?.tampak, "pejalan pamit sebelum kamera tiba di pose meja kafe");
+  }
+});
+
+test("perahu: lewat tepat di depan kamera dan menutup bingkai; kamera pindah ke tepi seberang di balik lambungnya", () => {
+  for (const j of satu("perahu")) {
+    const sebelum = pada(j, 0.4999);
+    const sesudah = pada(j, 0.5);
+    // potongan: loncat dari tepi utara kanal ke tepi selatan, hanya selagi perahu menutup bingkai
+    assert.ok(sebelum.posisi[2] < kanalZ(sebelum.posisi[0]) - 2 && sesudah.posisi[2] > kanalZ(sesudah.posisi[0]) + 1.8, `${j.nama}: potongan tidak menyeberangi kanal`);
+    for (const q of [sebelum, sesudah]) {
+      const cam = kamera(q, j.bingkai);
+      const pb = q.pemandu.perahu;
+      const v = layar(cam, [pb.posisi[0], pb.posisi[1] + 1.3, pb.posisi[2]]);
+      assert.ok(Math.abs(v.x) < 0.45 && Math.abs(v.y) < 0.6 && v.z < 1, `${j.nama}: perahu tidak di tengah bingkai saat potongan (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`);
+      // lambung dan ruang kemudi menutup bingkai: lebar perahu di layar lebih dari bingkai itu sendiri
+      const lebar = besarLayar(cam, pb.posisi, 5.6 * pb.skala);
+      assert.ok(lebar > 0.9, `${j.nama}: perahu hanya ${lebar.toFixed(2)} tinggi bingkai`);
+    }
+    // perahu berlayar searah sumbu x, mengikuti kelokan kanal, dan tetap di dalam air
+    for (const e of [0, 0.25, 0.5, 0.75, 1]) {
+      const pb = pada(j, e).pemandu.perahu;
+      assert.ok(Math.abs(pb.posisi[2] - kanalZ(pb.posisi[0])) < 1e-9, `${j.nama} e=${e}: perahu di luar air`);
+    }
+    assert.ok(pada(j, 0.9).pemandu.perahu.posisi[0] > pada(j, 0.1).pemandu.perahu.posisi[0], "perahu maju ke timur");
+  }
+});
+
+test("drone: kamera ke lapangan uji, drone memimpin di depan dan terlihat, lalu keduanya menyeberang kanal ke lab IoT", () => {
+  for (const j of satu("drone")) {
+    // melewati lapangan uji di teras paling timur
+    const titik = SAMPEL.map((e) => pada(j, e).posisi);
+    const dekatLap = Math.min(...titik.map((p) => Math.hypot(p[0] - LAPANGAN.x, p[2] - LAPANGAN.z)));
+    assert.ok(dekatLap < 3, `${j.nama}: lewat ${dekatLap.toFixed(1)} m dari lapangan`);
+    for (const e of [0.3, 0.4, 0.5, 0.6, 0.8]) {
+      const q = pada(j, e);
+      const d = q.pemandu.drone;
+      assert.ok(d.tampak, `${j.nama} e=${e}: drone tidak tampak`);
+      const ke = d.posisi.map((v, k) => v - q.posisi[k]);
+      assert.ok(Math.hypot(...ke) > 1.5 && Math.hypot(...ke) < 14, `${j.nama} e=${e}: drone ${Math.hypot(...ke).toFixed(1)} m dari kamera`);
+      if (e <= 0.6) assert.ok(sudut(arah(q), ke) < 0.7, `${j.nama} e=${e}: drone di luar bingkai`);
+    }
+    // menyeberangi kanal: sempat berada di atas lembah, di antara teras selatan dan utara
+    const diLembah = titik.some((p) => p[2] > LEMBAH.utara && p[2] < LEMBAH.selatan && p[1] > 6);
+    assert.ok(diLembah, `${j.nama}: tidak menyeberang kanal`);
+    assert.ok(!pada(j, 0.97).pemandu.drone.tampak, "drone pamit sebelum kamera tiba di meja IoT");
+  }
+});
+
+test("pemandu hanya tampak di perpindahannya sendiri", () => {
+  const punya = { jalan: "pejalan", perahu: "perahu", drone: "drone" };
+  for (const j of JALUR) for (const e of [0.3, 0.5, 0.7]) {
+    const q = pada(j, e);
+    for (const nama of ["pejalan", "perahu", "drone"]) assert.equal(!!q.pemandu?.[nama]?.tampak, punya[j.jenis] === nama, `${j.nama} e=${e}: ${nama}`);
   }
 });
 

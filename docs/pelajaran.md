@@ -268,3 +268,14 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
 - **Pohon, lampu, dan payung plaza dicek di lembar kontak, bukan hanya oleh tes tembus** (7 Des 2026). Tes
   menjaga jarak kamera ke benda, tetapi pohon setinggi 3,5 m tetap bisa memenuhi bingkai selama 0,2 detik saat
   kamera turun di dekatnya. Benda plaza ditaruh di luar lajur keluar dan masuk tiap gedung.
+- **Sebelum membangun dari ADR, buka folder previs atau papan yang dirujuk dan cek versi yang lebih baru** (8 Des 2026).
+  Kampus pertama dibangun dari ADR 0040 (plaza datar), padahal yang disetujui Farrez adalah previs v2 (kanal
+  bertingkat, tiga hari lebih baru). ADR menyebut rujukan tetapi tidak menyebut versi terakhirnya. Lain kali, urutkan
+  isi folder rujukan menurut tanggal ubah dan tanyakan versi mana yang final sebelum menulis kode.
+- **Titik lihat yang dicampur memutar pandangan; campur yaw dan pitch** (8 Des 2026). Titik lihat dekat kamera
+  (meja asal, tanah di bawah derek) memutar pandangan puluhan derajat per bingkai saat digeser lurus. Pakai
+  `tatapKe` (yaw dan pitch dicampur, arah putar dikunci ke acuan) dan pitch tetap untuk derek.
+- **Antrean orang di layar jangan searah garis pandang kamera** (8 Des 2026). Jarak 1,07 m antar orang tampak
+  menempel karena antrean memanjang searah kamera. Miringkan antrean sekitar 37 derajat dan beri jarak 1,16 m.
+- **Tes tembus memakai kotak sejajar sumbu**: benda miring (jembatan, tepian kanal) harus dibuat bertangga atau
+  sejajar sumbu, atau dikecualikan dengan alasan tertulis.

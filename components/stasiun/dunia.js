@@ -5,7 +5,7 @@
 // glow, dan sinar tiap satu draw call, dan setiap lapisan mati lewat satu tombol `kualitas`.
 // Bagian murni (tanpa DOM, tanpa GPU) dites di Node: tests/dunia-polish.test.mjs.
 import * as THREE from "three";
-import { batas, terapkan, LANTAI, CELAH_SINAR } from "./lantai.js";
+import { batas, terapkan, LANTAI, CELAH_SINAR, gedungBabak, tinggiDi } from "./lantai.js";
 import { KOTA_PETA, TITIK_PETA, JARINGAN, keLokal } from "./peta.js";
 
 // ---- Kualitas: satu tombol untuk semua lapisan ------------------------------------------------
@@ -90,8 +90,8 @@ export function jejakKontak(benda) {
   const grup = new Map();
   benda.forEach((o, i) => {
     if (!JENIS_PADAT.has(o.bentuk) || o.bahan === "kaca" || o.bahan === "lampu") return;
-    // dinding, fasad, dan pelat teras bukan benda yang berdiri di lantai
-    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca")) return;
+    // dinding, fasad, pelat teras, dan penanda tinggi di atap bukan benda yang berdiri di lantai
+    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca") || o.kel?.startsWith("penanda-")) return;
     const kunci = o.kel ?? `sendiri#${i}`;
     const b = batas(o);
     const g = grup.get(kunci);
@@ -104,9 +104,12 @@ export function jejakKontak(benda) {
   const jejak = [];
   for (const g of grup.values()) {
     const [w, d] = [g.max[0] - g.min[0], g.max[2] - g.min[2]];
-    // berdiri di lantai (bawahnya dekat y = 0), cukup tinggi supaya ada yang membayangi, cukup lebar
-    if (g.min[1] > 0.06 || g.max[1] < 0.12 || w < 0.1 || d < 0.1) continue;
-    jejak.push({ nama: g.nama, x: (g.min[0] + g.max[0]) / 2, z: (g.min[2] + g.max[2]) / 2, w, d });
+    // berdiri di lantai terasnya (kampus bertingkat: bawahnya dekat tinggi teras), cukup tinggi supaya ada yang
+    // membayangi, cukup lebar
+    const [cx, cz] = [(g.min[0] + g.max[0]) / 2, (g.min[2] + g.max[2]) / 2];
+    const lantai = tinggiDi(cx, cz);
+    if (g.min[1] - lantai > 0.06 || g.max[1] - lantai < 0.12 || w < 0.1 || d < 0.1) continue;
+    jejak.push({ nama: g.nama, x: cx, z: cz, w, d, y: lantai });
   }
   return jejak;
 }
@@ -133,7 +136,8 @@ export function geometriKontak(jejak, y = 0.011) {
   jejak.forEach((j, i) => {
     const { w, d } = lebarKontak(j);
     const [x0, x1, z0, z1] = [j.x - w / 2, j.x + w / 2, j.z - d / 2, j.z + d / 2];
-    pos.push(x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0);
+    const yy = y + (j.y ?? 0);
+    pos.push(x0, yy, z1, x1, yy, z1, x1, yy, z0, x0, yy, z0);
     uv.push(0, 0, 1, 0, 1, 1, 0, 1);
     const o = i * 4;
     idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
@@ -228,9 +232,11 @@ export function pikselSinar(w = 16, h = 64) {
   return data;
 }
 // Tiap sinar dua bidang bersilangan (seperti rumput billboard) supaya tidak hilang dari samping.
+// lantai gedung IoT (teras 5,2 m): sinar jatuh dari tepi atap sampai lantainya
+const LANTAI_SINAR = gedungBabak("kebiasaan").h;
 export function geometriSinar(jumlah = 5) {
   const [P0, P1] = CELAH_SINAR;
-  const tinggiAtas = P0[1];
+  const tinggiAtas = P0[1] - LANTAI_SINAR;
   const t = tinggiAtas / -ARAH_SINAR[1];
   const turun = ARAH_SINAR.map((v) => v * t);
   // sepanjang tepi atap (u) dan mendatar tegak lurus padanya (n)
@@ -276,7 +282,7 @@ export function titikDebu(jumlah) {
   // tegak lurus tepi atap, ke arah luar sisi terbuka (menjauhi dinding belakang); gedung IoT menghadap -z
   const n = [-ke[1] / L, ke[0] / L];
   return Array.from({ length: jumlah }, (_, i) => ({
-    posisi: [P0[0] + acak(i, 1) * ke[0] + n[0] * (0.2 + acak(i, 3) * 3.0), 0.4 + acak(i, 2) * 2.6, P0[2] + acak(i, 1) * ke[1] + n[1] * (0.2 + acak(i, 3) * 3.0)],
+    posisi: [P0[0] + acak(i, 1) * ke[0] + n[0] * (0.2 + acak(i, 3) * 3.0), LANTAI_SINAR + 0.4 + acak(i, 2) * 2.6, P0[2] + acak(i, 1) * ke[1] + n[1] * (0.2 + acak(i, 3) * 3.0)],
     ukuran: 0.012 + acak(i, 4) * 0.012,
     warna: 0xd9a441,
     alfa: 0.35 + acak(i, 5) * 0.35,

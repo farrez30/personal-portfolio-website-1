@@ -207,8 +207,8 @@ function perabot(b) {
   const monitor = (par, x, z, isi, w = 0.56, h = 0.33, ry = 0) =>
     b.kelompok("monitor", () => {
     const g = b.grup(par, [x, 0.75, z], [0, ry, 0]);
-    b.kotak(0.18, 0.012, 0.14, W.gelap, 0, 0.006, 0, g);
-    b.kotak(0.03, 0.16, 0.03, W.gelap, 0, 0.09, -0.02, g);
+    b.kotak(0.18, 0.012, 0.14, W.gelap, 0, 0.006, 0, g, undefined, { bevel: 0 });
+    b.kotak(0.03, 0.16, 0.03, W.gelap, 0, 0.09, -0.02, g, undefined, { bevel: 0 });
     b.kotak(w + 0.02, h + 0.02, 0.02, W.gelap, 0, 0.17 + h / 2, -0.03, g, undefined, { bevel: 0.004 });
     b.bidang(w, h, isi, "layar", 0, 0.17 + h / 2, -0.019, g);
     });
@@ -423,43 +423,75 @@ function perabot(b) {
   return { meja, tumpukanMap, nota, hpBerdiri, laptopLayar, monitor, orang, kursi, tanaman, laptop, gelas, catatan, pena, kertas, potKecil, kabel, mejaKerja, rak, lampuGantung, papanTulis, poster, sofa };
 }
 
-// ---- Kampus studio (ADR 0040) ------------------------------------------------------------------
-// Tujuh gedung satu lantai di atas podium blok kantor, mengelilingi plaza. Tiap gedung satu divisi
-// dan satu babak; sisi terbukanya menghadap plaza, atapnya hanya separuh belakang, jadi dari plaza dan
-// dari udara isi gedung terlihat (rumah boneka). Atas podium di y = 0 (dulu lantai kantor, lantai 2
-// gedung klien), sisinya turun ke trotoar di -2,2.
+// ---- Kampus studio (ADR 0040, kampus v2 kanal bertingkat) ---------------------------------------
+// Tujuh gedung satu lantai di dua tepi kanal berkelok yang membelah podium blok kantor dari barat ke
+// timur (previs studio-divisi/previs/kampus2.js, disetujui Farrez 3 Des 2026). Gedung berselang tepi,
+// tiap gedung di terasnya sendiri yang makin tinggi ke timur: alat personal di 0 m, lab IoT di 5,2 m,
+// jadi gulir terasa naik "dari satu orang sampai satu perusahaan". Sisi terbuka tiap gedung menghadap
+// kanal, atapnya hanya separuh belakang, jadi isinya terlihat dari kanal dan dari udara (rumah boneka).
+// Atas podium di y = 0 (dulu lantai kantor, lantai 2 gedung klien), sisinya turun ke trotoar di -2,2.
 // Satuan meter. Koordinat setempat gedung: pusat lantai di (0, 0, 0), dinding belakang di -z, sisi
-// terbuka di +z. `ry` memutar +z setempat ke arah plaza: 0 menghadap selatan (+z), PI utara,
-// PI / 2 timur, -PI / 2 barat.
+// terbuka di +z. `ry` memutar +z setempat ke arah kanal: 0 menghadap selatan (+z, tepi utara), PI
+// menghadap utara (tepi selatan). `h` = tinggi teras, lantai gedung di y = h.
 export const PODIUM = { x0: -26, x1: 51, z0: -27, z1: 5, tebal: 2.2 };
 export const TINGGI = 3.3;
 export const LANTAI = { tinggi: TINGGI, lebar: PODIUM.x1 - PODIUM.x0, dalam: PODIUM.z1 - PODIUM.z0 };
 export const DINDING = 0.15;
 // Atap menutup separuh belakang (z setempat < ATAP_SAMPAI) dan menjorok 0,2 m di tiga sisi.
 export const ATAP = { tebal: 0.3, jorok: 0.2, sampai: 0 };
+// Lembah kanal di antara dua teras: [z utara, z selatan]. Air berkelok di tengahnya (kanalZ).
+export const LEMBAH = { utara: -15, selatan: -7 };
+export const kanalZ = (x) => -11 + 0.9 * Math.sin(x / 6);
+export const AIR = { lebar: 3.6, y: 0.03 };
 export const GEDUNG = [
-  { id: "dorongan", divisi: "personal", x: -12, z: 0.7, ry: Math.PI, w: 10, d: 8, warna: W.kuning, meja: [-1.5, -1.0] },
-  { id: "harga-diam", divisi: "situs", x: -21.7, z: -11, ry: Math.PI / 2, w: 10, d: 8, warna: W.biru, meja: [1.8, -1.2] },
+  { id: "dorongan", divisi: "personal", x: -19, z: -21, ry: 0, h: 0, w: 10, d: 8, warna: W.kuning, meja: [-1.5, -1.0] },
+  { id: "harga-diam", divisi: "situs", x: -8, z: -2, ry: Math.PI, h: 0.8, w: 10, d: 8, warna: W.biru, meja: [1.8, -1.2] },
   // meja kasir menempel di dinding belakang: layar absen digantung di dinding
-  { id: "tarikan", divisi: "kafe", x: -15, z: -22.2, ry: 0, w: 11, d: 9, warna: W.pink, meja: [0.6, -3.7775] },
-  { id: "biaya", divisi: "konten", x: 3, z: -22.2, ry: 0, w: 11, d: 9, warna: W.ungu, meja: [2.3, -0.6] },
-  { id: "kelangsungan", divisi: "erp", x: 24, z: -21.7, ry: 0, w: 14, d: 10, warna: W.hijau, meja: [-3.6, -2.2] },
-  { id: "data", divisi: "ops", x: 46.7, z: -10, ry: -Math.PI / 2, w: 11, d: 8, warna: W.karpetServer, meja: [-1.5, -2.6] },
-  { id: "kebiasaan", divisi: "iot", x: 30, z: 0.7, ry: Math.PI, w: 12, d: 8, warna: W.amber, meja: [-2.0, -1.0] },
+  { id: "tarikan", divisi: "kafe", x: 3, z: -21.5, ry: 0, h: 1.6, w: 11, d: 9, warna: W.pink, meja: [0.6, -3.7775] },
+  { id: "biaya", divisi: "konten", x: 14, z: -2, ry: Math.PI, h: 2.4, w: 11, d: 9, warna: W.ungu, meja: [2.3, -0.6] },
+  { id: "kelangsungan", divisi: "erp", x: 26, z: -22, ry: 0, h: 3.2, w: 14, d: 10, warna: W.hijau, meja: [-3.6, -2.2] },
+  { id: "data", divisi: "ops", x: 37, z: -2, ry: Math.PI, h: 4.0, w: 11, d: 8, warna: W.karpetServer, meja: [-1.5, -2.6] },
+  { id: "kebiasaan", divisi: "iot", x: 44.8, z: -21, ry: 0, h: 5.2, w: 12, d: 8, warna: W.amber, meja: [-2.0, -1.0] },
 ];
 export const gedungBabak = (id) => GEDUNG.find((g) => g.id === id);
 // Matriks setempat gedung ke dunia.
-export const matriksGedung = (G) => susun([G.x, 0, G.z], [0, G.ry, 0]);
-// Titik setempat gedung ke dunia, dan sebaliknya (x, z mendatar).
+export const matriksGedung = (G) => susun([G.x, G.h, G.z], [0, G.ry, 0]);
+// Titik setempat gedung ke dunia, dan sebaliknya (y setempat diukur dari lantai gedung).
 export const keDuniaGedung = (G, p) => terapkan(matriksGedung(G), p);
 export function keSetempat(G, p) {
   const [dx, dz] = [p[0] - G.x, p[2] - G.z];
   const [c, s] = [Math.cos(G.ry), Math.sin(G.ry)];
-  return [dx * c - dz * s, p[1], dx * s + dz * c];
+  return [dx * c - dz * s, p[1] - G.h, dx * s + dz * c];
 }
-// Menara gerbang kampus di tepi selatan plaza: tiang merah bersuar amber, titik temu semua benang
-// sinyal kota (kotaHidup.js SUAR_KLIEN, puncak kotak suar).
-export const MENARA = { x: 14, z: -1, tiang: 13.8, lebar: 0.8, suar: 1.8 };
+// Teras: lempeng per tepi kanal, satu lempeng per gedung, batasnya di tengah antara dua gedung setepi.
+// Lempeng paling timur tepi selatan (sesudah gedung ops) jadi lapangan uji drone setinggi teras IoT.
+export const TERAS = (() => {
+  const hasil = [];
+  for (const [tepi, z0, z1] of [["utara", PODIUM.z0, LEMBAH.utara], ["selatan", LEMBAH.selatan, PODIUM.z1]]) {
+    const G = GEDUNG.filter((g) => (tepi === "utara" ? g.ry === 0 : g.ry !== 0));
+    const lempeng = G.map((g, i) => ({ x0: i ? (G[i - 1].x + g.x) / 2 : PODIUM.x0, x1: i < G.length - 1 ? (g.x + G[i + 1].x) / 2 : PODIUM.x1, h: g.h, id: g.id }));
+    if (tepi === "selatan") {
+      const akhir = lempeng[lempeng.length - 1];
+      const G7 = gedungBabak("kebiasaan");
+      akhir.x1 = akhir.id === "data" ? 43 : akhir.x1;
+      lempeng.push({ x0: 43, x1: PODIUM.x1, h: G7.h, id: "lapangan" });
+    }
+    for (const l of lempeng) hasil.push({ ...l, z0, z1, tepi });
+  }
+  return hasil;
+})();
+// Tinggi permukaan di (x, z): lembah kanal 0, teras setinggi lempengnya.
+export function tinggiDi(x, z) {
+  const l = TERAS.find((t) => x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1);
+  return l ? l.h : 0;
+}
+// Jembatan miring dari teras selatan ke teras utara: x tengah, lebar, tinggi ujung selatan dan utara.
+export const JEMBATAN = [-2.5, 31].map((x) => ({ x, lebar: 2.2, ySelatan: tinggiDi(x, LEMBAH.selatan + 0.5), yUtara: tinggiDi(x, LEMBAH.utara - 0.5) }));
+// Lapangan uji drone di teras paling timur tepi selatan, di seberang kanal dari lab IoT.
+export const LAPANGAN = { x: 47, z: -4.4, y: 5.2 };
+// Menara gerbang kampus di atap studio konten: tiang merah bersuar amber dengan piringan satelit, titik
+// temu semua benang sinyal kota (kotaHidup.js SUAR_KLIEN, puncak kotak suar). Penanda tinggi babak 4.
+export const MENARA = { x: 14, z: -1, tiang: 13.8, lebar: 0.6, suar: 1.8 };
 
 // [id babak, x, z, putar]: pusat meja babak di dunia dan putarannya (meja menghadap -z setempat,
 // kamera di +z, ke arah sisi terbuka gedungnya).
@@ -486,7 +518,7 @@ export const FOV = { lebar: 38, tegak: 52 };
 
 const keDunia = (id, p) => {
   const [, x, z, putar] = TEMPAT.find((t) => t[0] === id);
-  return terapkan(susun([x, ANGKAT[id] ?? 0, z], [0, putar, 0]), p).map((v) => +v.toFixed(4));
+  return terapkan(susun([x, (ANGKAT[id] ?? 0) + gedungBabak(id).h, z], [0, putar, 0]), p).map((v) => +v.toFixed(4));
 };
 
 // Pose kamera tiap babak di koordinat dunia: { posisi, lihat, fov, tegak: { posisi, lihat, fov } }.
@@ -496,13 +528,14 @@ export const POSE = Object.fromEntries(
     return [id, { posisi: keDunia(id, k.d[0]), lihat: keDunia(id, k.d[1]), fov: FOV.lebar, tegak: { posisi: keDunia(id, k.h[0]), lihat: keDunia(id, k.h[1]), fov: FOV.tegak } }];
   }),
 );
-// Hero: dari atas plaza, menatap gedung pertama yang terbuka; plaza, menara, dan atap merah gedung
-// lain di bingkai. Garis lurus ke pose meja 1 masuk lewat sisi terbuka (blend).
+// Hero: bidikan pembuka dari atas ujung barat kampus, menatap ke timur-laut lewat kanal. Kanal jadi rel mata:
+// gedung personal di terasnya paling bawah di kiri, gedung berikutnya menaik di terasnya masing-masing, dan
+// penanda tingginya (cerobong sampai menara drone bersuar) berjajar ke kanan bingkai.
 POSE.gerbang = {
-  posisi: [0, 8.2, -17.5],
-  lihat: [-10.4, 1.1, 0.4],
+  posisi: [-23.5, 9.5, 3.4],
+  lihat: [3, 2.4, -13],
   fov: 44,
-  tegak: { posisi: [-3.6, 10.5, -17.5], lihat: [-10.6, 1.0, 0.0], fov: 58 },
+  tegak: { posisi: [-25, 13, 4.2], lihat: [2, 2.4, -13], fov: 58 },
 };
 
 // Tablet berlayar sama di meja tarikan dan biaya: pintu masuk dan keluar perpindahan "masuk
@@ -531,7 +564,7 @@ export const CELAH_SINAR = (() => {
 export function susunLantai() {
   const b = penyusun();
   const p = perabot(b);
-  const tempat = Object.fromEntries(TEMPAT.map(([id, x, z, putar]) => [id, b.grup(b.akar, [x, ANGKAT[id] ?? 0, z], [0, putar, 0], undefined, id)]));
+  const tempat = Object.fromEntries(TEMPAT.map(([id, x, z, putar]) => [id, b.grup(b.akar, [x, (ANGKAT[id] ?? 0) + gedungBabak(id).h, z], [0, putar, 0], undefined, id)]));
   // Label menghadap kamera babaknya (bidang datar, satu draw call untuk semua label).
   const label = (par, kunci, x, y, z, tinggi, id) => {
     const posDunia = terapkan(par.m, [x, y, z]);
@@ -542,7 +575,7 @@ export function susunLantai() {
 
   susunKampus(b, p);
   for (const G of GEDUNG) {
-    const g = b.grup(b.akar, [G.x, 0, G.z], [0, G.ry, 0], undefined, G.id);
+    const g = b.grup(b.akar, [G.x, G.h, G.z], [0, G.ry, 0], undefined, G.id);
     cangkang(b, G, g);
     b.zona(G.id, () => ISI[G.divisi](b, p, G, g));
   }
@@ -659,8 +692,8 @@ export function susunLantai() {
     });
     b.kelompok("palet", () => {
       const g = b.grup(t, [1.3, 0, -0.1], [0, 0.1, 0]);
-      for (const z of [-0.26, 0, 0.26]) b.kotak(0.8, 0.09, 0.08, W.kayu, 0, 0.045, z, g, undefined, { bevel: 0.006 });
-      b.kotak(0.8, 0.025, 0.6, W.kayu, 0, 0.1025, 0, g, undefined, { bevel: 0.004 });
+      for (const z of [-0.26, 0, 0.26]) b.kotak(0.8, 0.09, 0.08, W.kayu, 0, 0.045, z, g, undefined, { bevel: 0 });
+      b.kotak(0.8, 0.025, 0.6, W.kayu, 0, 0.1025, 0, g, undefined, { bevel: 0 });
       for (const [x, y, z, ry] of [[-0.19, 0.255, -0.12, 0.04], [0.19, 0.255, -0.12, -0.03], [0, 0.255, 0.16, 0.02], [-0.05, 0.535, -0.04, 0.1]]) {
         b.kotak(0.34, 0.28, 0.28, W.pasir, x, y, z, g, [0, ry, 0], { bevel: 0.01 });
         b.kotak(0.06, 0.002, 0.282, W.kuning, x, y + 0.141, z, g, [0, ry, 0], { bevel: 0 });
@@ -825,11 +858,24 @@ export function batas(o) {
   return { min: [0, 1, 2].map((k) => Math.min(...sudut.map((q) => q[k]))), max: [0, 1, 2].map((k) => Math.max(...sudut.map((q) => q[k]))) };
 }
 
-// ---- Kampus: podium, plaza, menara -------------------------------------------------------------
-// Benda di luar gedung (zona "kampus"). Pohon dan lampu plaza lebih rendah dari jalur terbang (TERBANG.y),
-// dan tidak ada yang berdiri di lajur masuk gedung (tests/stasiun-jalur.test.mjs).
-const POHON_PLAZA = [[-2, -10.5], [9, -10.5], [21, -10.5], [37, -24.5], [-23, -3.4], [41, -2.4]];
-const LAMPU_PLAZA = [[3.5, -12.6], [15.5, -8.4], [27.5, -12.6], [-20.2, -4.4]];
+// ---- Kampus: podium, kanal, teras, jembatan, penanda tinggi ------------------------------------
+// Benda di luar gedung (zona "kampus"). Penanda tinggi tiap gedung (weenie: cerobong, tiang bendera,
+// tenda, menara bersuar, menara kontrol, tiang radio, menara drone) masuk zona "kulit" seperti cangkang:
+// selalu digambar, karena tugasnya menarik mata ke gedung berikutnya dari gedung sebelumnya.
+const WARNA_TERAS = 0xe6ddcc;
+const WARNA_AIR = 0x9cc7e6;
+// Segmen kanal per 2 m: pusat, panjang, dan putaran y supaya pita air dan tepiannya mengikuti kelokan.
+const SEGMEN_KANAL = (() => {
+  const hasil = [];
+  for (let x = PODIUM.x0; x < PODIUM.x1 - 0.01; x += 2) {
+    const x1 = Math.min(PODIUM.x1, x + 2);
+    const [za, zb] = [kanalZ(x), kanalZ(x1)];
+    hasil.push({ x: (x + x1) / 2, z: (za + zb) / 2, pjg: Math.hypot(x1 - x, zb - za), ry: -Math.atan2(zb - za, x1 - x) });
+  }
+  return hasil;
+})();
+const POHON_KAMPUS = [[-23.5, 3.4], [-14.5, 3.6], [0.5, 3.6], [23.5, 3.6], [15, -16.2], [36.2, -16.2]];
+const LAMPU_KANAL = [[-21, LEMBAH.utara + 0.45], [9.5, LEMBAH.utara + 0.45], [21, LEMBAH.selatan - 0.45], [41, LEMBAH.selatan - 0.45]];
 function susunKampus(b, p) {
   const { x0, x1, z0, z1, tebal } = PODIUM;
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -839,72 +885,151 @@ function susunKampus(b, p) {
     b.kotak(x1 - x0, tebal, z1 - z0, W.putih, cx, -tebal / 2 - 0.006, cz, b.akar, undefined, { bevel: 0, bayang: false });
     for (let i = 0; i < 5; i++) b.kotak(4, (tebal * (5 - i)) / 5, 0.4, W.pilar, 0, -tebal + (tebal * (5 - i)) / 10, z1 + 0.2 + i * 0.4, b.akar, undefined, { bevel: 0, bayang: false });
   });
-  // lantai plaza: ubin batu krem, rumput di tepi, jalur setapak ke tiap gedung
-  b.karpet(x0, x1, z0, z1, W.karpetDasar, 0.003);
-  for (const [a, c, d, e] of [[-25.9, -17.9, -16.4, -5.8], [37.5, 42.6, -15.6, -4.6], [-6.4, 23.6, -3.2, 4.9]]) b.karpet(a, c, d, e, W.karpetLounge, 0.006);
-  b.karpet(-17, 43, -11.2, -9.8, W.karpetCatur, 0.008);
-  for (const [x, z] of POHON_PLAZA)
+  // lembah kanal: jalan setapak berubin di kedua tepi air
+  b.karpet(x0, x1, LEMBAH.utara, LEMBAH.selatan, W.karpetDasar, 0.003);
+  // teras: lempeng setinggi gedungnya, dindingnya jadi dinding penahan yang terlihat dari kanal; atasnya rumput
+  for (const l of TERAS) {
+    // atasnya 6 mm di bawah lantai gedung, seperti podium: kaki meja yang menjorok 5 mm ke bawah tidak menembus lempeng
+    if (l.h > 0) b.kelompok("teras", () => b.kotak(l.x1 - l.x0, l.h - 0.006, l.z1 - l.z0, WARNA_TERAS, (l.x0 + l.x1) / 2, (l.h - 0.006) / 2, (l.z0 + l.z1) / 2, b.akar, undefined, { bevel: 0, bayang: false }));
+    b.karpet(l.x0, l.x1, l.z0, l.z1, W.karpetLounge, l.h + 0.004);
+  }
+  // air dan tepian batu rendah
+  for (const s of SEGMEN_KANAL) {
+    const g = b.grup(b.akar, [s.x, 0, s.z], [0, s.ry, 0]);
+    b.kotak(s.pjg + 0.05, 0.05, AIR.lebar, WARNA_AIR, 0, AIR.y, 0, g, undefined, { bevel: 0, bayang: false, bahan: "lampu" });
+  }
+  // tepian batu: kotak sejajar sumbu selebar satu meter yang mengikuti kelokan kanal (kotak yang diputar mengikuti
+  // garis air saling menimpa di sambungannya menurut kotak batas sejajar sumbu)
+  for (let x = x0 + 0.5; x < x1; x += 1)
+    for (const sz of [-1, 1]) b.kelompok("tepi-kanal", () => b.kotak(1, 0.22, 0.3, W.pasir, x, 0.11, kanalZ(x) + sz * (AIR.lebar / 2 + 0.15), b.akar, undefined, { bevel: 0 }));
+  // jembatan dari teras selatan ke teras utara, bertangga satu meter per undakan (naik sama rata dari lantai
+  // teras selatan ke lantai teras utara): kotaknya sejajar sumbu, jadi tes tembus dan melayang membacanya tepat
+  for (const J of JEMBATAN) {
+    const N = 8;
+    const panjang = (LEMBAH.selatan - LEMBAH.utara) / N;
+    b.kelompok("jembatan", () => {
+      for (let i = 0; i < N; i++) {
+        const atas = J.ySelatan + ((i + 0.5) * (J.yUtara - J.ySelatan)) / N + 0.1;
+        const z = LEMBAH.selatan - (i + 0.5) * panjang;
+        b.kotak(J.lebar, 0.2, panjang, W.kayu, J.x, atas - 0.1, z, b.akar, undefined, { bevel: 0 });
+        for (const sx of [-1, 1]) {
+          b.kotak(0.08, 0.9, 0.08, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), atas + 0.45, z, b.akar, undefined, { bevel: 0 });
+          b.kotak(0.06, 0.06, panjang, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), atas + 0.92, z, b.akar, undefined, { bevel: 0 });
+        }
+      }
+    });
+  }
+  for (const [x, z] of POHON_KAMPUS)
     b.kelompok("pohon", () => {
-      b.silinder(0.16, 2.3, W.kayu, x, 1.15, z);
-      b.bola(1.25, W.hijau, x, 2.3 + 0.95, z, b.akar, { ikosa: true });
+      const y = tinggiDi(x, z);
+      b.silinder(0.16, 2.3, W.kayu, x, y + 1.15, z);
+      b.bola(1.15, W.hijau, x, y + 2.3 + 0.85, z, b.akar, { ikosa: true });
     });
-  for (const [x, z] of LAMPU_PLAZA)
-    b.kelompok("lampu-plaza", () => {
-      b.silinder(0.12, 0.08, W.gelap, x, 0.04, z);
-      b.silinder(0.04, 3.0, W.gelap, x, 1.58, z);
-      b.bola(0.16, W.amber, x, 3.08 + 0.16, z, b.akar, { bahan: "lampu", bayang: false });
+  for (const [x, z] of LAMPU_KANAL)
+    b.kelompok("lampu-kanal", () => {
+      b.silinder(0.1, 0.08, W.gelap, x, 0.04, z);
+      b.silinder(0.035, 2.6, W.gelap, x, 1.38, z);
+      b.bola(0.12, W.amber, x, 2.68 + 0.12, z, b.akar, { bahan: "lampu", bayang: false });
     });
-  // bangku di bawah pohon (dudukan setinggi kursi)
-  for (const [x, z, ry] of [[-2, -12.4, 0], [9, -8.6, Math.PI], [21, -12.4, 0]])
-    b.kelompok("bangku-plaza", () => {
-      const g = b.grup(b.akar, [x, 0, z], [0, ry, 0]);
-      for (const sx of [-1, 1]) b.kotak(0.08, 0.44, 0.4, W.gelap, sx * 0.7, 0.22, 0, g, undefined, { bevel: 0 });
-      b.kotak(1.7, 0.05, 0.45, W.kayu, 0, 0.465, 0, g, undefined, { bevel: 0.006 });
+  // orang di jalan setapak kanal: mengobrol, membawa kopi dan laptop
+  p.orang(b.akar, -15.6, LEMBAH.utara + 0.55, false, W.ungu, { pose: "bicara", hadap: -Math.PI / 2 });
+  p.orang(b.akar, -14.8, LEMBAH.utara + 0.55, false, W.kuning, { pose: "gelas", hadap: Math.PI / 2 });
+  p.orang(b.akar, 19.5, LEMBAH.selatan - 0.55, false, W.biru, { pose: "laptop", hadap: Math.PI / 2 });
+  p.orang(b.akar, 40.2, LEMBAH.utara + 0.55, false, W.pink, { pose: "gelas", hadap: -2.6 });
+  // lapangan uji drone: alas kuning bergaris di teras paling timur, robot rover, satu penguji
+  {
+    const L = LAPANGAN;
+    b.kelompok("alas-drone", () => {
+      b.kotak(2.6, 0.02, 2.6, W.kuning, L.x, L.y + 0.01, L.z, b.akar, undefined, { bevel: 0 });
+      b.kotak(1.6, 0.004, 0.18, W.gelap, L.x, L.y + 0.022, L.z, b.akar, undefined, { bevel: 0 });
+      b.kotak(0.18, 0.004, 1.6, W.gelap, L.x, L.y + 0.022, L.z, b.akar, undefined, { bevel: 0 });
     });
-  // orang di plaza: berpasangan, mengobrol, membawa laptop dan kopi
-  p.orang(b.akar, 4.2, -9.0, false, W.ungu, { pose: "bicara", hadap: -Math.PI / 2 });
-  p.orang(b.akar, 5.0, -9.0, false, W.kuning, { pose: "gelas", hadap: Math.PI / 2 });
-  p.orang(b.akar, 16.5, -12.2, false, W.biru, { pose: "laptop", hadap: Math.PI / 2 });
-  p.orang(b.akar, -3.6, -6.0, false, W.hijau, { pose: "gelas", hadap: Math.PI });
-  p.orang(b.akar, 25.4, -7.4, false, W.pink, { pose: "bicara", hadap: -2.6 });
-  p.orang(b.akar, 26.0, -8.2, false, W.putih, { pose: "diam", hadap: 0.5 });
-  // meja payung kafe di antara kafe dan studio konten, di luar lajur masuk keduanya
-  for (const x of [-7.6, -4.4])
-    b.kelompok("payung", () => {
-      b.silinder(0.2, 0.02, W.gelap, x, 0.01, -15.4);
-      b.silinder(0.025, 0.7, W.gelap, x, 0.37, -15.4);
-      b.silinder(0.35, 0.03, W.putih, x, 0.735, -15.4);
-      b.silinder(0.035, 1.43, W.putih, x, 0.75 + 0.715, -15.4);
-      b.silinder(1.05, 0.08, W.pink, x, 2.22, -15.4);
+    b.kelompok("rover", () => {
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.silinder(0.09, 0.06, W.gelap, L.x + 2.2 + sx * 0.22, L.y + 0.09, L.z + 2.0 + sz * 0.2, b.akar, [0, 0, Math.PI / 2]);
+      b.kotak(0.5, 0.18, 0.5, W.putih, L.x + 2.2, L.y + 0.27, L.z + 2.0, b.akar, undefined, { bevel: 0.03 });
+      b.silinder(0.015, 0.3, W.gelap, L.x + 2.35, L.y + 0.51, L.z + 1.85);
     });
-  b.kelompok("gelas", () => b.silinder(0.04, 0.09, W.putih, -7.45, 0.795, -15.3));
-  // lapangan uji drone di depan gedung IoT: alas kuning bergaris, drone melayang, robot rover
-  b.kelompok("alas-drone", () => {
-    b.kotak(2.6, 0.02, 2.6, W.kuning, 34.2, 0.01, -7.4, b.akar, undefined, { bevel: 0 });
-    b.kotak(1.6, 0.004, 0.18, W.gelap, 34.2, 0.022, -7.4, b.akar, undefined, { bevel: 0 });
-    b.kotak(0.18, 0.004, 1.6, W.gelap, 34.2, 0.022, -7.4, b.akar, undefined, { bevel: 0 });
+    p.orang(b.grup(b.akar, [0, L.y, 0]), L.x - 1.2, L.z + 2.4, false, W.biru, { pose: "laptop", hadap: 2.5 });
+  }
+  // menara bersuar di atap studio konten (penanda babak 4 dan titik temu benang sinyal kota)
+  b.zona("kulit", () =>
+    b.kelompok("menara", () => {
+      const { x, z, tiang, lebar, suar } = MENARA;
+      const G = gedungBabak("biaya");
+      const dasar = G.h + TINGGI + ATAP.tebal;
+      b.kotak(1.2, 0.3, 1.2, W.putih, x, dasar + 0.15, z, b.akar, undefined, { bevel: 0.02 });
+      b.kotak(lebar, tiang - dasar - 0.3, lebar, W.merah, x, dasar + 0.3 + (tiang - dasar - 0.3) / 2, z, b.akar, undefined, { bevel: 0 });
+      b.silinder(0.9, 0.12, W.putih, x + 0.55, dasar + 4.2, z, b.akar, [0, 0, 1.1]);
+      b.kotak(suar, suar, suar, W.amber, x, tiang + suar / 2, z, b.akar, undefined, { bevel: 0, bahan: "lampu", bayang: false });
+    }),
+  );
+  // penanda tinggi gedung lain, di atas atap separuh belakang
+  const atap = TINGGI + ATAP.tebal;
+  const diAtap = (id, isi) => {
+    const G = gedungBabak(id);
+    b.zona("kulit", () => b.kelompok(`penanda-${G.divisi}`, () => isi(b.grup(b.akar, [G.x, G.h, G.z], [0, G.ry, 0]), G)));
+  };
+  diAtap("dorongan", (g) => b.silinder(0.5, 2.2, W.kulit, 2.2, atap + 1.1, -2.2, g));
+  diAtap("harga-diam", (g) => {
+    b.silinder(0.06, 4, W.gelap, 0, atap + 2, -1.6, g);
+    b.kotak(1.6, 1.0, 0.05, W.biru, 0.8, atap + 3.45, -1.6, g, undefined, { bevel: 0 });
   });
-  dronePlaza(b, 34.2, 2.4, -7.4, 0.4);
-  b.kelompok("rover", () => {
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.silinder(0.09, 0.06, W.gelap, 36.4 + sx * 0.22, 0.09, -5.2 + sz * 0.2, b.akar, [0, 0, Math.PI / 2]);
-    b.kotak(0.5, 0.18, 0.5, W.putih, 36.4, 0.27, -5.2, b.akar, undefined, { bevel: 0.03 });
-    b.silinder(0.015, 0.3, W.gelap, 36.55, 0.51, -5.35);
+  diAtap("tarikan", (g, G) => {
+    b.silinder(0.4, 1.6, W.abu, -2.6, atap + 0.8, -2.6, g);
+    // tenda bergaris di depan sisi terbuka: rata, bertumpu pada balok tepi depan dan dua tiang di sudut
+    // (jauh dari lajur masuk di tengah)
+    const zt = G.d / 2 + 1.0;
+    for (const sx of [-1, 1]) b.kotak(0.1, TINGGI - 0.28, 0.1, W.gelap, sx * (G.w / 2 - 0.3), (TINGGI - 0.28) / 2, zt, g, undefined, { bevel: 0 });
+    b.kotak(G.w, 0.08, 0.1, W.gelap, 0, TINGGI - 0.24, zt, g, undefined, { bevel: 0 });
+    for (let i = 0; i < 8; i++) b.kotak(G.w / 8, 0.04, 1.0, i % 2 ? W.putih : W.pink, -G.w / 2 + G.w / 16 + (i * G.w) / 8, TINGGI - 0.18, zt - 0.45, g, undefined, { bevel: 0 });
   });
-  p.orang(b.akar, 35.9, -9.4, false, W.biru, { pose: "laptop", hadap: 2.7 });
-  // menara gerbang kampus bersuar
-  b.kelompok("menara", () => {
-    const { x, z, tiang, lebar, suar } = MENARA;
-    b.kotak(1.6, 0.4, 1.6, W.putih, x, 0.2, z, b.akar, undefined, { bevel: 0.02 });
-    b.kotak(lebar, tiang - 0.4, lebar, W.merah, x, 0.4 + (tiang - 0.4) / 2, z, b.akar, undefined, { bevel: 0 });
-    b.kotak(suar, suar, suar, W.amber, x, tiang + suar / 2, z, b.akar, undefined, { bevel: 0, bahan: "lampu", bayang: false });
+  diAtap("kelangsungan", (g) => {
+    b.silinder(0.7, 6, W.hijau, 4.2, atap + 3, -2.6, g);
+    b.kotak(2.2, 1.2, 2.2, W.biru, 4.2, atap + 6.6, -2.6, g, undefined, { bevel: 0.04 });
+    b.kotak(2.5, 0.12, 2.5, W.gelap, 4.2, atap + 7.26, -2.6, g, undefined, { bevel: 0 });
+  });
+  diAtap("data", (g) => {
+    b.silinder(0.08, 7, W.gelap, 2.6, atap + 3.5, -1.8, g);
+    b.bola(0.16, W.merah, 2.6, atap + 7.16, -1.8, g, { bahan: "lampu", bayang: false });
+  });
+  diAtap("kebiasaan", (g) => {
+    b.silinder(0.35, 9, W.amber, -2.6, atap + 4.5, -2.2, g);
+    b.bola(0.35, W.merah, -2.6, atap + 9.35, -2.2, g, { bahan: "lampu", bayang: false });
   });
   // pot panjang di tepi podium sepanjang jalan depan
-  for (const [a, c] of [[-24.5, -18.5], [5.5, 12.0], [16.5, 22.5], [38.0, 49.5]])
+  for (const [a, c] of [[-24.5, -18.5], [5.5, 12.0], [16.5, 22.5]])
     b.kelompok("pot-panjang", () => {
-      b.kotak(c - a, 0.45, 0.4, W.pasir, (a + c) / 2, 0.225, z1 - 0.25, b.akar, undefined, { bevel: 0.02 });
-      for (let x = a + 0.3; x < c - 0.1; x += 0.5) b.bola(0.19, W.hijau, x, 0.45 + 0.15, z1 - 0.25, b.akar, { ikosa: true });
+      const y = tinggiDi((a + c) / 2, z1 - 0.25);
+      b.kotak(c - a, 0.45, 0.4, W.pasir, (a + c) / 2, y + 0.225, z1 - 0.25, b.akar, undefined, { bevel: 0.02 });
+      for (let x = a + 0.3; x < c - 0.1; x += 0.65) b.bola(0.22, W.hijau, x, y + 0.45 + 0.15, z1 - 0.25, b.akar, { ikosa: true });
     });
 }
+
+// ---- Pemandu perpindahan ------------------------------------------------------------------------
+// Benda yang memandu kamera antargedung (kampus v2): pejalan yang menyeberang jembatan ke antrean kafe,
+// perahu barang yang lewat menutup bingkai, drone yang terbang ke lapangan uji. Koordinat setempat,
+// pusat di (0, 0, 0) dan arah maju ke -z; adegan.js menggambar tiap pemandu sebagai mesh sendiri dan
+// memindahkannya tiap bingkai (pose.pemandu dari naskah.js). Tidak ikut susunLantai, jadi tes
+// tabrakan benda diam tidak menghitungnya.
+export function susunPemandu() {
+  const hasil = {};
+  for (const nama of ["pejalan", "perahu", "drone"]) {
+    const b = penyusun();
+    const p = perabot(b);
+    if (nama === "pejalan") p.orang(b.akar, 0, 0, false, W.ungu, { pose: "laptop" });
+    if (nama === "perahu") {
+      // haluan ke -z, ruang kemudi di buritan
+      b.kotak(2.0, 0.9, 5.6, W.merah, 0, 0.45, 0, b.akar, undefined, { bevel: 0.08 });
+      b.kotak(1.6, 1.3, 1.8, W.putih, 0, 0.9 + 0.65, 1.6, b.akar, undefined, { bevel: 0.04 });
+      b.kotak(1.5, 0.3, 1.2, W.biru, 0, 2.2 + 0.15, 1.6, b.akar, undefined, { bevel: 0 });
+      for (let i = 0; i < 3; i++) b.kotak(1.5, 0.85, 0.95, [W.biru, W.kuning, W.hijau][i], 0, 0.9 + 0.425, -1.9 + i * 1.0, b.akar, undefined, { bevel: 0.02 });
+    }
+    if (nama === "drone") dronePlaza(b, 0, 0, 0, 0, 3.2);
+    hasil[nama] = b.benda;
+  }
+  return hasil;
+}
+
 // Drone quad kecil yang melayang diam (pengecualian di tes melayang).
 function dronePlaza(b, x, y, z, ry, skala = 2.2) {
   b.kelompok("drone", () => {
@@ -1104,12 +1229,12 @@ const ISI = {
     b.kelompok("kandang-drone", () => {
       for (const x of [kx0, kx1]) for (const z of [kz0, kz1]) b.silinder(0.03, 2.6, W.gelap, x, 1.3, z, g);
       for (const z of [kz0, kz1]) b.kotak(kx1 - kx0 + 0.06, 0.06, 0.06, W.gelap, (kx0 + kx1) / 2, 2.63, z, g, undefined, { bevel: 0 });
-      for (const x of [kx0, kx1]) b.kotak(0.06, 0.06, kz1 - kz0 - 0.06, W.gelap, x, 2.63, (kz0 + kz1) / 2, g, undefined, { bevel: 0 });
+      for (const x of [kx0, kx1]) b.kotak(0.06, 0.06, kz1 - kz0, W.gelap, x, 2.63, (kz0 + kz1) / 2, g, undefined, { bevel: 0 });
     });
     for (const [w2, x, z, ry] of [[kx1 - kx0, (kx0 + kx1) / 2, kz1, 0], [kz1 - kz0, kx0, (kz0 + kz1) / 2, Math.PI / 2]]) b.tempel({ bentuk: "bidang", ukuran: [w2 - 0.06, 2.55], bahan: "kaca", bayang: false, warna: W.putih }, kali(g.m, susun([x, 1.3, z], [0, ry, 0])));
     b.tempel({ bentuk: "bidang", ukuran: [2.8, 2.8], isi: "karpet", bahan: "karpet", bayang: false, warna: W.kuning }, kali(g.m, susun([(kx0 + kx1) / 2, 0.012, (kz0 + kz1) / 2], [-Math.PI / 2, 0, 0])));
     const [dx, , dz] = keDuniaGedung(G, [(kx0 + kx1) / 2, 0, (kz0 + kz1) / 2]);
-    dronePlaza(b, dx, 1.5, dz, 0.3, 2.0);
+    dronePlaza(b, dx, G.h + 1.5, dz, 0.3, 2.0);
     b.kelompok("meja-rakit", () => {
       b.kotak(2.6, 0.05, 0.62, W.kayu, -3.3, 0.875, zb + 0.31, g, undefined, { bevel: 0.006 });
       for (const sx of [-1, 1]) b.kotak(0.06, 0.85, 0.56, W.gelap, -3.3 + sx * 1.2, 0.425, zb + 0.31, g, undefined, { bevel: 0 });
@@ -1123,6 +1248,13 @@ const ISI = {
     p.poster(g, 0.2, 1.8, zb, 0.7, 0.5, W.hijau, [[0.3, 0.5, 0.3, 0.6, W.putih], [0.72, 0.5, 0.3, 0.3, W.amber]]);
   },
 };
+
+// Radar bundar di puncak menara bandara maket ERP (koordinat setempat gedung ERP; maket di (3,2, 1,6)).
+const RADAR_SETEMPAT = { r: 0.075, p: [3.2 + 1.45, 0.78 + 0.386, 1.6 - 0.25] };
+export const RADAR = (() => {
+  const G = gedungBabak("kelangsungan");
+  return { c: keDuniaGedung(G, RADAR_SETEMPAT.p), r: RADAR_SETEMPAT.r };
+})();
 
 // Maket kota mini 1:100 di atas meja: pelabuhan (air, kapal, derek, peti kemas), jalan, gudang,
 // gedung kantor, bandara (landasan, terminal, menara, pesawat). Satu ERP menghubungkan semuanya.
@@ -1145,6 +1277,8 @@ function maket(b, g, x, z) {
     b.kotak(0.4, 0.12, 0.26, W.putih, 1.1, atas + 0.08, 0.05, m, undefined, { bevel: 0.005 });
     b.silinder(0.03, 0.3, W.hijau, 1.45, atas + 0.17, -0.25, m);
     b.kotak(0.1, 0.06, 0.1, W.biru, 1.45, atas + 0.35, -0.25, m, undefined, { bevel: 0 });
+    // radar bundar di puncak menara bandara: pintu keluar perpindahan "layar" dari studio konten
+    b.silinder(RADAR_SETEMPAT.r, 0.006, W.putih, 1.45, atas + 0.383, -0.25, m, undefined, { bahan: "lampu", bayang: false });
     for (const px of [0.75, 1.3]) {
       b.kotak(0.22, 0.03, 0.05, W.putih, px, atas + 0.041, 0.55, m, undefined, { bevel: 0 });
       b.kotak(0.05, 0.012, 0.2, W.putih, px, atas + 0.062, 0.55, m, undefined, { bevel: 0 });
@@ -1172,8 +1306,8 @@ export function zonaDetail(p) {
 // bayangan hanya saat kotaknya berganti.
 export function kotakBayang(p) {
   const G = GEDUNG.reduce((a, g) => (jarakGedung(g, p) < jarakGedung(a, p) ? g : a));
-  if (p[1] > TINGGI + 4 || jarakGedung(G, p) > 6) return { kunci: "podium", min: [PODIUM.x0, -0.2, PODIUM.z0], max: [PODIUM.x1, MENARA.tiang + MENARA.suar, PODIUM.z1] };
+  if (keSetempat(G, p)[1] > TINGGI + 4 || jarakGedung(G, p) > 6) return { kunci: "podium", min: [PODIUM.x0, -0.2, PODIUM.z0], max: [PODIUM.x1, MENARA.tiang + MENARA.suar, PODIUM.z1] };
   const sudut = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) sudut.push(keDuniaGedung(G, [sx * (G.w / 2 + 4), 0, sz * (G.d / 2 + 4)]));
-  return { kunci: G.id, min: [Math.min(...sudut.map((q) => q[0])), -0.2, Math.min(...sudut.map((q) => q[2]))], max: [Math.max(...sudut.map((q) => q[0])), TINGGI + ATAP.tebal, Math.max(...sudut.map((q) => q[2]))] };
+  return { kunci: G.id, min: [Math.min(...sudut.map((q) => q[0])), -0.2, Math.min(...sudut.map((q) => q[2]))], max: [Math.max(...sudut.map((q) => q[0])), G.h + TINGGI + ATAP.tebal, Math.max(...sudut.map((q) => q[2]))] };
 }

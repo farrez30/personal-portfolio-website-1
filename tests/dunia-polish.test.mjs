@@ -109,7 +109,7 @@ test("bayangan kontak dari data lantai: tiap meja dan pilar, tidak ada dari dind
   const jejak = jejakKontak(benda);
   const nama = (n) => jejak.filter((j) => j.nama === n);
   // kampus padat (ADR 0040): sekitar dua ratus benda berdiri, tetap satu draw call
-  assert.ok(jejak.length >= 12 && jejak.length <= 260, `${jejak.length} jejak`);
+  assert.ok(jejak.length >= 12 && jejak.length <= 320, `${jejak.length} jejak`);
   assert.ok(nama("meja").length >= 6, `meja: ${nama("meja").length}`);
   assert.equal(nama("gedung").length + nama("gedung-podium").length, 0, "dinding, atap, dan podium bukan benda berdiri");
   for (const j of jejak) {
@@ -128,9 +128,12 @@ test("bayangan kontak: satu mesh gabungan, indeks sah, alfa memudar dari tengah 
   const g = geometriKontak(jejak);
   assert.equal(g.index.count, jejak.length * 6);
   assert.equal(g.attributes.position.count, jejak.length * 4);
-  const tinggi = new Set(Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getY(i).toFixed(4)));
-  assert.equal(tinggi.size, 1, "semua bidang sejajar lantai");
-  assert.ok(+[...tinggi][0] > 0.005 && +[...tinggi][0] < 0.03, "di atas bidang lantai (y 0,005), di bawah kaki perabot");
+  // tiap bidang rata dan 1,1 cm di atas lantai teras benda yang dibayanginya (kampus bertingkat: lantai 0 sampai 5,2 m)
+  for (let i = 0; i < jejak.length; i++) {
+    const ys = [0, 1, 2, 3].map((k) => g.attributes.position.getY(i * 4 + k));
+    assert.ok(ys.every((y) => Math.abs(y - ys[0]) < 1e-6), "bidang sejajar lantai");
+    assert.ok(Math.abs(ys[0] - (jejak[i].y + 0.011)) < 1e-6, "di atas bidang lantai (1,1 cm), di bawah kaki perabot");
+  }
 
   const n = 64;
   const px = pikselKontak(n, 0.4);
@@ -180,8 +183,9 @@ test("sinar matahari: bidang bersilangan dari tepi atap sampai lantai, satu mesh
   const g = geometriSinar(5);
   assert.equal(g.index.count, 5 * 2 * 6);
   const ys = Array.from({ length: g.attributes.position.count }, (_, i) => g.attributes.position.getY(i));
-  assert.ok(Math.min(...ys) >= -0.001 && Math.min(...ys) <= 0.01, "ujung bawah di lantai");
-  assert.ok(Math.max(...ys) < LANTAI.tinggi);
+  const lantai = gedungBabak("kebiasaan").h; // gedung IoT berdiri di teras 5,2 m
+  assert.ok(Math.min(...ys) - lantai >= -0.001 && Math.min(...ys) - lantai <= 0.01, "ujung bawah di lantai");
+  assert.ok(Math.max(...ys) - lantai < LANTAI.tinggi);
 });
 
 test("anggaran: lapisan gedung paling banyak 4 draw call, hemat 1, mati 0", () => {

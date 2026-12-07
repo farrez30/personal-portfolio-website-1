@@ -5,7 +5,7 @@
 // diuji dengan adegan yang sengaja dirusak supaya tesnya terbukti bisa merah.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { susunLantai, batas, notaTerbang, susun } from "../components/stasiun/lantai.js";
+import { susunLantai, batas, notaTerbang, susun, tinggiDi } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.js";
 
 const TEMBUS = 0.005;
@@ -17,7 +17,8 @@ const dalamKotak = (a, b) => [0, 1, 2].map((k) => Math.min(a.max[k], b.max[k]) -
 // Benda yang sengaja melayang atau menempel di dinding, dengan alasannya.
 // lampu gantung tergantung dari plafon yang sengaja tidak digambar (rumah boneka, crane F3)
 // drone di meja perangkat memang terbang diam di atas meja (babak IoT)
-const BOLEH_MELAYANG = new Set(["lampu-gantung", "drone"]);
+// jembatan bertangga membentang di atas kanal, bertumpu di kedua tepi
+const BOLEH_MELAYANG = new Set(["lampu-gantung", "drone", "jembatan"]);
 
 export function cekTembus(benda) {
   const p = benda.filter(padat);
@@ -124,6 +125,9 @@ const orangDuduk = () => {
   for (const o of BENDA) if (o.kel?.startsWith("orang")) per.set(o.kel, [...(per.get(o.kel) ?? []), o]);
   return [...per.values()].filter((a) => a.some((o) => o.bentuk === "kapsul" && o.ukuran[0] === 0.15));
 };
+// Tinggi lantai di bawah sebuah kotak batas: kampus bertingkat (teras setinggi 0 sampai 5,2 m), jadi tinggi benda
+// diukur dari lantai terasnya, bukan dari y = 0.
+const lantaiDi = (k) => tinggiDi((k.min[0] + k.max[0]) / 2, (k.min[2] + k.max[2]) / 2);
 const kotakKelompok = (a) => {
   const bb = a.map(batas);
   return { min: [0, 1, 2].map((k) => Math.min(...bb.map((b) => b.min[k]))), max: [0, 1, 2].map((k) => Math.max(...bb.map((b) => b.max[k]))) };
@@ -134,10 +138,13 @@ test("orang duduk: puncak kepala 1,27 sampai 1,36 m dari lantai (tabel antropome
   assert.ok(semua.length >= 1);
   for (const a of semua) {
     const k = kotakKelompok(a);
-    const lantaiMeja = 0;
+    const lantaiMeja = lantaiDi(k);
     assert.ok(k.max[1] - lantaiMeja >= 1.27 && k.max[1] - lantaiMeja <= 1.37, `kepala ${(k.max[1] - lantaiMeja).toFixed(3)}`);
   }
-  for (const a of semua) assert.ok(Math.abs(kotakKelompok(a).min[1]) <= SENTUH, "telapak menyentuh lantai");
+  for (const a of semua) {
+    const k = kotakKelompok(a);
+    assert.ok(Math.abs(k.min[1] - lantaiDi(k)) <= SENTUH, "telapak menyentuh lantai");
+  }
 });
 
 test("orang duduk: paha bertumpu di dudukan kursi dan punggung tidak menyentuh sandaran lebih dari 1 cm ke dalam", () => {
@@ -146,7 +153,7 @@ test("orang duduk: paha bertumpu di dudukan kursi dan punggung tidak menyentuh s
     const k = kotakKelompok([paha]);
     const kursi = BENDA.filter((o) => o.kel?.startsWith("kursi"));
     const dudukan = kursi.map(batas).reduce((m, b) => Math.max(m, b.max[1]), 0);
-    assert.ok(Math.abs(k.min[1] - 0.485) <= SENTUH, `paha berdiri di dudukan 0,485 m: ${k.min[1].toFixed(3)} (dudukan ${dudukan.toFixed(3)})`);
+    assert.ok(Math.abs(k.min[1] - lantaiDi(k) - 0.485) <= SENTUH, `paha berdiri di dudukan 0,485 m: ${(k.min[1] - lantaiDi(k)).toFixed(3)} (dudukan ${dudukan.toFixed(3)})`);
   }
 });
 
@@ -157,8 +164,9 @@ test("orang berdiri: telapak di lantai dan tinggi sekitar 1,7 m", () => {
   assert.ok(berdiri.length >= 3);
   for (const a of berdiri) {
     const k = kotakKelompok(a);
-    assert.ok(Math.abs(k.min[1]) <= SENTUH, `telapak ${k.min[1].toFixed(3)}`);
-    assert.ok(k.max[1] >= 1.65 && k.max[1] <= 1.8, `tinggi ${k.max[1].toFixed(3)}`);
+    const L = lantaiDi(k);
+    assert.ok(Math.abs(k.min[1] - L) <= SENTUH, `telapak ${(k.min[1] - L).toFixed(3)}`);
+    assert.ok(k.max[1] - L >= 1.65 && k.max[1] - L <= 1.8, `tinggi ${(k.max[1] - L).toFixed(3)}`);
   }
 });
 
@@ -167,10 +175,10 @@ test("tinggi meja 0,75 m dan dudukan kursi 0,485 m", () => {
   // meja kerja saja: meja rendah lounge dan meja bar pantry sengaja lain tingginya
   const meja = BENDA.filter((o) => o.kel?.replace(/#\d+/, "") === "meja" && o.bentuk === "kotak" && o.ukuran[1] === 0.04);
   assert.ok(meja.length >= 5);
-  for (const o of meja) assert.ok(Math.abs(batas(o).max[1] - 0.75) <= 0.005, `meja ${batas(o).max[1]}`);
+  for (const o of meja) assert.ok(Math.abs(batas(o).max[1] - lantaiDi(batas(o)) - 0.75) <= 0.005, `meja ${batas(o).max[1]}`);
   const kursi = BENDA.filter((o) => o.kel?.startsWith("kursi") && o.ukuran[1] === 0.05);
   assert.ok(kursi.length >= 2);
-  for (const o of kursi) assert.ok(Math.abs(batas(o).max[1] - 0.485) <= 0.005);
+  for (const o of kursi) assert.ok(Math.abs(batas(o).max[1] - lantaiDi(batas(o)) - 0.485) <= 0.005);
 });
 
 // Nota merah dari timbangan meja 1 ke meja 2 (perpindahan "ikut"): diperiksa tiap 1% jalurnya.
