@@ -631,6 +631,14 @@ impl Jalan {
             "id_pesan": g.id_izubot,
             "sisa_pesan": g.sisa,
         });
+        // Hanya angka dan nama model: isi pesan dan data pengunjung tidak pernah masuk log.
+        tracing::info!(
+            tingkat = self.hasil.tingkat,
+            model = self.hasil.model.as_deref().unwrap_or("-"),
+            biaya_mikro = self.hasil.biaya_mikro,
+            ms = self.mulai.elapsed().as_millis() as u64,
+            "jawaban izubot"
+        );
         self.kirim("selesai", selesai).await;
     }
 
