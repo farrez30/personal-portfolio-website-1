@@ -51,6 +51,7 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
   const kolom = useRef(null);
   const wadahTs = useRef(null);
   const batal = useRef(null);
+  const janjiSesi = useRef(null);
   const dataRef = useRef(null);
   dataRef.current = data;
 
@@ -89,11 +90,13 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
   const bahasa = data?.bahasa ?? (bahasaAwal === "id" ? "id" : "en");
   const T = teks(bahasa);
 
-  async function pastikanSesi(paksaBaru = false) {
+  // Satu janji sesi bersama: cek Turnstile dimulai begitu panel dibuka (sambil pengunjung mengetik), dan kirim()
+  // menunggu janji yang sama, bukan membuat widget kedua.
+  function ambilSesi(paksaBaru = false) {
     const d = dataRef.current;
-    if (!paksaBaru && sesiHeader(d) && d.kedaluwarsaSesi > Date.now()) return sesiHeader(d);
-    setSiapkan(true);
-    try {
+    if (!paksaBaru && sesiHeader(d) && d.kedaluwarsaSesi > Date.now()) return Promise.resolve(sesiHeader(d));
+    if (!paksaBaru && janjiSesi.current) return janjiSesi.current;
+    const j = (async () => {
       if (!KUNCI_SITUS) throw new GalatApi("turnstile", 0);
       const token = await tokenTurnstile(wadahTs.current, KUNCI_SITUS, bahasa).catch(() => {
         throw new GalatApi("turnstile", 0);
@@ -101,10 +104,27 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
       const s = await mulaiSesi({ perangkat: perangkat(), bahasa, turnstile: token });
       ubah((x) => ({ ...x, sesi: s.sesi, token: s.token, kedaluwarsaSesi: Date.parse(s.kedaluwarsa) || Date.now() + 6 * 864e5 }));
       return `${s.sesi}.${s.token}`;
+    })();
+    janjiSesi.current = j;
+    j.catch(() => {}).finally(() => {
+      if (janjiSesi.current === j) janjiSesi.current = null;
+    });
+    return j;
+  }
+
+  async function pastikanSesi(paksaBaru = false) {
+    setSiapkan(true);
+    try {
+      return await ambilSesi(paksaBaru);
     } finally {
       setSiapkan(false);
     }
   }
+
+  // Mulai cek Turnstile saat panel dibuka. Gagal di sini diam saja; kirim() akan mencoba lagi dan menampilkan galatnya.
+  useEffect(() => {
+    if (terbuka && data) ambilSesi().catch(() => {});
+  }, [terbuka, !!data]);
 
   async function kirim(teksTanya) {
     const pesan = teksTanya.trim().slice(0, PANJANG_MAKS);
@@ -199,7 +219,7 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
   const kosongPesan = data.pesan.length === 0;
 
   return (
-    <section className="obrolan" data-keadaan={terbuka ? "buka" : "tutup"} aria-label={T.judul} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onTutup?.())}>
+    <section className="obrolan" data-lenis-prevent data-keadaan={terbuka ? "buka" : "tutup"} aria-label={T.judul} onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), onTutup?.())}>
       <header className="obrolan__kepala">
         <h2 className="obrolan__judul">{T.judul}</h2>
         <div className="obrolan__bahasa" role="group" aria-label={T.bahasa}>

@@ -55,3 +55,22 @@ test("turnstile: pesan gagal mengarah ke tombol Coba lagi, bukan muat ulang hala
   assert.match(TEKS.en.galat.turnstile, new RegExp(TEKS.en.ulangi));
   assert.match(TEKS.id.galat.turnstile, new RegExp(TEKS.id.ulangi));
 });
+
+test("turnstile: batas cek otomatis bawaan 60 detik (di dunia 3D cek bisa lewat 20 detik)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const api = readFileSync(new URL("../components/izubot/obrolan/api.js", import.meta.url), "utf8");
+  assert.match(api, /tokenTurnstile\(wadah, kunciSitus, bahasa, batasMs = 60000\)/);
+});
+
+test("obrolan: cek Turnstile dimulai saat panel dibuka dan kirim memakai janji sesi yang sama", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/izubot/Obrolan.jsx", import.meta.url), "utf8");
+  assert.match(src, /if \(terbuka && data\) ambilSesi\(\)\.catch/);
+  assert.match(src, /if \(!paksaBaru && janjiSesi\.current\) return janjiSesi\.current;/);
+});
+
+test("obrolan: panel memakai data-lenis-prevent supaya roda mouse menggulir daftar pesan, bukan halaman", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../components/izubot/Obrolan.jsx", import.meta.url), "utf8");
+  assert.match(src, /<section className="obrolan" data-lenis-prevent /);
+});
