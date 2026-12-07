@@ -123,12 +123,12 @@ test("menara gerbang: suar amber di titik temu benang sinyal kota, tidak menabra
   assert.equal(gedungDi([MENARA.x, 1, MENARA.z]), null, "menara di plaza, bukan di dalam gedung");
 });
 
-test("hero di plaza, di atas pejalan, menatap meja pertama lewat sisi terbuka gedungnya", () => {
+test("hero di atas plaza (2 sampai 12 m), menatap meja pertama lewat sisi terbuka gedungnya", () => {
   const [, x, z] = TEMPAT[0];
   for (const p of [POSE.gerbang, POSE.gerbang.tegak]) {
     assert.ok(Math.hypot(p.lihat[0] - x, p.lihat[2] - z) < 2, "titik lihat hero di dekat meja dorongan");
     assert.equal(gedungDi(p.posisi), null, "hero di luar gedung");
-    assert.ok(p.posisi[1] > 2 && p.posisi[1] < 8, `tinggi hero ${p.posisi[1]}`);
+    assert.ok(p.posisi[1] > 2 && p.posisi[1] < 12, `tinggi hero ${p.posisi[1]}`);
     // tidak ada dinding, atap, atau benda lain di antara hero dan meja pertama
     const kena = PADAT.map(batas).find((b) => kenaRuas(p.posisi, p.lihat, b) && Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p.lihat[k], 0, p.lihat[k] - b.max[k]))) > 0.6);
     assert.equal(kena, undefined, `hero terhalang benda di ${kena?.min}`);

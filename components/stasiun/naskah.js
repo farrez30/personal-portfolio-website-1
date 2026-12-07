@@ -332,9 +332,22 @@ function tatapKe(a, pos, ke, w, acuan = null) {
   }
   const arah = arahDari(A.yaw + dy * w, A.pitch + (T.pitch - A.pitch) * w);
   const jarak = A.jarak + (T.jarak - A.jarak) * w;
+  // orbit memberi a = { posisi kamera sekarang, lihat meja }: w = 0 tepat menatap meja
+  if (w <= 0) return acuan ? [...a.lihat] : pos.map((v, i) => v + arah[i] * jarak);
   return w >= 1 ? [...ke] : pos.map((v, i) => v + arah[i] * jarak);
 }
 // Satu penerbangan utuh dari pose a ke pose b: mundur keluar, naik, melayang, turun, masuk.
+// Titik tatap ke depan selama terbang: 8 m mendatar ke arah jalur seperempat panjang di depan, 2,5 m di
+// bawah kamera. Menatap meja tujuan sejak awal terbang berarti menatap dinding samping gedung asal (meja
+// tujuan ada di baliknya); titik di jalur itu sendiri bisa tepat di atas kamera saat naik tegak.
+function depanJalur(jalur, s, ke) {
+  const p = sepanjang(jalur, s);
+  const q = sepanjang(jalur, Math.min(1, s + 0.25));
+  let [dx, dz] = [q[0] - p[0], q[2] - p[2]];
+  if (Math.hypot(dx, dz) < 1) [dx, dz] = [ke[0] - p[0], ke[2] - p[2]];
+  const h = Math.hypot(dx, dz) || 1;
+  return [p[0] + (dx / h) * 8, p[1] - 2.5, p[2] + (dz / h) * 8];
+}
 function terbang(a, b, e, mulai = 0.08, sampai = 0.62) {
   const posisi = sepanjang(titikTerbang(a.posisi, b.posisi), halus(e));
   return { posisi, lihat: tatapKe(a, posisi, b.lihat, seg(e, mulai, sampai)) };
@@ -355,6 +368,8 @@ export function titikKampus(pa) {
 // jari-jari mendatar orbit di tengah putaran (m): cukup jauh dari titik bidik, cukup dekat supaya tidak
 // lewat tepat di sebelah orang di sekitar meja
 const ORBIT_RADIUS = 1.6;
+// bagian whip untuk menoleh (sisanya terbang): sesudah lewat dan balik, kamera tidak diam menatap
+export const WHIP_TOLEH = 0.36;
 const JALUR = {
   // Kartu merah lepas dari meja 1, terbang keluar gedung, melintas di atas plaza, dan masuk ke gedung
   // meja 2; kamera menemaninya dari samping, lalu turun ke pose meja 2.
@@ -377,18 +392,32 @@ const JALUR = {
       nota: { posisi: p, rot: [-0.5 * Math.sin(Math.PI * seg(e, 0.12, 0.88)), N.dari.ry + dy * halus(seg(e, 0.12, 0.88)), 0], s: N.dari.s + (N.ke.s - N.dari.s) * e },
     };
   },
-  // Diam, menoleh cepat ke gedung berikutnya dengan sedikit lewat lalu balik, baru terbang ke sana.
+  // Diam, menoleh cepat ke sisi terbuka gedung berikutnya dengan sedikit lewat lalu balik, baru
+  // terbang ke sana. Sasaran tolehnya ambang masuk gedung tujuan, bukan mejanya: meja itu ada di balik
+  // dinding gedung ini, jadi menoleh ke meja berarti menatap dinding polos.
   whip(a, b, e) {
+    const jalur = titikTerbang(a.posisi, b.posisi);
+    // setinggi meja tujuan: menatap ambang dari atas, tidak menengadah ke langit di atas dinding
+    const V = [jalur[jalur.length - 2][0], b.lihat[1], jalur[jalur.length - 2][2]];
     const A = arahPandang(a);
-    const B = arahPandang({ posisi: a.posisi, lihat: b.lihat });
+    const B = arahPandang({ posisi: a.posisi, lihat: V });
     // ease-out-back dari awal yang pelan: lewat sekitar 5% dari sasaran lalu balik.
-    const x = Math.pow(klamp(e / 0.4), 1.4) - 1;
+    const x = Math.pow(klamp(e / WHIP_TOLEH), 1.4) - 1;
     const s = 1 + 2.2 * x * x * x + 1.2 * x * x;
-    const arah = arahDari(A.yaw + selisihYaw(A.yaw, B.yaw, a, b) * s, A.pitch + (B.pitch - A.pitch) * s);
+    const arah = arahDari(A.yaw + selisihYaw(A.yaw, B.yaw, a, b) * s, A.pitch + (B.pitch - A.pitch) * Math.min(1, s));
     const jarak = A.jarak + (B.jarak - A.jarak) * s;
-    if (e < 0.4) return { posisi: [...a.posisi], lihat: a.posisi.map((v, i) => v + arah[i] * jarak) };
-    // sesudah menoleh (s = 1) titik lihatnya tepat b.lihat, dan tetap di sana selama terbang
-    return { posisi: sepanjang(titikTerbang(a.posisi, b.posisi), halus((e - 0.4) / 0.6)), lihat: [...b.lihat] };
+    // kamera mulai bergerak saat tolehan sudah lewat sasaran dan sedang balik, supaya tidak ada jeda diam
+    const mulai = 0.7 * WHIP_TOLEH;
+    const posisi = e < mulai ? [...a.posisi] : sepanjang(jalur, halus((e - mulai) / (1 - mulai)));
+    const geser = posisi.map((v, i) => v - a.posisi[i]);
+    if (e < WHIP_TOLEH) return { posisi, lihat: a.posisi.map((v, i) => v + geser[i] + arah[i] * jarak) };
+    // Sesudah menoleh, kamera menatap ke depan sepanjang terbangnya (8 m mendatar ke arah meja tujuan,
+    // sedikit menunduk), lalu ke meja saat turun masuk. Menatap ambang atau meja terus selama terbang
+    // membuat bingkai berisi lantai saja ketika kamera turun di atasnya.
+    const u = (e - WHIP_TOLEH) / (1 - WHIP_TOLEH);
+    const h = Math.hypot(b.lihat[0] - posisi[0], b.lihat[2] - posisi[2]) || 1;
+    const depan = [posisi[0] + ((b.lihat[0] - posisi[0]) / h) * 8, posisi[1] - 2.5, posisi[2] + ((b.lihat[2] - posisi[2]) / h) * 8];
+    return { posisi, lihat: lerp(lerp(V.map((v, i) => v + geser[i]), depan, seg(u, 0, 0.3)), b.lihat, seg(u, 0.6, 0.95)) };
   },
   // Masuk ke layar tablet meja ini sampai layarnya memenuhi bingkai, potong di tengah ke tablet
   // berlayar sama di meja berikutnya, lalu keluar darinya.
@@ -418,16 +447,46 @@ const JALUR = {
       return [(r[0] * c + r[2] * s) * buka + a.lihat[0], r[1] + a.lihat[1] + 0.25 * Math.sin((Math.PI / 2) * klamp(f / 0.6)), (-r[0] * s + r[2] * c) * buka + a.lihat[2]];
     };
     const ujung = putar(0.6);
-    const pindah = sepanjang(titikTerbang(ujung, b.posisi), halus(seg(e, 0.5, 1)));
-    const posisi = e < 0.5 ? putar(e) : lerp(putar(e), pindah, seg(e, 0.5, 0.62));
-    return { posisi, lihat: tatapKe({ posisi, lihat: a.lihat }, posisi, b.lihat, seg(e, 0.3, 0.95), putar(0.3)) };
+    const jalur = titikTerbang(ujung, b.posisi);
+    const pos = (f) => (f < 0.5 ? putar(f) : lerp(putar(f), sepanjang(jalur, halus(seg(f, 0.5, 1))), seg(f, 0.5, 0.68)));
+    const posisi = pos(e);
+    // Sesudah memutar, pandangan pindah dari meja ke luar sisi terbuka (ke plaza di depan ambang), lalu
+    // ke gedung tujuan setelah di luar: meja tujuan ada di balik dinding samping gedung ini, jadi menoleh
+    // langsung ke sana menatap dinding polos.
+    const keluar = jalur[1];
+    const h = Math.hypot(keluar[0] - ujung[0], keluar[2] - ujung[2]) || 1;
+    const V = [keluar[0] + ((keluar[0] - ujung[0]) / h) * 14, 1.2, keluar[2] + ((keluar[2] - ujung[2]) / h) * 14];
+    const [w1, w2] = [seg(e, 0.3, 0.62), seg(e, 0.62, 0.98)];
+    if (w1 <= 0) return { posisi, lihat: [...a.lihat] };
+    if (w2 >= 1) return { posisi, lihat: [...b.lihat] };
+    // Arah ke tiap sasaran berubah selama kamera bergerak, jadi yaw-nya dijumlah per langkah sejak
+    // awal toleh (tanpa lompat di 180 derajat), baru dicampur.
+    const sasaran = [a.lihat, V, b.lihat];
+    const yaw = (f, t) => { const p = pos(f); return Math.atan2(t[0] - p[0], t[2] - p[2]); };
+    const y = sasaran.map((t) => yaw(0.3, t));
+    y[1] = y[0] + selisihSudut(y[0], y[1]);
+    y[2] = y[1] + selisihSudut(y[1], y[2]);
+    const N = 32;
+    let sebelum = sasaran.map((t) => yaw(0.3, t));
+    for (let k = 1; k <= N; k++) {
+      const kini = sasaran.map((t) => yaw(0.3 + ((e - 0.3) * k) / N, t));
+      kini.forEach((q, j) => (y[j] += selisihSudut(sebelum[j], q)));
+      sebelum = kini;
+    }
+    const P = sasaran.map((t) => arahPandang({ posisi, lihat: t }));
+    const campur = (u0, u1, u2) => u0 + (u1 - u0) * w1 + (u2 - u1) * w2;
+    const arah = arahDari(campur(...y), campur(...P.map((q) => q.pitch)));
+    const jarak = campur(...P.map((q) => q.jarak));
+    return { posisi, lihat: posisi.map((v, i) => v + arah[i] * jarak) };
   },
   // Terbang lurus dari gedung ke gedung di atas plaza, menatap gedung tujuan sejak naik.
   terbang(a, b, e) {
     return terbang(a, b, e);
   },
-  // Naik tegak sampai seluruh kampus terlihat dari atas (tanpa plafon, seperti rumah boneka), bergeser
-  // dan berputar di atas ke gedung berikutnya, lalu turun. Di atas kamera menunduk hampir tegak lurus;
+  // Naik tegak lewat bagian gedung yang tak beratap sampai seluruh kampus terlihat dari atas (seperti
+  // rumah boneka), bergeser dan berputar di atas ke gedung berikutnya, lalu turun tegak ke pose meja
+  // berikutnya. Naik dan turun di atas posisi kamera, bukan di atas meja: meja ada di bawah atap separuh
+  // belakang, dan garis serong ke atasnya menyeret tepi atap. Di atas kamera menunduk hampir tegak lurus;
   // arah atas gambarnya diputar dari arah pandang meja asal ke arah pandang meja tujuan, jadi gambar
   // tidak terbalik mendadak saat turun.
   crane(a, b, e) {
@@ -437,7 +496,7 @@ const JALUR = {
     const atas = (p) => [p[0] + mundur[0], TINGGI_CRANE, p[2] + mundur[2]];
     const lantai = (p) => [p[0], 0, p[2]];
     return {
-      posisi: lerp(lerp(lerp(a.posisi, atas(a.lihat), seg(e, 0, 0.38)), atas(b.lihat), seg(e, 0.35, 0.65)), b.posisi, seg(e, 0.62, 1)),
+      posisi: lerp(lerp(lerp(a.posisi, atas(a.posisi), seg(e, 0, 0.38)), atas(b.posisi), seg(e, 0.35, 0.65)), b.posisi, seg(e, 0.62, 1)),
       lihat: lerp(lerp(lerp(a.lihat, lantai(a.lihat), seg(e, 0, 0.3)), lantai(b.lihat), seg(e, 0.35, 0.65)), b.lihat, seg(e, 0.68, 1)),
     };
   },
@@ -450,7 +509,7 @@ const JALUR = {
     const B = arahPandang(b);
     const d = PUSAT_KAMPUS.map((v, i) => v - posisi[i]);
     const C = { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / Math.hypot(...d)), jarak: Math.hypot(...d) };
-    const [w1, w3] = [seg(s, 0.02, 0.3), seg(s, 0.62, 0.97)];
+    const [w1, w3] = [seg(e, 0, 0.3), seg(e, 0.62, 0.97)];
     const yawC = A.yaw + Math.atan2(Math.sin(C.yaw - A.yaw), Math.cos(C.yaw - A.yaw)) * w1;
     const yaw = yawC + Math.atan2(Math.sin(B.yaw - yawC), Math.cos(B.yaw - yawC)) * w3;
     const pitchC = A.pitch + (C.pitch - A.pitch) * w1;

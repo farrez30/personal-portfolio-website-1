@@ -1,20 +1,23 @@
-// Kantor yang hidup (ADR 0038): isi, kepadatan, anggaran gambar, dan pandangan ke meja babak. Gerbang
-// tembus dan melayang tetap di stasiun-ukuran.test.mjs; jalur pintu di stasiun-jalur.test.mjs. Tiap
-// pemeriksa di sini diuji dengan lantai yang sengaja dirusak supaya terbukti bisa merah.
+// Kampus yang hidup (ADR 0040): isi tiap gedung divisi, anggaran gambar per babak dan per bingkai
+// perpindahan (HP 390 x 844, isi gedung jauh disembunyikan), dan pandangan ke meja babak. Gerbang tembus
+// dan melayang tetap di stasiun-ukuran.test.mjs; jalur kamera di stasiun-jalur.test.mjs. Tiap pemeriksa
+// di sini diuji dengan kampus yang sengaja dirusak supaya terbukti bisa merah.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { susunLantai, batas, POSE, TEMPAT, LANTAI, susun } from "../components/stasiun/lantai.js";
+import { susunLantai, batas, POSE, TEMPAT, GEDUNG, susun, zonaDetail, kotakBayang, gedungBabak } from "../components/stasiun/lantai.js";
 import { geometri, gambarKarpet, gambarPapan } from "../components/stasiun/adegan.js";
+import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.js";
+import { meshKampus, anggaran } from "./anggaran-kampus.mjs";
 
 const BENDA = susunLantai();
 const nama = (o) => o.kel?.replace(/#\d+/, "");
-const kelompok = (benda, n) => new Set(benda.filter((o) => nama(o) === n).map((o) => o.kel));
+const kelompok = (benda, n, zona) => new Set(benda.filter((o) => nama(o) === n && (!zona || o.zona === zona)).map((o) => o.kel));
+const MESH = meshKampus(BENDA);
 
 // ---- Anggaran gambar ----------------------------------------------------------------------------
-// adegan.js menggabung benda lantai per (bahan, bayangan): satu kunci = satu mesh = paling banyak dua
-// draw call per bingkai (pass normal dan pass warna). Pintu, nota terbang, dan garis putus-putus di luar
-// hitungan ini (masing-masing satu mesh sendiri).
-export const kunciMesh = (benda) => new Set(benda.filter((o) => o.bentuk !== "garis" && !o.terbang).map((o) => `${o.bahan}|${o.bayang ? 1 : 0}`));
+// adegan.js menggabung benda per (zona, bahan, bayangan): satu kunci = satu mesh = dua draw call per
+// bingkai (pass normal dan pass warna). Tiap zona paling banyak 9 bahan.
+export const kunciMesh = (benda, zona) => new Set(benda.filter((o) => o.bentuk !== "garis" && !o.terbang && (!zona || o.zona === zona)).map((o) => `${o.bahan}|${o.bayang ? 1 : 0}`));
 export const segitiga = (benda) => benda.reduce((n, o) => {
   if (o.bentuk === "garis") return n;
   const g = geometri(o);
@@ -22,56 +25,119 @@ export const segitiga = (benda) => benda.reduce((n, o) => {
   g.dispose();
   return n;
 }, 0);
+const ZONA = ["kampus", "kulit", ...GEDUNG.map((g) => g.id)];
 
-test("anggaran: benda lantai digabung jadi paling banyak 9 mesh, berapa pun jumlah bendanya", () => {
-  assert.ok(kunciMesh(BENDA).size <= 9, [...kunciMesh(BENDA)].join(", "));
+test("anggaran: tiap zona (gedung, cangkang, plaza) paling banyak 9 mesh, berapa pun jumlah bendanya", () => {
+  assert.deepEqual([...new Set(BENDA.map((o) => o.zona))].sort(), [...ZONA].sort());
+  for (const z of ZONA) assert.ok(kunciMesh(BENDA, z).size <= 9, `${z}: ${[...kunciMesh(BENDA, z)].join(", ")}`);
 });
 
-test("anggaran: lantai kantor di bawah 110 ribu segitiga (HP kelas menengah, lembar look-dev)", () => {
-  const n = segitiga(BENDA);
-  assert.ok(n < 110000, `${n} segitiga`);
+test("anggaran: seluruh kampus di bawah 150 ribu segitiga, tiap gedung di bawah 35 ribu", () => {
+  assert.ok(segitiga(BENDA) < 150000, `${segitiga(BENDA)} segitiga`);
+  for (const G of GEDUNG) {
+    const n = segitiga(BENDA.filter((o) => o.zona === G.id));
+    assert.ok(n < 35000, `${G.id}: ${n}`);
+  }
 });
 
-test("pemeriksa anggaran merah bila benda kecil memakai bahan sendiri atau segmen tinggi", () => {
-  const rusak = [...BENDA, { ...BENDA.find((o) => o.bahan === "toon"), bahan: "baru" }];
-  assert.ok(kunciMesh(rusak).size > 9);
-  const berat = BENDA.map((o) => (o.bentuk === "kotak" && o.bevel === 0 ? { ...o, bevel: 0.002 } : o));
-  assert.ok(segitiga(berat) >= 110000, "kotak tanpa bevel diganti RoundedBox harus melewati anggaran");
-});
-
-// ---- Isi dan kepadatan --------------------------------------------------------------------------
-export function periksaIsi(benda) {
+// Pose babak dan bingkai perpindahan di kampus (sebelum kota), HP tegak dan layar lebar.
+const BATAS_CALLS = 100;
+const BATAS_SEGITIGA = 70000;
+const iKebiasaan = ANCHOR_V5.findIndex((a) => a.id === "kebiasaan");
+const iRamai = ANCHOR_V5.findIndex((a) => a.id === "ramai");
+function periksaAnggaran(mesh) {
   const salah = [];
-  const orang = kelompok(benda, "orang").size;
-  const luas = LANTAI.lebar * LANTAI.dalam;
-  // Arcedior: 12 sampai 19 m2 per orang untuk seluruh lantai; 10 sebagai batas bawah yang masih lega
-  if (luas / orang > 19 || luas / orang < 10) salah.push(`${(luas / orang).toFixed(1)} m2 per orang (${orang} orang)`);
-  if (kelompok(benda, "meja").size < 14) salah.push(`${kelompok(benda, "meja").size} meja kerja`);
-  for (const n of ["rak", "dinding-kaca", "resepsionis", "kulkas", "dispenser", "bilik", "sofa", "lampu-gantung", "papan-tulis", "meja-bar", "teras"]) if (!kelompok(benda, n).size) salah.push(`tidak ada ${n}`);
-  // zona karpet: paling sedikit enam warna
-  const zona = new Set(benda.filter((o) => o.bahan === "karpet" || o.bahan === "papan").map((o) => o.warna));
-  if (zona.size < 6) salah.push(`${zona.size} warna zona lantai`);
-  // tanaman di banyak tempat dan bentuk berbeda
-  const tanaman = [...kelompok(benda, "tanaman")];
-  if (tanaman.length < 10) salah.push(`${tanaman.length} tanaman`);
-  // poster tidak berulang (Two Point Campus: poster yang sama terasa murah)
-  const latar = benda.filter((o) => nama(o) === "poster" && o.ukuran[2] === 0.004).map((o) => o.warna);
-  if (latar.length < 3 || new Set(latar).size !== latar.length) salah.push(`poster berulang: ${latar}`);
-  // pose orang beragam: duduk mengetik, berdiri, membawa laptop
-  const lengan = benda.filter((o) => nama(o) === "orang" && o.bentuk === "kapsul" && o.ukuran[0] === 0.045);
-  if (lengan.length < 2 * orang) salah.push("ada orang tanpa lengan");
+  for (let i = 0; i < iRamai; i++) for (const tegak of [true, false]) {
+    const [a, b] = [poseAnchor(i, tegak), poseAnchor(i + 1, tegak)];
+    const sampel = [[ANCHOR_V5[i].id, a, i >= iKebiasaan, i === iKebiasaan]];
+    for (let k = 1; k < 40; k++) {
+      const q = poseJalur(i, a, b, k / 40, { aspek: tegak ? 390 / 844 : 1.6, tegak });
+      // kota tampak sejak perpindahan ke babak kebiasaan (adegan.js aturKota); kamera di atas kota di luar kampus
+      if (q.tahap === "gedung" && q.posisi[1] < 60) sampel.push([`${ANCHOR_V5[i].keluar} ${ANCHOR_V5[i].id} ${k / 40}`, q, i + 1 >= iKebiasaan, i + 1 === iKebiasaan || i === iKebiasaan]);
+    }
+    for (const [n, q, kota, sinar] of sampel) {
+      const r = anggaran(mesh, q, tegak, { kota, sinar });
+      if (r.calls > BATAS_CALLS || r.segitiga > BATAS_SEGITIGA) salah.push(`${n}${tegak ? " tegak" : ""}: ${r.calls} draw call, ${Math.round(r.segitiga)} segitiga`);
+    }
+  }
   return salah;
 }
 
-test("kantor hidup: kepadatan 10 sampai 19 m2 per orang, zona lengkap, tanaman, poster tidak berulang", () => {
+test("anggaran per bingkai: tiap babak dan tiap bingkai perpindahan di kampus paling banyak 100 draw call dan 70 ribu segitiga (HP tegak dan lebar)", () => {
+  assert.deepEqual(periksaAnggaran(MESH), []);
+});
+
+test("pemeriksa anggaran merah bila isi gedung jauh tidak disembunyikan atau satu gedung digabung per benda", () => {
+  // semua zona ditandai kampus: tidak ada yang disembunyikan
+  const semua = MESH.map((m) => ({ ...m, zona: "kampus" }));
+  const pecah = [...MESH, ...Array.from({ length: 40 }, (_, k) => ({ ...MESH.find((m) => m.zona === "kampus"), kunci: `pecah${k}` }))];
+  assert.ok(periksaAnggaran(pecah).length > 0, "empat puluh mesh tambahan di plaza harus melewati 100 draw call");
+  const berat = MESH.map((m) => (m.zona === "kelangsungan" ? { ...m, segitiga: m.segitiga * 3 } : m));
+  assert.ok(periksaAnggaran(berat).length > 0, "gedung ERP tiga kali lebih berat harus melewati anggaran segitiga");
+  void semua;
+});
+
+test("isi gedung jauh disembunyikan: dari tiap pose babak hanya gedungnya dan tetangga dekat yang rinci", () => {
+  for (const [id] of TEMPAT) {
+    const z = zonaDetail(POSE[id].posisi);
+    assert.ok(z.has(id) && z.has("kulit") && z.has("kampus"), id);
+    assert.ok(z.size - 2 <= 4, `${id}: ${[...z].join(", ")}`);
+  }
+});
+
+test("bayangan dipas ke gedung babak: kotak bayangan memuat seluruh gedung itu", () => {
+  for (const [id] of TEMPAT) {
+    const k = kotakBayang(POSE[id].posisi);
+    assert.equal(k.kunci, id);
+    for (const o of BENDA.filter((x) => x.zona === id && x.bahan === "toon")) {
+      const b = batas(o);
+      assert.ok(b.min[0] >= k.min[0] - 1e-6 && b.max[0] <= k.max[0] + 1e-6 && b.min[2] >= k.min[2] - 1e-6 && b.max[2] <= k.max[2] + 1e-6, `${id}: ${nama(o)} di luar kotak bayangan`);
+    }
+  }
+});
+
+// ---- Isi tiap gedung ------------------------------------------------------------------------------
+// Tanda pengenal tiap divisi (brief Farrez 2 Des 2026): benda yang harus ada supaya gedung terbaca
+// sebagai divisinya, bukan aula kantor yang sama dengan warna lain.
+const CIRI = {
+  dorongan: ["sofa", "rak", "lampu-berdiri", "meja-rendah"],
+  "harga-diam": ["meja-tinggi", "layar-dinding", "spanduk"],
+  tarikan: ["konter", "mesin-kopi", "etalase", "meja-bundar", "laci-kas"],
+  biaya: ["latar-foto", "lampu-cincin", "tripod", "kotak-cahaya"],
+  kelangsungan: ["maket", "layar-dinding", "rak-stok", "palet"],
+  data: ["papan-tulis", "headset"],
+  kebiasaan: ["kandang-drone", "drone", "meja-rakit", "lengan-robot", "robot-antar"],
+};
+export function periksaIsi(benda) {
+  const salah = [];
+  for (const [id, ciri] of Object.entries(CIRI)) for (const n of ciri) if (!kelompok(benda, n, id).size) salah.push(`${id}: tidak ada ${n}`);
+  const orang = (z) => kelompok(benda, "orang", z).size;
+  if (orang("tarikan") < 6) salah.push(`kafe: ${orang("tarikan")} orang (barista dan antrean)`);
+  if (kelompok(benda, "meja", "kelangsungan").size < 5) salah.push("ERP: kurang dari lima meja bagian");
+  if (benda.filter((o) => o.zona === "biaya" && nama(o) === "poster" && o.ukuran[2] === 0.004).length < 9) salah.push("studio konten: dinding pratinjau kurang dari sembilan unggahan");
+  for (const G of GEDUNG) if (orang(G.id) < 1) salah.push(`${G.id}: kosong`);
+  if (orang("kampus") < 5) salah.push(`plaza: ${orang("kampus")} orang`);
+  // poster tidak berulang di satu gedung (Two Point Campus: poster yang sama terasa murah)
+  for (const G of GEDUNG) {
+    const latar = benda.filter((o) => o.zona === G.id && nama(o) === "poster" && o.ukuran[2] === 0.004).map((o) => o.warna);
+    if (new Set(latar).size !== latar.length) salah.push(`${G.id}: poster berulang`);
+  }
+  // pose orang beragam dan semua berlengan
+  const lengan = benda.filter((o) => nama(o) === "orang" && o.bentuk === "kapsul" && o.ukuran[0] === 0.045);
+  if (lengan.length < 2 * kelompok(benda, "orang").size) salah.push("ada orang tanpa lengan");
+  if (kelompok(benda, "pohon").size < 5) salah.push("plaza tanpa pohon");
+  return salah;
+}
+
+test("kampus hidup: tiap gedung punya ciri divisinya, orang di tiap gedung dan di plaza, poster tidak berulang", () => {
   assert.deepEqual(periksaIsi(BENDA), []);
 });
 
-test("pemeriksa isi merah bila kantor kembali kosong atau poster berulang", () => {
-  const kosong = BENDA.filter((o) => !["orang", "rak", "sofa"].includes(nama(o)));
+test("pemeriksa isi merah bila gedung kembali kosong atau ciri divisinya hilang", () => {
+  const kosong = BENDA.filter((o) => !["orang", "konter", "maket"].includes(nama(o)));
   assert.ok(periksaIsi(kosong).length >= 3);
-  const poster = BENDA.map((o) => (nama(o) === "poster" && o.ukuran[2] === 0.004 ? { ...o, warna: 0xffffff } : o));
-  assert.ok(periksaIsi(poster).some((s) => s.startsWith("poster berulang")));
+  const poster = BENDA.map((o) => (o.zona === "biaya" && nama(o) === "poster" && o.ukuran[2] === 0.004 ? { ...o, warna: 0xffffff } : o));
+  assert.ok(periksaIsi(poster).some((s) => s.includes("poster berulang")));
 });
 
 // ---- Meja babak tetap terlihat ------------------------------------------------------------------

@@ -496,13 +496,13 @@ export const POSE = Object.fromEntries(
     return [id, { posisi: keDunia(id, k.d[0]), lihat: keDunia(id, k.d[1]), fov: FOV.lebar, tegak: { posisi: keDunia(id, k.h[0]), lihat: keDunia(id, k.h[1]), fov: FOV.tegak } }];
   }),
 );
-// Hero: dari plaza, di atas pejalan, menatap gedung pertama yang terbuka; menara dan atap merah gedung
-// lain di tepi bingkai. Garis lurus ke pose meja 1 masuk lewat sisi terbuka (blend).
+// Hero: dari atas plaza, menatap gedung pertama yang terbuka; plaza, menara, dan atap merah gedung
+// lain di bingkai. Garis lurus ke pose meja 1 masuk lewat sisi terbuka (blend).
 POSE.gerbang = {
-  posisi: [-6.8, 4.4, -13.2],
+  posisi: [0, 8.2, -17.5],
   lihat: [-10.4, 1.1, 0.4],
   fov: 44,
-  tegak: { posisi: [-7.2, 5.0, -14.6], lihat: [-10.6, 1.0, 0.2], fov: 58 },
+  tegak: { posisi: [-3.6, 10.5, -17.5], lihat: [-10.6, 1.0, 0.0], fov: 58 },
 };
 
 // Tablet berlayar sama di meja tarikan dan biaya: pintu masuk dan keluar perpindahan "masuk
@@ -828,8 +828,8 @@ export function batas(o) {
 // ---- Kampus: podium, plaza, menara -------------------------------------------------------------
 // Benda di luar gedung (zona "kampus"). Pohon dan lampu plaza lebih rendah dari jalur terbang (TERBANG.y),
 // dan tidak ada yang berdiri di lajur masuk gedung (tests/stasiun-jalur.test.mjs).
-const POHON_PLAZA = [[-2, -10.5], [9, -10.5], [21, -10.5], [37, -12.5], [-15.6, -5.4], [41, -2.4]];
-const LAMPU_PLAZA = [[3.5, -12.6], [15.5, -8.4], [27.5, -12.6], [-13.5, -8.4]];
+const POHON_PLAZA = [[-2, -10.5], [9, -10.5], [21, -10.5], [37, -24.5], [-23, -3.4], [41, -2.4]];
+const LAMPU_PLAZA = [[3.5, -12.6], [15.5, -8.4], [27.5, -12.6], [-20.2, -4.4]];
 function susunKampus(b, p) {
   const { x0, x1, z0, z1, tebal } = PODIUM;
   const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
@@ -868,8 +868,8 @@ function susunKampus(b, p) {
   p.orang(b.akar, -3.6, -6.0, false, W.hijau, { pose: "gelas", hadap: Math.PI });
   p.orang(b.akar, 25.4, -7.4, false, W.pink, { pose: "bicara", hadap: -2.6 });
   p.orang(b.akar, 26.0, -8.2, false, W.putih, { pose: "diam", hadap: 0.5 });
-  // meja payung kafe di depan gedung kafe
-  for (const x of [-16.4, -11.0])
+  // meja payung kafe di antara kafe dan studio konten, di luar lajur masuk keduanya
+  for (const x of [-7.6, -4.4])
     b.kelompok("payung", () => {
       b.silinder(0.2, 0.02, W.gelap, x, 0.01, -15.4);
       b.silinder(0.025, 0.7, W.gelap, x, 0.37, -15.4);
@@ -877,7 +877,7 @@ function susunKampus(b, p) {
       b.silinder(0.035, 1.43, W.putih, x, 0.75 + 0.715, -15.4);
       b.silinder(1.05, 0.08, W.pink, x, 2.22, -15.4);
     });
-  b.kelompok("gelas", () => b.silinder(0.04, 0.09, W.putih, -16.25, 0.795, -15.3));
+  b.kelompok("gelas", () => b.silinder(0.04, 0.09, W.putih, -7.45, 0.795, -15.3));
   // lapangan uji drone di depan gedung IoT: alas kuning bergaris, drone melayang, robot rover
   b.kelompok("alas-drone", () => {
     b.kotak(2.6, 0.02, 2.6, W.kuning, 34.2, 0.01, -7.4, b.akar, undefined, { bevel: 0 });
@@ -969,7 +969,7 @@ const ISI = {
     const zb = dalamBelakang(G);
     b.kelompok("layar-dinding", () => b.kotak(2.4, 1.36, 0.04, W.gelap, -1.4, 1.75, zb + 0.02, g, undefined, { bevel: 0 }));
     b.bidang(2.28, 1.24, "profil", "layar", -1.4, 1.75, zb + 0.039, g);
-    for (const [x, z] of [[-2.6, -0.9], [-0.5, 1.1]])
+    for (const [x, z] of [[-2.6, -0.9], [-3.0, 1.6]])
       b.kelompok("meja-tinggi", () => {
         b.silinder(0.22, 0.02, W.gelap, x, 0.01, z, g);
         b.silinder(0.035, 1.03, W.gelap, x, 0.535, z, g);
@@ -977,8 +977,8 @@ const ISI = {
       });
     p.orang(g, -3.32, -0.9, false, W.kuning, { pose: "bicara", hadap: -Math.PI / 2 });
     p.orang(g, -1.88, -0.9, false, W.ungu, { pose: "gelas", hadap: Math.PI / 2 });
-    p.orang(g, -1.22, 1.1, false, W.hijau, { pose: "laptop", hadap: -Math.PI / 2 });
-    p.orang(g, 0.22, 1.1, false, W.putih, { pose: "bicara", hadap: Math.PI / 2 });
+    p.orang(g, -3.72, 1.6, false, W.hijau, { pose: "laptop", hadap: -Math.PI / 2 });
+    p.orang(g, -2.28, 1.6, false, W.putih, { pose: "bicara", hadap: Math.PI / 2 });
     b.kelompok("spanduk", () => {
       b.kotak(0.85, 0.08, 0.28, W.gelap, -4.2, 0.04, 2.7, g, undefined, { bevel: 0 });
       b.kotak(0.8, 1.9, 0.03, W.biru, -4.2, 0.08 + 0.95, 2.7, g, undefined, { bevel: 0 });

@@ -27,17 +27,18 @@ const [X0, X1, Z0, Z1] = [GX[0][0], GX.at(-1)[0], GZ[0][0], GZ.at(-1)[0]];
 const DIAG = [[-500, 40], [-42, -440]];
 const PINTU = [0, 9];
 export const KOTA_RECT = { x0: X0, x1: X1, z0: Z0, z1: Z1 };
-// Tapak gedung klien (kulitGedung di kota.js) dan tingginya di atas trotoar: atap merah 7,8 m dari
-// lantai kantor, trotoar di -2,2.
-export const KANTOR_TAPAK = { x0: -20, x1: 20, z0: -4, z1: 4 };
+// Tapak kampus studio klien (podium lantai.js, ADR 0040) dan tinggi landmark-nya di atas trotoar: 7,8 m
+// dari atas podium, trotoar di -2,2.
+export const KANTOR_TAPAK = { x0: -26, x1: 51, z0: -27, z1: 5 };
 export const KANTOR_TINGGI = 2 * TINGGI_LANTAI + 0.6 - (1.4 - TINGGI_LANTAI);
 const PUSAT = [-270, -200];
 const RADIUS = 450;
 const RADIUS_KANTOR = 144;
 const BATAS_KANTOR = 8;
-// Pelataran kantor: tubuh gedung, halaman belakang, dan plaza di sayap timur (lot di sana dibuang).
-const RESERVASI = [{ x0: -26, x1: 26, z0: -13, z1: 7 }, { x0: 28, x1: 51, z0: -13, z1: 7 }];
-export const PLAZA = { x0: 28, x1: 51, z0: -13, z1: 7 };
+// Pelataran kampus: podium sampai tepi blok depan (lot dan pohon halaman di sana dibuang). Plaza kampus
+// digambar lantai.js di atas podium.
+const RESERVASI = [{ x0: KANTOR_TAPAK.x0, x1: KANTOR_TAPAK.x1, z0: KANTOR_TAPAK.z0, z1: 7 }];
+export const PLAZA = { x0: -17, x1: 43, z0: -17, z1: -4 };
 const TAMAN = new Set(["3,5", "5,3", "2,3", "1,5"]);
 
 const SUNGAI_TITIK = Array.from({ length: (SUNGAI.z1 - SUNGAI.z0) / 20 + 1 }, (_, i) => [sungaiX(SUNGAI.z0 + i * 20), SUNGAI.z0 + i * 20]);
@@ -186,10 +187,13 @@ export function buatTata() {
     if (dalam.x1 - dalam.x0 >= 12 && dalam.z1 - dalam.z0 >= 12) {
       halaman.push(dalam);
       tanam(dalam, 15, id + 500);
+      // pohon halaman yang tajuknya masuk pelataran kampus dibuang
+      for (let k = pohon.length - 1; k >= 0; k--) {
+        const [px, pz, d] = pohon[k];
+        if (RESERVASI.some((r) => px > r.x0 - d / 2 && px < r.x1 + d / 2 && pz > r.z0 - d / 2 && pz < r.z1 + d / 2)) pohon.splice(k, 1);
+      }
     }
   });
-  // plaza kantor: pohon di tepi dan di tengah, pelataran pasir di kota.js
-  for (const [x, z] of [[33, -9], [46, -9], [33, 2], [46, 2]]) pohon.push([x, z, 8.5]);
 
   // ---- Graf jalan -----------------------------------------------------------------------------
   const simpul = [];

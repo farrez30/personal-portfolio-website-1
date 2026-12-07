@@ -43,24 +43,24 @@ test("susunan kota tetap sama di tiap muat (acak deterministik)", () => {
   assert.equal(susunKota(), K, "dibuat sekali, dipakai ulang");
 });
 
-test("gedung klien di tepi depan bloknya, fasad jendela menghadap jalan", () => {
+test("kampus klien di tepi depan bloknya: podium 2 m di belakang tepi blok, tidak ada gedung atau pohon kota di pelatarannya", () => {
   const blok = K.kotak.filter((b) => b[4] === 1 && b[3] > 100 && Math.abs(b[0]) < 70 && b[2] < 0 && b[2] + b[5] / 2 > 0).at(0);
   assert.ok(blok, "pad blok kantor");
   assert.ok(Math.abs(blok[1] + 0.5 - TANAH) < 1e-9, "atas trotoar di TANAH");
-  // fasad di z = 4, tepi blok 3 m di depannya, garis tengah jalan 8 m lagi
-  assert.ok(Math.abs(blok[2] + blok[5] / 2 - (4 + 3)) < 1e-9);
-  assert.equal(JALAN_DEPAN.z, 4 + 3 + 8);
+  // tepi podium di z = 5, tepi blok 2 m di depannya, garis tengah jalan 8 m lagi
+  assert.ok(Math.abs(blok[2] + blok[5] / 2 - (PODIUM.z1 + 2)) < 1e-9);
+  assert.equal(JALAN_DEPAN.z, PODIUM.z1 + 2 + 8);
   const depan = K.tata.jalan.find((r) => r.a[1] === JALAN_DEPAN.z && r.b[1] === JALAN_DEPAN.z && !r.pintu);
   assert.equal(depan.lebar, JALAN_DEPAN.lebar, "jalan depan kolektor yang dipakai naskah");
-  // di blok klien tidak ada gedung atau pohon lain yang menabrak gedung klien
-  const gedung = { min: [-LANTAI.lebar / 2, -TINGGI_LANTAI, -4], max: [LANTAI.lebar / 2, 2 * TINGGI_LANTAI + 0.6, 4.5] };
-  const tabrak = BATAS.filter((b) => b.min[1] > TANAH - 0.01 && potong(gedung, b));
+  // tidak ada gedung, atap, atau pohon kota di atas pelataran kampus (sampai puncak suar)
+  const pelataran = { min: [PODIUM.x0, TANAH + 0.01, PODIUM.z0], max: [PODIUM.x1, 16, PODIUM.z1] };
+  const tabrak = BATAS.filter((b) => b.min[1] > TANAH - 0.01 && potong(pelataran, b));
   assert.deepEqual(tabrak, []);
-  // celah jendela lantai kantor ada di lantai 2 kulit gedung (lantai 1 dan 3 berpita merah)
+  // blok kantor tetap berisi gedung kota lain di belakang dan di samping kampus
+  assert.ok(K.tata.bangunan.filter((b) => b.blok === K.tata.kantor.blok).length >= 3);
+  // kulit gedung klien lama kosong: kampus digambar lantai.js
   const { bawah, atas } = kulitGedung();
-  const sisiDepan = [...bawah, ...atas].filter((o) => o.m[14] === 4).map(batas);
-  for (const b of sisiDepan) assert.ok(b.max[1] <= 0 + 1e-9 || b.min[1] >= TINGGI_LANTAI - 0.3 - 1e-9, "tidak ada kulit depan di depan jendela lantai 2");
-  assert.ok(CELAH_JENDELA[1] - CELAH_JENDELA[0] > 7);
+  assert.equal(bawah.length + atas.length, 0);
 });
 
 test("dari bidikan kota (lebar dan tegak) atap dan fasad gedung klien tidak tertutup gedung lain", () => {

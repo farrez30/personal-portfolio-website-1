@@ -247,3 +247,24 @@ Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terj
   itu setiap uji wajib menerima status 200 atau 400, dan penyedia menyamar sebagai pengunjung lain lewat
   `x-klien-ip` (dipercaya hanya bersama kunci proxy). Lain kali, uji keamanan selalu memastikan server benar-benar
   menjawab sebelum menilai isinya.
+- **Putaran "terpendek" berbalik arah saat dua arah pandang hampir berlawanan** (7 Des 2026, kampus studio).
+  Jalur orbit meja konten ke gedung ERP memutar pandangan dengan `atan2` selisih yaw yang dihitung ulang tiap
+  bingkai dari posisi kamera yang bergerak. Begitu selisihnya lewat 180 derajat, tandanya berbalik dan pandangan
+  melompat 73 derajat dalam satu bingkai (`tests/stasiun-kamera.test.mjs`). Lain kali, arah putar dikunci ke arah
+  putar di satu titik acuan (`tatapKe(..., acuan)` di `naskah.js`), dan jendela putarnya dibuat cukup lebar
+  supaya puncaknya di bawah 6 derajat per bingkai.
+- **Pemeriksa jarak atap harus memakai tapak atap, bukan tapak gedung** (7 Des 2026). Atap kampus hanya menutup
+  separuh belakang. Pemeriksa yang memakai seluruh tapak gedung menandai kamera yang turun lewat separuh depan
+  yang terbuka, padahal itu jalan masuk yang benar. Pemeriksa yang benar juga diuji dengan jalur rusak (melintang
+  setinggi atap, menyerempet dinding) supaya terbukti bisa merah.
+- **Derek naik di atas posisi kamera, bukan di atas meja** (7 Des 2026). Meja babak duduk di bawah atap; garis
+  serong dari kamera ke atas meja menyeret tepi atap (0,4 m di bawah puncaknya). Naik tegak lewat bagian yang
+  tak beratap dulu, baru bergeser di atas.
+- **Whip menoleh ke ambang gedung tujuan, bukan ke mejanya** (7 Des 2026). Di lembar kontak per 0,1 detik, whip
+  situs ke kafe menatap dinding biru polos 0,6 detik: meja kafe ada di balik dinding samping gedung situs. Tes
+  lama hanya mengukur sudut putar, jadi lolos. Lain kali, sasaran toleh adalah titik di sisi terbuka gedung
+  tujuan setinggi mejanya, dan pandangan bergeser ke meja selama terbang. Tes "lewat lalu balik" menjumlah putaran
+  yaw per langkah: putaran lebih dari 180 derajat yang lewat sasaran justru mendekat lagi ke arah awal.
+- **Pohon, lampu, dan payung plaza dicek di lembar kontak, bukan hanya oleh tes tembus** (7 Des 2026). Tes
+  menjaga jarak kamera ke benda, tetapi pohon setinggi 3,5 m tetap bisa memenuhi bingkai selama 0,2 detik saat
+  kamera turun di dekatnya. Benda plaza ditaruh di luar lajur keluar dan masuk tiap gedung.
