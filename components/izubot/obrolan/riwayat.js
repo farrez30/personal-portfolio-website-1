@@ -7,7 +7,7 @@ export const MAKS_PESAN = 50;
 const VERSI = 1;
 
 export function kosong(bahasa = "en", kini = Date.now()) {
-  return { versi: VERSI, bahasa, sesi: null, token: null, kedaluwarsa: kini + UMUR_MS, pesan: [], kenal: null, tanyaKenal: false };
+  return { versi: VERSI, bahasa, sesi: null, token: null, kedaluwarsa: kini + UMUR_MS, pesan: [], kenal: null, tanyaKenal: false, bahasaPilih: false };
 }
 
 // Baca dari penyimpanan; rusak, versi lain, atau kedaluwarsa = mulai baru.
@@ -15,7 +15,10 @@ export function muat(simpanan, bahasa = "en", kini = Date.now()) {
   try {
     const x = JSON.parse(simpanan.getItem(KUNCI) ?? "null");
     if (!x || x.versi !== VERSI || !Array.isArray(x.pesan) || !(x.kedaluwarsa > kini)) return kosong(bahasa, kini);
-    return { ...kosong(bahasa, kini), ...x, pesan: x.pesan.slice(-MAKS_PESAN) };
+    const d = { ...kosong(bahasa, kini), ...x, pesan: x.pesan.slice(-MAKS_PESAN) };
+    // Bahasa tersimpan hanya dipakai bila pengunjung memilihnya lewat tombol EN/ID. Kalau tidak, ia hanya sisa
+    // kunjungan ke halaman berbahasa lain, dan pertanyaan di /en dijawab bahasa Indonesia.
+    return d.bahasaPilih === true ? d : { ...d, bahasa };
   } catch {
     return kosong(bahasa, kini);
   }
