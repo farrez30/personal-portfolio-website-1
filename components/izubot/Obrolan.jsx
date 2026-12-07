@@ -229,7 +229,7 @@ export default function Obrolan({ bahasaAwal, terbuka, onTutup, onReaksi }) {
         <h2 className="obrolan__judul">{T.judul}</h2>
         <div className="obrolan__bahasa" role="group" aria-label={T.bahasa}>
           {["en", "id"].map((b) => (
-            <button key={b} type="button" aria-pressed={bahasa === b} onClick={() => ubah((d) => ({ ...d, bahasa: b }))}>
+            <button key={b} type="button" aria-pressed={bahasa === b} onClick={() => ubah((d) => ({ ...d, bahasa: b, bahasaPilih: true }))}>
               {b.toUpperCase()}
             </button>
           ))}

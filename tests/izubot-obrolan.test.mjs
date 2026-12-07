@@ -90,13 +90,23 @@ const penyimpanan = () => {
   return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
 };
 
+test("riwayat: bahasa yang tersimpan dari halaman lain tidak menimpa bahasa halaman (7 Des 2026: pertanyaan di /en dijawab bahasa Indonesia)", () => {
+  const s = penyimpanan();
+  const t0 = 1_000_000;
+  simpan(s, { ...kosong("id", t0), pesan: [{ id: "a", peran: "tamu", teks: "halo" }] });
+  const m = muat(s, "en", t0 + 1000);
+  assert.equal(m.bahasa, "en", "tanpa pilihan pengunjung, bahasa mengikuti halaman");
+  assert.equal(m.pesan.length, 1, "pesan tetap ada");
+  assert.equal(kosong("en", t0).bahasaPilih, false);
+});
+
 test("riwayat: bertahan saat dimuat ulang, hilang setelah 7 hari", () => {
   const s = penyimpanan();
   const t0 = 1_000_000;
-  const d = { ...kosong("id", t0), pesan: [{ id: "a", peran: "tamu", teks: "halo" }] };
+  const d = { ...kosong("id", t0), bahasaPilih: true, pesan: [{ id: "a", peran: "tamu", teks: "halo" }] };
   simpan(s, d);
   assert.equal(muat(s, "en", t0 + 1000).pesan.length, 1);
-  assert.equal(muat(s, "en", t0 + 1000).bahasa, "id", "bahasa pilihan pengunjung ikut tersimpan");
+  assert.equal(muat(s, "en", t0 + 1000).bahasa, "id", "bahasa yang dipilih pengunjung lewat tombol EN/ID ikut tersimpan");
   assert.equal(muat(s, "en", t0 + UMUR_MS + 1).pesan.length, 0);
 });
 
