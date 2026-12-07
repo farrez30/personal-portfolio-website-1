@@ -71,7 +71,12 @@ const LAIN = [
 	'PiArrowsOutSimpleBold',
 	'PiDesktopBold',
 	'PiGlobeBold',
-	'PiSkipBackFill'
+	'PiSkipBackFill',
+	// Chat Izubot (slice 9).
+	'PiPaperPlaneRightBold',
+	'PiThumbsUpBold',
+	'PiThumbsDownBold',
+	'PiTrashBold'
 ];
 
 /** @type {Record<string, {viewBox: string, jalur: string[]}>} */

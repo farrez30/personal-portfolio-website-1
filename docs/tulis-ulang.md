@@ -223,6 +223,28 @@ until slice 7 moves the shared folders; the Light-mode `--p` motion replaces the
 a scroll handler (not compared); the archive is not in the CI gate budget (`anggaran.json` has only the baseline
 pages).
 
+## Slice 9 status (8 Dec 2026)
+
+Done in code: the Izubot chat (ADR 0045-0049, 0057, 0061, 0064) on the new stack. `web/src/lib/izubot/Izubot.svelte`
+(the chalk robot: launcher, transitions, drag, activities, going home) and `Obrolan.svelte` (the chat panel: session,
+Turnstile, SSE answers, thumbs, "get to know me", clearing), mounted in `+layout.svelte`. The plain modules in
+`components/izubot/` and its CSS are imported by path and not changed. The site route `/api/izubot/{sesi,tanya,umpan,
+kenal,hapus}` is `web/src/lib/server/izubot.js`: it forwards to the Rust API through `lib/izubot/api.js` (same module as
+the old site: Origin check, 4 KB body cap, proxy key, visitor IP, session header shape check) and streams SSE without
+buffering. The Turnstile site key is read when the server runs (`TURNSTILE_SITE_KEY`, or the old
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) and reaches the page through `+layout.server.js`; only the Cloudflare test key
+is used when it is empty in dev.
+
+Checked: the launcher, Izubot coming out, the chat panel with its icons and suggestions in the browser pane, no console
+errors; with a fake API behind the real SvelteKit server, JSON passes with the proxy key, a four-event SSE stream arrives
+event by event, a foreign Origin answers 403, an unknown action 404 and GET 405. Tests: 442 in total (45 new for the
+panel, 17 for the robot, 14 for the route and key, one `it.fails` that pins a CRLF split-chunk bug in the old `sse.js`,
+which the Izubot server does not trigger because it writes LF).
+
+Not proven: Turnstile in a real browser session (the pane could not load the Cloudflare widget, so the panel showed its
+"could not check this browser, try again" state), a full answer from the real API and model, motion frame by frame (the
+transitions and activities were read from code, not compared with the old site), dragging and throwing the robot.
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of
