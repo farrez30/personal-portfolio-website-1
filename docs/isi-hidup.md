@@ -59,6 +59,28 @@ call (pass normal dan pass warna). Cara isi hidup menjaganya:
 Ukur: `node scripts/ukur-stasiun.mjs <url> 390x844 --keluar <folder> [--kontak --langkah 50]`; bandingkan dengan dunia
 tanpa isi lewat `?tanpa-isi` (hanya di mode `?uji-stasiun`).
 
+## Hasil ukur (8 Des 2026, HP 390 x 844, DPR 2, Chrome headless SwiftShader)
+
+Draw call terbanyak per perpindahan antar babak (`window.__stasiunUji.waktu`, jam beku per 100 ms). "Tanpa isi" =
+`?uji-stasiun&tanpa-isi`.
+
+| perpindahan | tanpa isi | isi penuh, belum dipangkas | isi hidup sekarang |
+| --- | --- | --- | --- |
+| gerbang ke dorongan | 29 | 113 | 43 |
+| dorongan ke harga-diam | 29 | 67 | 48 |
+| harga-diam ke tarikan | 29 | 96 | 72 |
+| tarikan ke biaya | 31 | 103 | 48 |
+| biaya ke kelangsungan | 29 | 35 | 36 |
+| kelangsungan ke data | 29 | 64 | 46 |
+| data ke kebiasaan | 46 | 79 | 76 |
+| kebiasaan ke ramai | 46 | 83 | 63 |
+| ramai ke langkah-kecil | 53 | 82 | 71 |
+| langkah-kecil ke penutup | 73 | 73 | 73 |
+| penutup ke modul-lab | 40 | 40 | 40 |
+
+Tiga pemangkas yang menurunkannya: isi digambar hanya bila kamera dalam 12 m dari tapak gedung (`JARAK_ISI`), bayangan
+lantai tokoh satu `InstancedMesh`, dan papan di luar 9 m (`JARAK_TINTA`) hanya digambar di pass warna.
+
 ## Letak di gedung (`lantai.js PANGGUNG`)
 
 - tiap gedung: satu skenario (`skenario`, letak setempat gedung `x`, `z`, putar `ry`) dan/atau sel aktivitas katalog (`sel`);
