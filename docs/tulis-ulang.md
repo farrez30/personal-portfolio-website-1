@@ -162,6 +162,19 @@ Done in code, not yet closed: **the "an admin edit shows after deploy" test is b
 - To finish: the proxy serves `/api/v3` and `/api/graphql` and `GET /auth`; set `ADMIN_API_ASAL` on
   `farrez-web` (production); edit one value at `/admin`; check the commit lands on `master` and the deploy shows it.
 
+## Slice 5 status (7 Dec 2026)
+
+Done in code (ADR 0065, not `vercel.json`: Farrez chose ayam-pod as the host). `web/src/lib/zona.js` plus a
+`zonaLama` handle in `hooks.server.js`: `/lab/<zona>/...` and `/bank/...` are proxied to the zone projects (rules
+from `content/lab.js` and `content/bank.js`), `/lab/<zona>` redirects to the hub, `/en|id/v5` redirects (308) to the
+home, `/en|id/contoh-lapisan` to the home (307), `/api/bank/{masuk,sesi,keluar}` forward to the Rust API
+(`web/src/lib/server/bank.js`). `web/src/lib/url-lama.test.js` reads the old `app/` tree and fails on any old URL
+that is neither a route, a hook rule nor a listed gap.
+
+Gaps, on purpose: `/arsip/cd` (slice 8), `/api/izubot/*` (slice 9), `/api/google/*` and Payload REST (retire with
+Payload). `/api/bank/sesi` answers guests only until the owner login exists. Not proven: the zone proxy against the
+real zone projects (tests use a fake `fetch`), and anything on ayam-pod (the build still uses adapter-vercel).
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of

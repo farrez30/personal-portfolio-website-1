@@ -77,3 +77,32 @@ describe('/admin', () => {
 		expect((await minta('/administrasi')).status).toBe(307);
 	});
 });
+
+describe('alamat situs lama', () => {
+	test('/en/v5 dialihkan permanen ke /en dengan query', async () => {
+		const r = await minta('/en/v5?proyek=x');
+		expect(r.status).toBe(308);
+		expect(r.lokasi).toBe('/en?proyek=x');
+	});
+	test('akar zona lab dialihkan ke hub', async () => {
+		const r = await minta('/lab/flash-sale');
+		expect(r.status).toBe(307);
+		expect(r.lokasi).toBe('/lab');
+	});
+	test('halaman zona diteruskan ke zona, tidak diberi awalan bahasa', async () => {
+		const asli = globalThis.fetch;
+		/** @type {string[]} */ const dipanggil = [];
+		globalThis.fetch = /** @type {any} */ ((/** @type {any} */ u) => { dipanggil.push(String(u)); return Promise.resolve(new Response('zona', { status: 200 })); });
+		try {
+			const r = await minta('/bank/masuk?galat=salah');
+			expect(r.status).toBe(200);
+			expect(dipanggil[0]).toMatch(/\/bank\/masuk\?galat=salah$/);
+			expect(r.sampai).toEqual([]);
+		} finally { globalThis.fetch = asli; }
+	});
+	test('/api/* tidak dialihkan ke bahasa', async () => {
+		const r = await minta('/api/bank/sesi');
+		expect(r.status).toBe(200);
+		expect(r.sampai).toEqual(['/api/bank/sesi']);
+	});
+});

@@ -5,7 +5,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	// Folder situs lama yang dibaca lewat path sampai cut-over (ADR 0050).
-	server: { fs: { allow: ['../app', '../components', '../content', '../public'] } },
+	server: { fs: { allow: ['../app', '../components', '../content', '../lib', '../public'] } },
 	// Modul dunia di ../components mengimpor three; tanpa dedupe Vite mencarinya dari folder
 	// modul itu (node_modules akar repo), yang tidak dipasang di build Vercel (npm ci --prefix web).
 	resolve: { dedupe: ['three'] },
