@@ -1,8 +1,12 @@
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import adapter from '@sveltejs/adapter-vercel';
+import adapterVercel from '@sveltejs/adapter-vercel';
+import adapterNode from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+
+// ADAPTER=node membangun untuk ayam-pod (ADR 0066, deploy/web/); tanpa itu tetap Vercel seperti sebelumnya.
+const adapter = process.env.ADAPTER === 'node' ? adapterNode({ out: 'build' }) : adapterVercel();
 
 export default defineConfig({
 	// Folder situs lama yang dibaca lewat path sampai cut-over (ADR 0050).
@@ -25,7 +29,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
+			adapter,
 			// Gambar, CV, dan penjelas lab dibaca dari public/ situs lama sampai cut-over (ADR 0050),
 			// jadi tidak ada salinan 200 MB. noindex datang dari meta dan header (hooks.server.js).
 			files: { assets: '../public' }
