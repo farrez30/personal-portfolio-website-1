@@ -92,8 +92,10 @@ function kafe(api) {
   function perbaruiPelanggan(p, waktu, dt) {
     const o = p.o; p.t -= dt;
     switch (p.fase) {
-      case "luar": o.pos[0] = MASUK[0]; o.pos[1] = MASUK[1]; o.gerak = 0; o.peran = null; o.keadaan = null; o.bawa = null;
-        if (p.t <= 0 && antre.length < ANTRE.length - 1) { antre.push(p); atur(p, "antre"); o.keadaan = "antre"; }
+      // SITUS: pelanggan yang belum masuk tidak digambar (isiHidup.js membaca o.tersembunyi); di galeri previs mereka
+      // menumpuk di titik masuk di luar bingkai, di gedung situs titik itu ada di dalam ruangan.
+      case "luar": o.pos[0] = MASUK[0]; o.pos[1] = MASUK[1]; o.gerak = 0; o.peran = null; o.keadaan = null; o.bawa = null; o.tersembunyi = true;
+        if (p.t <= 0 && antre.length < ANTRE.length - 1) { antre.push(p); atur(p, "antre"); o.keadaan = "antre"; o.tersembunyi = false; }
         break;
       case "antre": {
         const i = antre.indexOf(p), tujuAntre = ANTRE[i + (st.kasir ? 1 : 0)]; // selama kasir melayani, antrean tertahan satu langkah

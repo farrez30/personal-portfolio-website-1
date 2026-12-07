@@ -71,50 +71,61 @@ function bahanNormalPapan(papan) {
   });
 }
 
-// ---- Menggabung objek statis ------------------------------------------------------------------------
+// ---- Menggabung mesh ---------------------------------------------------------------------------------
+// Satu objek previs bisa berisi puluhan mesh kecil (tiap warna bahan sendiri), dan tiap mesh = dua draw call di
+// situs (pass tinta dan pass warna). Mesh polos (toon atau basic tanpa tekstur) digabung per pemilik dan per bayangan
+// jadi satu mesh bervertex-color. Pemilik = leluhur terdekat yang dianimasikan (userData gerak, hidup, melayang,
+// asal, ditangan, kelola; objek yang berpindah utuh seperti troli dan forklift), atau akar bila tidak ada. Mesh
+// gabungan dipasang di bawah pemiliknya dengan matriks relatif pemilik, jadi ikut bergerak bersama pemilik.
+// Mesh yang dirinya sendiri ditandai animasi, berhook onBeforeRender (kedalaman papan, kursi), bertekstur, atau
+// transparan tidak disentuh.
 const NOL = THREE.Object3D.prototype.onBeforeRender;
 const vwarna = new THREE.Color();
+const bendera = (o) => { const u = o.userData ?? {}; return !!(u.gerak || u.hidup || u.melayang || u.asal || u.ditangan || u.kelola); };
 export function rapatkanStatis(akar, { toon, lampu }) {
   akar.updateMatrixWorld(true);
-  const balik = akar.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
-  const dinamis = (c) => {
-    for (let p = c; p && p !== akar; p = p.parent) {
-      const u = p.userData ?? {};
-      if (u.gerak || u.hidup || u.melayang || u.asal || u.ditangan || u.kelola || p.onBeforeRender !== NOL) return true;
-      if (p.parent === akar && BERPINDAH.has(u.jenis)) return true;
-    }
-    return false;
+  const pemilikDari = (c) => {
+    for (let p = c.parent; p && p !== akar; p = p.parent) if (bendera(p) || (p.parent === akar && BERPINDAH.has(p.userData?.jenis))) return p;
+    return akar;
   };
-  const wadah = { "toon|1": [], "toon|0": [], lampu: [] }, buang = [];
+  const wadah = new Map(), buang = [], m4 = new THREE.Matrix4();
   akar.traverse((c) => {
-    if (!c.isMesh || !c.visible || c.userData?.cahayaObjek) return;
+    if (!c.isMesh || !c.visible || c.userData?.cahayaObjek || bendera(c) || c.onBeforeRender !== NOL) return;
     const m = c.material;
     if (Array.isArray(m) || m.map || m.transparent || m.side === THREE.DoubleSide || c.isInstancedMesh || c.isSkinnedMesh) return;
     const jenis = m.isMeshToonMaterial ? `toon|${c.castShadow ? 1 : 0}` : m.isMeshBasicMaterial ? "lampu" : null;
-    if (!jenis || dinamis(c)) return;
+    if (!jenis) return;
+    // objek yang tampil dan hilang bersama induknya (visible = false di grup) ikut induknya, jadi aman
+    const pemilik = pemilikDari(c);
+    if (!wadah.has(pemilik)) wadah.set(pemilik, { toon0: [], toon1: [], lampu: [], balik: pemilik.matrixWorld.clone().invert() });
+    const w = wadah.get(pemilik);
     const g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
     for (const n of Object.keys(g.attributes)) if (!["position", "normal"].includes(n)) g.deleteAttribute(n);
     if (!g.attributes.normal) g.computeVertexNormals();
-    g.applyMatrix4(m4.multiplyMatrices(balik, c.matrixWorld));
+    g.applyMatrix4(m4.multiplyMatrices(w.balik, c.matrixWorld));
     const n = g.attributes.position.count, rgb = new Float32Array(n * 3);
     vwarna.copy(m.color);
     for (let i = 0; i < n; i++) { rgb[i * 3] = vwarna.r; rgb[i * 3 + 1] = vwarna.g; rgb[i * 3 + 2] = vwarna.b; }
     g.setAttribute("color", new THREE.BufferAttribute(rgb, 3));
-    wadah[jenis].push(g);
+    w[jenis === "lampu" ? "lampu" : jenis === "toon|1" ? "toon1" : "toon0"].push(g);
     buang.push(c);
   });
   for (const c of buang) c.parent.remove(c);
-  for (const [jenis, geo] of Object.entries(wadah)) {
-    if (!geo.length) continue;
-    const mesh = new THREE.Mesh(mergeGeometries(geo), jenis === "lampu" ? lampu : toon);
-    mesh.name = `isi:${jenis}`;
-    mesh.castShadow = jenis === "toon|1";
-    mesh.receiveShadow = jenis !== "lampu";
-    mesh.userData.statis = true;
-    geo.forEach((x) => x.dispose());
-    akar.add(mesh);
+  let jumlah = 0;
+  for (const [pemilik, w] of wadah) {
+    for (const [kunci, geo] of [["toon1", w.toon1], ["toon0", w.toon0], ["lampu", w.lampu]]) {
+      if (!geo.length) continue;
+      const mesh = new THREE.Mesh(mergeGeometries(geo), kunci === "lampu" ? lampu : toon);
+      mesh.name = `isi:${kunci}`;
+      mesh.castShadow = kunci === "toon1";
+      mesh.receiveShadow = kunci !== "lampu";
+      mesh.userData.statis = true;
+      geo.forEach((x) => x.dispose());
+      pemilik.add(mesh);
+      jumlah++;
+    }
   }
-  return { digabung: buang.length };
+  return { digabung: buang.length, mesh: jumlah };
 }
 
 // ---- Isi hidup --------------------------------------------------------------------------------------
@@ -207,7 +218,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
 
   const bola = new THREE.Sphere(), saring = new THREE.Frustum(), pv = new THREE.Matrix4();
   let waktu = 0;
-  const perbaruiTokoh = (daftar, dt, kamera) => { for (const { w, o } of daftar) w.perbarui(o, waktu, kamera, dt); };
+  const perbaruiTokoh = (daftar, dt, kamera) => { for (const { w, o } of daftar) { w.g.visible = !o.tersembunyi; if (!o.tersembunyi) w.perbarui(o, waktu, kamera, dt); } };
 
   return {
     papanSemua,
@@ -247,7 +258,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
         perbaruiTokoh(g.tokoh, dt, kamera);
         g.skenario?.sesudah?.(waktu, dt);
         perbaruiObjek(g.objek, waktu, dt);
-        aktif.push(...g.tokoh);
+        for (const x of g.tokoh) if (!x.o.tersembunyi) aktif.push(x);
       }
       perbaruiTokoh(tokohKampus, dt, kamera);
       aktif.push(...tokohKampus);
