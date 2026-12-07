@@ -33,6 +33,25 @@ Wajib: `DATABASE_URL`, `BANK_KUNCI` (base64, minimal 32 byte). Sisanya opsional.
 | `IZUBOT_HOST_TAMBAHAN` | kosong | host tambahan (koma) yang boleh muncul di tautan jawaban, selain farrez.vercel.app, github.com, linkedin.com, wa.me |
 | `PEMAKAIAN_KUNCI` | kosong | Bearer untuk `GET /izubot/pemakaian` (minimal 32 karakter). Kosong berarti 404 |
 
+### Proxy admin Sveltia (`/auth`, `/api/v3/*`, `/api/graphql`)
+
+Login Google dan token GitHub App untuk `/admin` di situs (ADR 0051). Semua opsional; tanpa satu pun `ADMIN_*`
+rute-rutenya menjawab 503, terisi sebagian membuat server menolak naik. Cara kerja, kebijakan, dan panduan
+membuat klien Google dan GitHub App: `docs/admin-proxy.md`. Mengisi env: `scripts/cms/admin-env.ps1`.
+
+| Env | Keterangan |
+| --- | --- |
+| `ADMIN_EMAIL` | email Google yang boleh masuk, dipisah koma |
+| `ADMIN_GOOGLE_ID`, `ADMIN_GOOGLE_RAHASIA` | klien OAuth Google (project berstatus Testing) |
+| `ADMIN_SESI_KUNCI` | minimal 32 karakter; mengganti nilainya mencabut semua sesi |
+| `ADMIN_ASAL_API` | alamat https publik API ini, tanpa jalur; Google mengembalikan editor ke `<ini>/auth/google/callback` |
+| `ADMIN_ASAL_SITUS` | alamat https situs; satu-satunya asal CORS dan tujuan `postMessage` token |
+| `ADMIN_GH_APP_ID`, `ADMIN_GH_INSTALASI_ID` | angka |
+| `ADMIN_GH_KUNCI` / `ADMIN_GH_KUNCI_BERKAS` | PEM kunci privat app (satu baris dengan `\n`) atau jalur berkasnya |
+| `ADMIN_REPO`, `ADMIN_CABANG`, `ADMIN_JALUR` | bawaan `farrez30/personal-portfolio-website-1`, `master`, `web/content/,public/assets/unggahan/` |
+
+Uji proxy tidak butuh database: `cargo test -p portofolio-api --lib --test admin`.
+
 Data FAQ dan fakta publik untuk prompt ada di `izubot/faq.json` dan `izubot/fakta.md`, dibaca saat kompilasi.
 
 ## Uji

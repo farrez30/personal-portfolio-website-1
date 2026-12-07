@@ -5,6 +5,8 @@ use std::time::Duration;
 
 use base64::Engine;
 
+use crate::admin::KonfigAdmin;
+
 pub struct Config {
     pub database_url: String,
     pub bank_kunci: Vec<u8>,
@@ -18,6 +20,8 @@ pub struct Config {
     pub bank_jendela: Duration,
     pub db_maks_koneksi: u32,
     pub izubot: KonfigIzubot,
+    /// Proxy admin Sveltia (ADR 0051). `None` bila env ADMIN_* kosong.
+    pub admin: Option<KonfigAdmin>,
 }
 
 /// Obrolan Izubot. Semua opsional, supaya deploy bank yang sudah jalan tetap naik tanpa env baru.
@@ -224,6 +228,7 @@ impl Config {
             bank_jendela: Duration::from_secs(angka("BANK_JENDELA_DETIK", 900)?),
             db_maks_koneksi: angka("DB_MAKS_KONEKSI", 5)?,
             izubot: KonfigIzubot::dari_env()?,
+            admin: KonfigAdmin::dari_peta(&|n| std::env::var(n).ok())?,
         })
     }
 }
@@ -241,6 +246,7 @@ impl std::fmt::Debug for Config {
             .field("bank_jendela", &self.bank_jendela)
             .field("db_maks_koneksi", &self.db_maks_koneksi)
             .field("izubot", &self.izubot)
+            .field("admin", &self.admin)
             .finish()
     }
 }

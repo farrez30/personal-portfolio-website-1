@@ -44,3 +44,14 @@ stays as files in the repo, and I still sign in with Google like the current adm
 - Commits name the editor as author (set by the proxy), not the app bot.
 - The Google OAuth client sits in a project in Testing with only Farrez as test user, plus the allowlist.
 - Payload, its tables and the KodeBank collection retire after cut-over (ADR 0055).
+
+## Update, 8 Dec 2026: proxy built
+`crates/api/src/admin/` implements the proxy (guide: `docs/admin-proxy.md`). Choices made while building it:
+- The session token is a signed, expiring bearer token (12 h) handed to Sveltia through the Decap popup protocol; a
+  cookie is used only for the OAuth round trip (state, nonce, PKCE), because Sveltia sends its token in a header
+  and a cross-origin cookie would not reach `/api`.
+- The id_token comes straight from Google's token endpoint over TLS, so its signature is not re-checked (OpenID
+  Connect Core 3.1.3.7, step 6); issuer, audience, expiry, nonce, verified email and the allowlist are.
+- Beyond the plan: writes are limited to the content folders, REST is read-only (Sveltia 5.3.0 saves through
+  GraphQL), and the GraphQL body is parsed and checked, not forwarded blindly.
+- Open: popup `window.opener` across the Google hop, and a stable API hostname for the redirect URI.
