@@ -175,6 +175,33 @@ Gaps, on purpose: `/arsip/cd` (slice 8), `/api/izubot/*` (slice 9), `/api/google
 Payload). `/api/bank/sesi` answers guests only until the owner login exists. Not proven: the zone proxy against the
 real zone projects (tests use a fake `fetch`), and anything on ayam-pod (the build still uses adapter-vercel).
 
+## Slice 6 status (8 Dec 2026)
+
+Done in code: `.github/workflows/web.yml` runs on PRs that touch `web/`, `content/`, `messages/`, shared
+components or the workflow (not drafts, not `jalur-cepat`, `concurrency` cancels older runs, 20 min cap, no run on
+push to `master`): `npm ci`, `npm test` (Vitest, `render.test.js` and `imersif.test.js` already render the
+components per locale), `npm run build`, `vite preview`, then the baseline gate `web/scripts/gerbang/gerbang.mjs`.
+
+**Why the gate is not Lighthouse.** The baseline table was measured on Farrez's PC and the plan itself says to compare
+only runs from the same script on the same PC; a shared GitHub runner changes score, LCP and TBT by CPU load, so a
+Lighthouse gate there would either flake or need limits loose enough to catch nothing. The gate measures what does not
+depend on machine speed, in Chrome with a cold cache and a fresh context per run, median of 3: transfer KB, JS KB,
+request count, CLS, console errors, failed requests, document status, and for the Immersive home that
+`stasiun:siap` is reached. Limits are in `web/scripts/gerbang/anggaran.json`: bytes and JS may not exceed the baseline
+row, CLS must stay under 0.1 (stricter than the baseline's 0.297 and 0.714). Score, LCP, TBT and world-ready time are
+still measured with `ab.mjs` on the PC before the cut-over (slice 7). No new dependency: Chrome is driven over the
+DevTools Protocol with Node's built-in `WebSocket`; the runner's `google-chrome` is used.
+
+First local run (Chrome on Farrez's PC, `vite preview`, no compression, so bytes are an upper bound against the
+gzipped baseline): Light home 1,764 KB (limit 1,918), JS 229 (344), CLS 0; Immersive home 1,007 KB (1,708) to world
+ready, JS 452 (569), CLS 0.074; project page 303 KB (477), JS 211 (344), CLS 0; all with 0 console errors and the
+world ready. Proof the gate is not blind: with limits cut to 100 KB and 10 KB JS, and with `/en/proyek/tidak-ada`,
+it exits 1 and names each breach; with the server down (status 0) or a missing budget file it exits 1 as well; 30
+unit tests in `gerbang.test.js` cover the same with broken data.
+
+Not proven: the first run on a GitHub runner (Chrome path, WebGL under SwiftShader, timing). If the Immersive
+world-ready check flakes there, drop its `dunia` flag in `anggaran.json` before loosening any byte limit.
+
 ## Rules while both sites live in this repo
 
 - `components/stasiun/*.js`, the plain modules in `components/pembuka/` and `components/musik/` stay free of

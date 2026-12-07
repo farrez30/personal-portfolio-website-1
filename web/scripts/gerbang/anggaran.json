@@ -1,0 +1,8 @@
+{
+  "_catatan": "Batas dari tabel baseline docs/tulis-ulang.md (produksi b362aef, 3 Des 2026): byte dan JS tidak boleh melebihi baseline; CLS dipasang di 0,1 (batas 'baik' Core Web Vitals), lebih ketat dari baseline 0,297 dan 0,714. Skor, LCP, dan TBT Lighthouse tidak digerbang di CI (lihat docs/tulis-ulang.md, Slice 6).",
+  "skenario": [
+    { "nama": "beranda-ringan", "jalur": "/en", "mode": "ringan", "totalKbMaks": 1918, "jsKbMaks": 344, "clsMaks": 0.1, "permintaanMaks": 53 },
+    { "nama": "beranda-imersif", "jalur": "/en", "mode": "imersif", "dunia": true, "totalKbMaks": 1708, "jsKbMaks": 569, "clsMaks": 0.1, "permintaanMaks": 41 },
+    { "nama": "proyek-detail", "jalur": "/en/proyek/viralytics", "mode": "ringan", "totalKbMaks": 477, "jsKbMaks": 344, "clsMaks": 0.1, "permintaanMaks": 36 }
+  ]
+}
