@@ -15,7 +15,7 @@ the site, so it may be repeated to any visitor. Do not edit by hand.
 - WhatsApp: https://wa.me/6285884061543
 - LinkedIn: https://www.linkedin.com/in/farrez/
 - GitHub: https://github.com/farrez30
-- CV: https://farrez.vercel.app/assets/FarrezCV.pdf
+- CV: https://farrez.dev/assets/FarrezCV.pdf
 
 ## Projects (in the order the site shows them)
 - ERP for many clients (ERP, back-office; day job; in use; 2023 – 2026)

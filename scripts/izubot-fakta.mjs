@@ -38,7 +38,7 @@ export function susunFakta() {
   t(`- WhatsApp: https://wa.me/${situs.whatsapp}`);
   t(`- LinkedIn: ${situs.linkedin}`);
   t(`- GitHub: ${situs.github}`);
-  t(`- CV: https://farrez.vercel.app${situs.cv}`);
+  t(`- CV: https://farrez.dev${situs.cv}`);
   t("");
   t("## Projects (in the order the site shows them)");
   const urut = [...proyek].sort((a, b) => (URUTAN_PROYEK.indexOf(a.slug) + 99) % 99 - (URUTAN_PROYEK.indexOf(b.slug) + 99) % 99);

@@ -673,7 +673,7 @@ function tataBelakang(g, p, a, panel, locale) {
   const K = { ...TATA_BAWAAN.kredit, ...t.kredit };
   const tahun = (String(p.periode).match(/\d{4}(?!.*\d{4})/) ?? [""])[0];
   g.font = `400 ${6 * s}px ${fontMono()}`;
-  const kredit = `© ${tahun} Farrez Al Hakim. farrez.vercel.app`;
+  const kredit = `© ${tahun} Farrez Al Hakim. farrez.dev`;
   // Latar polos opsional untuk sampul belakang yang ramai sampai tepi bawah.
   if (K.kotak) {
     const lebar = g.measureText(kredit).width;

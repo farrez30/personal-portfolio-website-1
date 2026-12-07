@@ -50,7 +50,7 @@ const GILIRAN_DISIMPAN: i64 = 10;
 const AMBANG_CADANGAN: f64 = 0.35;
 const MAKS_RINGKASAN: usize = 600;
 const AWAL_RINGKASAN: &str = "Earlier the visitor asked: ";
-const HOST_DIIZINKAN: [&str; 4] = ["farrez.vercel.app", "github.com", "linkedin.com", "wa.me"];
+const HOST_DIIZINKAN: [&str; 5] = ["farrez.dev", "farrez.vercel.app", "github.com", "linkedin.com", "wa.me"];
 
 pub const TARGET_GULIR: [&str; 6] = ["atas", "cerita", "kerja", "teknologi", "klien", "kontak"];
 pub const PETUNJUK: [&str; 7] = [

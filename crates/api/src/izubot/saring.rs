@@ -326,7 +326,7 @@ mod uji {
     use super::*;
 
     fn host() -> Vec<String> {
-        ["farrez.vercel.app", "github.com", "linkedin.com", "wa.me"]
+        ["farrez.dev", "farrez.vercel.app", "github.com", "linkedin.com", "wa.me"]
             .map(String::from)
             .to_vec()
     }
