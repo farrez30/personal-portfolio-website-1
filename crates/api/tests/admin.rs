@@ -664,17 +664,19 @@ async fn rest_diteruskan_dengan_token_github_bukan_token_sesi_dan_tanpa_header_b
 }
 
 #[tokio::test]
-async fn izin_push_diisi_bila_hilang_dan_tidak_menimpa_yang_ada() {
+async fn izin_ditetapkan_proxy_walau_github_mengirim_false() {
     let d = dunia().await;
     let t = masuk_ok(&d).await;
     let j = kirim(&d, api("GET", "/api/v3/repos/farrez30/situs", Some(&t), None)).await;
     let j: Value = serde_json::from_str(&j.isi).unwrap();
     assert_eq!(j["permissions"]["push"], true);
     assert_eq!(j["full_name"], "farrez30/situs");
-    *d.gh.repo.lock().unwrap() = json!({ "permissions": { "push": false, "pull": true } });
+    *d.gh.repo.lock().unwrap() = json!({ "permissions": { "admin": false, "maintain": false, "push": false, "triage": false, "pull": false } });
     let j = kirim(&d, api("GET", "/api/v3/repos/farrez30/situs", Some(&t), None)).await;
     let j: Value = serde_json::from_str(&j.isi).unwrap();
-    assert_eq!(j["permissions"]["push"], false, "tidak menimpa jawaban GitHub");
+    assert_eq!(j["permissions"]["pull"], true, "token instalasi mengirim semua false; Sveltia butuh pull dan push");
+    assert_eq!(j["permissions"]["push"], true);
+    assert_eq!(j["permissions"]["admin"], false);
     // Hanya jalur tepat repo yang diperbaiki.
     let j = kirim(&d, api("GET", "/api/v3/repos/farrez30/situs/branches/master", Some(&t), None)).await;
     assert!(!j.isi.contains("permissions"));
