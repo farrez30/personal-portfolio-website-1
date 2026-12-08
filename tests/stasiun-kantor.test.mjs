@@ -77,11 +77,11 @@ test("pemeriksa anggaran merah bila isi gedung jauh tidak disembunyikan atau sat
   void semua;
 });
 
-test("isi gedung jauh disembunyikan: dari tiap pose babak hanya gedungnya dan tetangga dekat yang rinci", () => {
+test("isi gedung jauh disembunyikan: dari tiap pose babak hanya gedungnya dan tetangga dekat yang rinci (bidikan 22 sampai 26 m, jadi sampai enam gedung)", () => {
   for (const [id] of TEMPAT) {
     const z = zonaDetail(POSE[id].posisi);
     assert.ok(z.has(id) && z.has("kulit") && z.has("kampus"), id);
-    assert.ok(z.size - 2 <= 4, `${id}: ${[...z].join(", ")}`);
+    assert.ok(z.size - 2 <= 6, `${id}: ${[...z].join(", ")}`);
   }
 });
 

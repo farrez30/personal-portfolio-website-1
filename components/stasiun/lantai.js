@@ -1312,7 +1312,7 @@ function maket(b, g, x, z) {
 // yang jauh. Isi gedung (zona = id babaknya) hanya bila kamera dalam DEKAT m dari tapaknya, diukur
 // juga ke atas dari puncak dinding. Gedung di luar bingkai dibuang frustum culling three.js, karena
 // tiap zona punya mesh sendiri (adegan.js).
-export const DEKAT = 18;
+export const DEKAT = 28;
 export function jarakGedung(G, p) {
   const [x, , z] = keSetempat(G, p);
   return Math.hypot(Math.max(0, Math.abs(x) - G.w / 2), Math.max(0, p[1] - TINGGI), Math.max(0, Math.abs(z) - G.d / 2));
