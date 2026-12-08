@@ -399,7 +399,7 @@ const JALAN = (() => {
 })();
 // Perahu: tempat kamera di tepi utara kanal (rendah, supaya lambung dan ruang kemudi menutup bingkai),
 // tempat sesudah potongan di tepi selatan, dan x tengah perahu menyeberang di depan kamera.
-const PERAHU = { x: 8.5, skala: 1.25, kamera1: [8.5, 1.1, LEMBAH.utara + 0.6], kamera2: [8.5, 1.5, LEMBAH.selatan - 0.9], lihat1: [8.5, 1.3, kanalZ(8.5)], lihat2: [8.5, 1.3, kanalZ(8.5)], laju: 26 };
+const PERAHU = { x: 8.5, skala: 1.25, kamera1: [8.5, 1.1, LEMBAH.utara + 0.6], kamera2: [8.5, 1.5, LEMBAH.selatan - 0.9], lihat1: [8.5, 1.3, kanalZ(8.5)], lihat2: [8.5, 1.3, kanalZ(8.5)], laju: 40 };
 // Drone: tempat melayang di lapangan uji, dan titik kamera sebelum ia lepas landas.
 const DRONE = { depan: 0.09 };
 export const PEMANDU = { JALAN, PERAHU, DRONE };
