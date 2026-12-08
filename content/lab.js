@@ -5,6 +5,9 @@
 // Asal zona per kunci `zona` eksperimen. Bisa diganti lewat env tanpa mengubah kode (mis. untuk uji pratinjau).
 export const ZONA = {
   "flash-sale": process.env.LAB_FLASH_SALE_ASAL || "https://flash-sale-lab.vercel.app",
+  // SDL-08 hanya punya penjelas statis di public/lab/penjelas/, jadi tidak ada rewrite. Asal ini
+  // adalah tempat halaman sumbernya tayang (GitHub Pages dari repo publik snapshot-ledger).
+  "snapshot-ledger": "https://farrez30.github.io/snapshot-ledger",
 };
 
 // Teks hub. Sengaja tidak di messages/: tiap namespace di sana jadi tabel teks CMS yang butuh
@@ -267,6 +270,33 @@ export const eksperimen = [
       },
     ],
   },
+  // Eksperimen 8: bukan beban, tapi data. Repo publik farrez30/snapshot-ledger, tanpa entri di
+  // content/proyek.js (proyek: null), karena kodenya sendiri yang jadi catatannya. Angka dan tabel di
+  // penjelas berasal dari data fiktif examples/ di repo itu; 200 tes, mutasi 46 dari 46 tertangkap.
+  {
+    slug: "snapshot-ledger",
+    zona: "snapshot-ledger",
+    nomor: "SDL-08",
+    proyek: null,
+    jalur: { id: "Data dan reproduksibilitas", en: "Data and reproducibility" },
+    judul: { id: "Rilis data berversi", en: "Versioned data releases" },
+    masalah: {
+      id: "Data bulanan dirilis ulang dengan angka yang beda. Bagaimana hitungan kuartal yang sudah jalan tetap bisa diputar ulang, dan apa yang berubah kelihatan jelas?",
+      en: "Monthly data gets republished with different numbers. How does a quarter that already ran stay replayable, and how is exactly what changed made visible?",
+    },
+    halaman: [
+      {
+        kunci: "penjelas-snapshot-ledger",
+        berkas: "sdl-08-snapshot-ledger",
+        judul: { id: "Alur rilis dan replay", en: "Release flow and replay" },
+        ket: {
+          id: "Satu hitungan Q1 dijalankan dua kali setelah Januari dirilis ulang: diputar dari manifest dan dari data terkini, lalu selisih v1 ke v2.",
+          en: "One Q1 total run twice after January was republished: replayed from the manifest and from current data, then the v1 to v2 diff.",
+        },
+        meta: { id: "Data fiktif, 200 tes", en: "Fictional data, 200 tests" },
+      },
+    ],
+  },
 ];
 
 // Alamat halaman eksperimen di farrez.vercel.app. Halaman zona berbahasa Inggris bila tanpa
@@ -289,6 +319,7 @@ export function aturanZona() {
   const perZona = new Map();
   for (const e of eksperimen) perZona.set(e.zona, [...(perZona.get(e.zona) ?? []), ...e.halaman.filter((h) => !h.berkas)]);
   for (const [zona, halaman] of perZona) {
+    if (!halaman.length) continue; // zona tanpa halaman hidup, hanya penjelas statis
     const asal = ZONA[zona];
     const awal = `/lab/${zona}`;
     redirects.push({ source: awal, destination: "/lab", permanent: false });

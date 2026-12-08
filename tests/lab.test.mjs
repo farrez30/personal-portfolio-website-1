@@ -11,7 +11,7 @@ const baca = (p) => readFileSync(new URL(p, akar), "utf8");
 test("setiap eksperimen lengkap dua bahasa dan menunjuk proyek yang ada", () => {
   for (const e of eksperimen) {
     assert.match(e.nomor, /^SDL-\d{2}$/);
-    assert.ok(cariProyek(e.proyek), `${e.slug}: proyek ${e.proyek} tidak ada di content/proyek.js`);
+    assert.ok(e.proyek === null || cariProyek(e.proyek), `${e.slug}: proyek ${e.proyek} tidak ada di content/proyek.js`);
     assert.ok(ZONA[e.zona]?.startsWith("https://"), `${e.slug}: asal zona harus https`);
     for (const teks of [e.jalur, e.judul, e.masalah, ...e.halaman.flatMap((h) => [h.judul, h.ket, h.meta])]) {
       assert.ok(teks.id?.trim() && teks.en?.trim(), `${e.slug}: ada teks yang kosong di satu bahasa`);
@@ -85,7 +85,7 @@ test("penjelas interaktif: alamat statis dengan bahasa, tidak ikut rewrite zona,
   const { existsSync } = await import("node:fs");
   const { PENJELAS } = await import("../content/lab.js");
   const ber = eksperimen.flatMap((e) => e.halaman.filter((h) => h.berkas).map((h) => [e, h]));
-  assert.deepEqual(ber.map(([, h]) => h.berkas).sort(), ["sdl-01-flash-sale", "sdl-02-pembayaran", "sdl-03-backup", "sdl-04-berkas", "sdl-05-kursi", "sdl-06-like", "sdl-07-bot"]);
+  assert.deepEqual(ber.map(([, h]) => h.berkas).sort(), ["sdl-01-flash-sale", "sdl-02-pembayaran", "sdl-03-backup", "sdl-04-berkas", "sdl-05-kursi", "sdl-06-like", "sdl-07-bot", "sdl-08-snapshot-ledger"]);
   const { rewrites } = aturanZona();
   for (const [e, h] of ber) {
     assert.equal(alamatHalaman(e, h, "en"), `${PENJELAS}/${h.berkas}.html`);
@@ -93,4 +93,15 @@ test("penjelas interaktif: alamat statis dengan bahasa, tidak ikut rewrite zona,
     assert.ok(existsSync(new URL(`../public/lab/penjelas/${h.berkas}.html`, import.meta.url)), `${h.berkas}.html tidak ada`);
     assert.ok(!rewrites.some((r) => r.source.endsWith(`/${h.kunci}`)), `${h.kunci} tidak boleh dialihkan ke zona`);
   }
+});
+
+test("SDL-08 hanya penjelas statis: tanpa rewrite, tanpa pengalihan, tanpa entri proyek", () => {
+  const e = eksperimen.find((x) => x.nomor === "SDL-08");
+  assert.equal(e.proyek, null);
+  const { rewrites, redirects } = aturanZona();
+  assert.ok(!rewrites.some((r) => r.source.includes("snapshot-ledger")), "tidak ada rewrite untuk zona statis");
+  assert.ok(!redirects.some((r) => r.source.includes("snapshot-ledger")), "tidak ada pengalihan untuk zona statis");
+  const html = baca("public/lab/penjelas/sdl-08-snapshot-ledger.html");
+  assert.match(html, /data-id=/);
+  assert.match(html, /bahasa/);
 });

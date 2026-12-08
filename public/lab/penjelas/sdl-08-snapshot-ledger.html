@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- Disalin dari docs/index.html di github.com/farrez30/snapshot-ledger (halaman sumbernya tayang di farrez30.github.io/snapshot-ledger). Beda: tombol EN/ID dan teks Indonesia. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>snapshot-ledger: January was republished, the Q1 run did not move</title>
+<meta name="description" content="Versioned monthly releases, run manifests and diffs between versions.">
+<style>
+  :root {
+    --bg: #f6f4ef; --surface: #fbfaf7; --ink: #1d1d1b; --ink-2: #55534d; --ink-3: #85827a;
+    --line: rgba(29, 29, 27, .12); --accent: #9a4a1f;
+    --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+  main { max-width: 960px; margin: 0 auto; padding: 48px 24px 64px; }
+  h1 { font-size: 28px; line-height: 1.2; font-weight: 500; margin: 0 0 12px; max-width: 28ch; }
+  h2 { font-size: 16px; font-weight: 500; margin: 48px 0 8px; }
+  p { margin: 0 0 16px; color: var(--ink-2); max-width: 64ch; }
+  .runs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .panel h3 { font-size: 14px; font-weight: 500; margin: 0 0 4px; }
+  .meta { font: 400 12px/1.4 var(--mono); color: var(--ink-3); margin: 0 0 12px; }
+  table { width: 100%; border-collapse: collapse; font: 400 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 400; color: var(--ink-3); padding: 4px 8px 4px 0; border-bottom: 1px solid var(--line); }
+  td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); }
+  td.n, th.n { text-align: right; padding-right: 0; }
+  tr:last-child td { border-bottom: 0; }
+  .gap { color: var(--ink-3); margin: 12px 0 0; font: 400 12px/1.5 var(--mono); }
+  .warn { color: var(--accent); }
+  .hash { word-break: break-all; }
+  .flow svg { display: block; width: 100%; height: auto; min-width: 560px; }
+  .flow { overflow-x: auto; }
+  code { font: 400 13px/1.5 var(--mono); }
+  pre { margin: 0; overflow-x: auto; font: 400 13px/1.6 var(--mono); color: var(--ink); }
+  a { color: var(--ink); text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .bar button { font: 400 13px/1 var(--mono); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+  .bar button:hover { border-color: var(--accent); }
+  .bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 520px) { main { padding: 32px 16px 48px; } h1 { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><button type="button" id="bahasa" aria-label="Language">EN / ID</button></div>
+  <h1 data-id="Januari dirilis ulang. Hitungan Q1 tidak ikut bergeser.">January was republished. The Q1 run did not move.</h1>
+  <p data-id="Total kuartalan yang sama, dijalankan dua kali di penyimpanan yang sama. Yang kiri membaca rilis yang berlaku saat hitungan dibuat, lewat manifest-nya. Yang kanan membaca apa pun yang berlaku sekarang.">The same quarterly total, run twice on the same store. The left run reads the releases that were current when it was made, through its manifest. The right run reads whatever is current now.</p>
+
+  <h2 data-id="Dari file jadi rilis">How a file becomes a release</h2>
+  <div class="panel flow">
+    <svg viewBox="0 0 880 340" role="img" aria-labelledby="flow-t flow-d" focusable="false">
+      <title id="flow-t">Release flow</title>
+      <desc id="flow-d">A CSV file is checked and recorded as an immutable release row, with the file stored by hash. The current view, the run manifest, the as-of query and the diff all read from the release rows. A replay reads the releases named in a manifest.</desc>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#85827a"/></marker>
+        <marker id="ahx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9a4a1f"/></marker>
+      </defs>
+      <g fill="#fbfaf7" stroke="rgba(29,29,27,.28)" stroke-width="1.2">
+        <rect x="10" y="40" width="150" height="64" rx="8"/>
+        <rect x="220" y="40" width="170" height="64" rx="8"/>
+        <rect x="450" y="24" width="210" height="96" rx="8" stroke="#9a4a1f" stroke-width="1.6"/>
+        <rect x="720" y="40" width="150" height="64" rx="8"/>
+        <rect x="10" y="226" width="190" height="64" rx="8"/>
+        <rect x="270" y="226" width="170" height="64" rx="8"/>
+        <rect x="510" y="226" width="160" height="64" rx="8"/>
+        <rect x="720" y="226" width="150" height="64" rx="8"/>
+      </g>
+      <g font-family="ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif" font-size="14" fill="#1d1d1b">
+        <text x="85" y="68" text-anchor="middle">CSV file</text>
+        <text x="305" y="68" text-anchor="middle">Checks</text>
+        <text x="555" y="50" text-anchor="middle">Release row</text>
+        <text x="795" y="68" text-anchor="middle">Current view</text>
+        <text x="105" y="254" text-anchor="middle">Run manifest</text>
+        <text x="355" y="254" text-anchor="middle">Replay</text>
+        <text x="590" y="254" text-anchor="middle">As-of query</text>
+        <text x="795" y="254" text-anchor="middle">Diff v1 v2</text>
+      </g>
+      <g font-family="ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#55534d">
+        <text x="85" y="88" text-anchor="middle">kept byte for byte</text>
+        <text x="305" y="88" text-anchor="middle">name, period, numbers</text>
+        <text x="555" y="72" text-anchor="middle">dataset, period, version</text>
+        <text x="555" y="90" text-anchor="middle">sha256, published_at</text>
+        <text x="555" y="108" text-anchor="middle">never updated or deleted</text>
+        <text x="795" y="88" text-anchor="middle">latest version each</text>
+        <text x="105" y="272" text-anchor="middle">release ids + checksums</text>
+        <text x="355" y="272" text-anchor="middle">same numbers as then</text>
+        <text x="590" y="272" text-anchor="middle">published_at &lt;= t</text>
+        <text x="795" y="272" text-anchor="middle">flag big moves</text>
+      </g>
+      <g stroke="#85827a" stroke-width="1.4" fill="none" marker-end="url(#ah)">
+        <path d="M160 72H218"/>
+        <path d="M390 72H448"/>
+        <path d="M660 72H718"/>
+        <path d="M200 258H268"/>
+        <path d="M590 120V224"/>
+        <path d="M590 160H795V224"/>
+      </g>
+      <path d="M520 120V160H105V224" stroke="#9a4a1f" stroke-width="1.4" fill="none" marker-end="url(#ahx)" stroke-dasharray="5 4"/>
+      <text x="125" y="150" data-id="satu hitungan mencatat rilis mana yang ia baca" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#9a4a1f">a run records which releases it read</text>
+      <text x="10" y="322" data-id="Rilis ulang menambah satu baris. Baris lama dan isi filenya tetap ada, jadi manifest selalu menunjuk data yang sama." font-family="ui-sans-serif, system-ui, sans-serif" font-size="12.5" fill="#55534d">A republish adds a row. The old row and its bytes stay, so a manifest keeps pointing at the same data.</text>
+    </svg>
+  </div>
+
+  <div class="runs">
+    <section class="panel" aria-labelledby="r1">
+      <h3 id="r1" data-id="Diputar ulang dari manifest">Replayed from the manifest</h3>
+      <p class="meta">2026-Q1 &middot; January v1</p>
+      <table>
+        <thead><tr><th>region</th><th class="n">total</th><th class="n">months</th></tr></thead>
+        <tbody>
+          <tr><td>atlantic-east</td><td class="n">285</td><td class="n">3</td></tr>
+          <tr><td>cerrado-south</td><td class="n">2462.5</td><td class="n">3</td></tr>
+          <tr><td>chaco</td><td class="n">805</td><td class="n">2</td></tr>
+          <tr><td>north-basin</td><td class="n">3696.25</td><td class="n">3</td></tr>
+          <tr><td>pantanal</td><td class="n">643.75</td><td class="n">3</td></tr>
+        </tbody>
+      </table>
+      <p class="gap">missing: chaco in 2026-03</p>
+      <p class="meta hash">ab4ff6b497bc229bee0d7faf8eeeba0ce858429148d2d9d43703fd20d3cf77cf</p>
+    </section>
+
+    <section class="panel" aria-labelledby="r2">
+      <h3 id="r2" data-id="Tampilan terkini">Current view</h3>
+      <p class="meta">2026-Q1 &middot; January v2</p>
+      <table>
+        <thead><tr><th>region</th><th class="n">total</th><th class="n">months</th></tr></thead>
+        <tbody>
+          <tr><td>atlantic-east</td><td class="n warn">189</td><td class="n warn">2</td></tr>
+          <tr><td>cerrado-south</td><td class="n">2462.5</td><td class="n">3</td></tr>
+          <tr><td>chaco</td><td class="n">805</td><td class="n">2</td></tr>
+          <tr><td>north-basin</td><td class="n warn">3885.95</td><td class="n">3</td></tr>
+          <tr><td>pantanal</td><td class="n warn">636.5</td><td class="n">3</td></tr>
+        </tbody>
+      </table>
+      <p class="gap">missing: atlantic-east in 2026-01, chaco in 2026-03</p>
+      <p class="meta hash">8f75f19b7829ef30db9ad580d548974e2ae0cc98b71d64894febf1f438501032</p>
+    </section>
+  </div>
+
+  <h2 data-id="Yang berubah saat dirilis ulang">What the republish changed</h2>
+  <p data-id="Januari v1 dibanding v2, ditandai bila selisihnya di atas 10 persen. Region yang kehilangan nilainya selalu ditandai.">January v1 against v2, flagged above 10 percent. A region that lost its value is always flagged.</p>
+  <div class="panel">
+    <table>
+      <thead><tr><th>region</th><th>change</th><th class="n">v1</th><th class="n">v2</th><th class="n">pct</th></tr></thead>
+      <tbody>
+        <tr><td class="warn">atlantic-east</td><td class="warn">became_missing</td><td class="n">96</td><td class="n">-</td><td class="n">-</td></tr>
+        <tr><td class="warn">north-basin</td><td class="warn">changed</td><td class="n">1200.5</td><td class="n">1390.2</td><td class="n">+15.80%</td></tr>
+        <tr><td>pantanal</td><td>changed</td><td class="n">215.25</td><td class="n">208</td><td class="n">-3.37%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 data-id="Perintah">Commands</h2>
+  <div class="panel"><pre>snapshot-ledger totals --dataset forest-loss --quarter 2026-Q1 --manifest-out run-q1.json
+snapshot-ledger ingest examples/2026-01-revised.csv --dataset forest-loss --covers 2026-01
+snapshot-ledger totals --manifest run-q1.json
+snapshot-ledger diff --dataset forest-loss --period 2026-01 --from 1 --to 2</pre></div>
+
+  <p style="margin-top:32px"><a href="https://github.com/farrez30/snapshot-ledger">github.com/farrez30/snapshot-ledger</a></p>
+</main>
+<script>
+(function () {
+  var els = document.querySelectorAll("[data-id]");
+  els.forEach(function (el) { el.setAttribute("data-en", el.textContent); });
+  var q = new URLSearchParams(location.search).get("bahasa");
+  function set(l) {
+    document.documentElement.lang = l;
+    els.forEach(function (el) { el.textContent = el.getAttribute(l === "id" ? "data-id" : "data-en"); });
+  }
+  var cur = q === "id" ? "id" : "en";
+  set(cur);
+  document.getElementById("bahasa").addEventListener("click", function () { cur = cur === "en" ? "id" : "en"; set(cur); });
+})();
+</script>
+</body>
+</html>
