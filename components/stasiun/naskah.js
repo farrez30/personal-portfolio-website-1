@@ -86,7 +86,10 @@ export const TINGGI_ISI = 2.4;
 export function sudutGedung(G) {
   const [c, s] = [Math.cos(G.ry), Math.sin(G.ry)];
   const hasil = [];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [G.h, G.h + TINGGI_ISI]) hasil.push([G.x + (sx * G.w * c + sz * G.d * s) / 2, y, G.z + (-sx * G.w * s + sz * G.d * c) / 2]);
+  // inti isi: 1,5 m dari dinding samping dan 1 m dari dinding belakang (tokoh dan perabot jarang menempel dinding), supaya
+  // kamera tidak menjauh hanya demi cangkangnya dan tokoh tetap sebesar mungkin
+  const [hx, hz] = [G.w / 2 - 1.5, G.d / 2 - 1.0];
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [G.h, G.h + TINGGI_ISI]) hasil.push([G.x + sx * hx * c + sz * hz * s, y, G.z - sx * hx * s + sz * hz * c]);
   return hasil;
 }
 // Titik dunia ke NDC untuk kamera di `posisi` menatap `lihat` (tanpa roll), tanpa three.js.

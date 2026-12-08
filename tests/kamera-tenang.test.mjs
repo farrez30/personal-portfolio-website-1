@@ -121,11 +121,11 @@ test("dari tiap bidikan sedikitnya 60% lantai isi terlihat, tidak tertutup atap 
   console.log(ringkas.join(" | "));
 });
 
-test("tokoh dewasa (1,75 m) di tengah gedung setinggi sedikitnya 7% bingkai lebar dan 3% bingkai tegak", () => {
+test("tokoh dewasa (1,75 m) di tengah gedung setinggi sedikitnya 9% bingkai lebar dan 4% bingkai tegak", () => {
   for (const [nama, bingkai] of BINGKAI) for (const G of GEDUNG) {
     const p = poseAnchor(ANCHOR_V5.findIndex((x) => x.id === G.id), bingkai.tegak);
     const [kaki, kepala] = [[G.x, G.h, G.z], [G.x, G.h + 1.75, G.z]].map((P) => keNdc(P, p.posisi, p.lihat, p.fov, bingkai.aspek)[1]);
     const persen = (kepala - kaki) / 2; // NDC setinggi 2
-    assert.ok(persen >= (bingkai.tegak ? 0.03 : 0.07), `${G.id} ${nama}: ${(100 * persen).toFixed(1)}% tinggi bingkai`);
+    assert.ok(persen >= (bingkai.tegak ? 0.04 : 0.09), `${G.id} ${nama}: ${(100 * persen).toFixed(1)}% tinggi bingkai`);
   }
 });
