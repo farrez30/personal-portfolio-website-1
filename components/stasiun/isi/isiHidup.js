@@ -30,7 +30,7 @@ export const JARAK_TINTA = 9;
 export const JARAK_LEWAT = 1.6;
 // isi gedung (tokoh dan objek) hanya digambar bila kamera dalam JARAK_ISI m dari tapak gedung; cangkang dan perabot
 // lantai.js mengikuti DEKAT (18 m). Dari gerbang atau perpindahan jauh, isi lebih kecil dari lima piksel.
-export const JARAK_ISI = 12;
+export const JARAK_ISI = 22;
 // objek yang berpindah sendiri (skenario.js, katalog-gedung jalur): tidak digabung
 const BERPINDAH = new Set(["troli", "forklift", "drone", "gelasKopi", "tumpukanKotak", "tumpukanAmbil"]);
 

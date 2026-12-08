@@ -318,3 +318,7 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - Potongan kamera yang sengaja lewat di dalam kotak (lambung perahu) menghasilkan layar polos; pendekkan dengan menaikkan laju, bukan menghilangkannya.
 
 - Potret `scripts/foto-pose.mjs` di layar HP menunggu 3 detik sesudah memindah kamera. Dengan 400 ms, tampilan HP (DPR 2) memotret bingkai transisi: tinta bangunan belum ada dan setiap papan tokoh tampak berkotak. Itu bukan bug produk (terbukti: tunggu 4 detik hasilnya bersih). Lain kali, potret yang aneh hanya di HP diulang dengan tunggu lebih lama dulu sebelum mencari bug di kode.
+
+## Cadangan untuk uji mutasi (8 Des 2026)
+
+- Cadangan berkas sebelum merusak kode sementara ditulis ke satu jalur unik dan dicek ada (`cp` ke jalur yang tidak pernah dibuat diam-diam menimpa berkas dengan salinan lama, terjadi di naskah.js dan baru ketahuan dari lembar kontak yang masih menampilkan gerak lama). Lain kali, pulihkan lewat `git stash`-bebas: komit dulu, rusak, lalu `git checkout -- <berkas>`; dan sesudah memulihkan, jalankan ulang tes sebelum komit.

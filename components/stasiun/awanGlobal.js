@@ -6,10 +6,15 @@
 //
 // Tutupan dihitung dari arah satuan bola, jadi peta datar (bujur dan lintang tiap piksel), kulit peta, dan bumi
 // memakai fungsi yang sama dan awannya berimpit di setiap serah terima. JS di bawah adalah salinan GLSL untuk tes.
-import { SKALA_PETA, PUSAT_PETA } from "./peta.js";
+import { SKALA_PETA, PUSAT_PETA, keBola } from "./peta.js";
 
 // frek: ukuran sistem awan terbesar (sekitar 6.371/frek km); ambang dan lebar: tepi gumpal; pita: tambahan per lintang.
-export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.56, lebar: 0.06, itcz: 0.05, subtropis: 0.07, badai: 0.05 };
+export const AWAN_GLOBAL = { frek: 5.5, oktaf: 6, oktafHp: 5, ambang: 0.6, lebar: 0.06, itcz: 0.05, subtropis: 0.07, badai: 0.05, cerah: 0.14 };
+// Revisi Farrez 8 Des 2026 ("awannya menghalangi"): tutupan global turun dari 34,6% ke sekitar 20%, dan di sekitar kepulauan
+// Indonesia (jari-jari 20 sampai 37 derajat dari pusat peta) awan dikurangi `cerah`, karena pita khatulistiwa menaikkan
+// tutupan di sana dua kali lipat dan pulau-pulau utama harus tetap terbaca di peta dan globe.
+const C = keBola(...PUSAT_PETA);
+const CERAH_PUSAT = (() => { const n = Math.hypot(...C); return C.map((v) => v / n); })();
 // Peta datar: awan muncul di bawah dek awan 3D serah terima kota sesudah kamera melewatinya (tinggi kamera peta, satuan
 // peta), tetapi di luar jangkauan dek itu (jarak dari Jakarta, satuan peta; dek berjari-jari sekitar 54 sampai 80) sudah
 // penuh sejak awal, jadi dek 3D tidak terbaca cakram di atas peta kosong.
@@ -43,7 +48,7 @@ float nilaiTutup(vec3 d, int n) {
     a *= .5;
   }
   float y = abs(d.y);
-  return s / t + ${f(A.itcz)} * (1. - smoothstep(.05, .3, y)) - ${f(A.subtropis)} * (1. - smoothstep(0., .12, abs(y - .45))) + ${f(A.badai)} * smoothstep(.7, .85, y);
+  return s / t + ${f(A.itcz)} * (1. - smoothstep(.05, .3, y)) - ${f(A.subtropis)} * (1. - smoothstep(0., .12, abs(y - .45))) + ${f(A.badai)} * smoothstep(.7, .85, y) - ${f(A.cerah)} * smoothstep(.8, .94, dot(d, vec3(${f(CERAH_PUSAT[0])}, ${f(CERAH_PUSAT[1])}, ${f(CERAH_PUSAT[2])})));
 }
 // Tutupan lembut 0 cerah sampai 1 awan tebal (bayangan dan sisi malam).
 float tutupAwan(vec3 d, int n) {
@@ -109,6 +114,6 @@ export function tutupAwan(d, n = A.oktaf) {
     a *= 0.5;
   }
   const y = Math.abs(d[1]);
-  const v = s / t + A.itcz * (1 - smooth(0.05, 0.3, y)) - A.subtropis * (1 - smooth(0, 0.12, Math.abs(y - 0.45))) + A.badai * smooth(0.7, 0.85, y);
+  const v = s / t + A.itcz * (1 - smooth(0.05, 0.3, y)) - A.subtropis * (1 - smooth(0, 0.12, Math.abs(y - 0.45))) + A.badai * smooth(0.7, 0.85, y) - A.cerah * smooth(0.8, 0.94, d[0] * CERAH_PUSAT[0] + d[1] * CERAH_PUSAT[1] + d[2] * CERAH_PUSAT[2]);
   return smooth(A.ambang - A.lebar / 2, A.ambang + A.lebar / 2, v);
 }

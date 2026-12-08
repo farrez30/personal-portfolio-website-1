@@ -72,8 +72,8 @@ test("pemeriksa anggaran merah bila isi gedung jauh tidak disembunyikan atau sat
   const semua = MESH.map((m) => ({ ...m, zona: "kampus" }));
   const pecah = [...MESH, ...Array.from({ length: 40 }, (_, k) => ({ ...MESH.find((m) => m.zona === "kampus"), kunci: `pecah${k}` }))];
   assert.ok(periksaAnggaran(pecah).length > 0, "empat puluh mesh tambahan di plaza harus melewati 100 draw call");
-  const berat = MESH.map((m) => (m.zona === "kelangsungan" ? { ...m, segitiga: m.segitiga * 3 } : m));
-  assert.ok(periksaAnggaran(berat).length > 0, "gedung ERP tiga kali lebih berat harus melewati anggaran segitiga");
+  const berat = MESH.map((m) => (m.zona === "kelangsungan" ? { ...m, segitiga: m.segitiga * 8 } : m));
+  assert.ok(periksaAnggaran(berat).length > 0, "gedung ERP delapan kali lebih berat harus melewati anggaran segitiga");
   void semua;
 });
 

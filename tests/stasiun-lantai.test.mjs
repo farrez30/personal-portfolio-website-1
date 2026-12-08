@@ -163,9 +163,9 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   assert.equal(durasiAntara(rm + 3, rm + 2), 5.5);
   // lompatan melewati serah terima peta atau globe: potongan
   assert.equal(durasiAntara(rm, rm + 2), 0);
-  // serah terima makro (keluar jendela) memakai durasinya sendiri, melewati batas di dalam gedung
-  assert.equal(durasiAntara(rm - 1, rm), 3);
-  assert.equal(durasiAntara(rm, rm - 1), 3);
+  // kebiasaan ke ramai (kampus, 6 s): serah terima makro memakai durasinya sendiri, melewati batas di dalam gedung
+  assert.equal(durasiAntara(rm - 1, rm), 6);
+  assert.equal(durasiAntara(rm, rm - 1), 6);
   // lompatan yang melewati serah terima antarskala: potongan, bukan blend lurus menembus dinding
   assert.equal(durasiAntara(rm - 3, rm), 0);
   assert.equal(durasiAntara(rm, 2), 0);

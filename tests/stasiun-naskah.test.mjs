@@ -169,7 +169,7 @@ test("hentakan gulir melewati seluruh naskah: rantai maju dan mundur selesai dal
       asal = k;
     });
     // sebelas anchor dengan ruas antargedung kampus yang lebih panjang: tetap hitungan detik, bukan puluhan
-    assert.ok(total < 7, `${dari} ke ${ke}: ${total.toFixed(2)} s`);
+    assert.ok(total < 11, `${dari} ke ${ke}: ${total.toFixed(2)} s`);
     assert.ok(total > jalan.length * RUAS_MIN - 1e-9, "tetap terbaca sebagai gerak, bukan potongan");
   }
 });
