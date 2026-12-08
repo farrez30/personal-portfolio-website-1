@@ -27,7 +27,7 @@ export const LAPIS_EFEK = 2;
 export const LAPIS_PAPAN_JAUH = 3;
 export const JARAK_TINTA = 9;
 // kamera lebih dekat dari ini ke badan tokoh: papannya tidak digambar (kepala 2D membesar sampai menutup layar)
-export const JARAK_LEWAT = 0.8;
+export const JARAK_LEWAT = 1.6;
 // isi gedung (tokoh dan objek) hanya digambar bila kamera dalam JARAK_ISI m dari tapak gedung; cangkang dan perabot
 // lantai.js mengikuti DEKAT (18 m). Dari gerbang atau perpindahan jauh, isi lebih kecil dari lima piksel.
 export const JARAK_ISI = 12;

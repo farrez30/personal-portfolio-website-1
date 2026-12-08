@@ -14,7 +14,7 @@ const L = await import("../components/stasiun/lantai.js");
 const { buatObjek, OBJEK } = await import("../components/stasiun/isi/objek3d.js");
 const { KATALOG } = await import("../components/stasiun/isi/katalog-gedung.js");
 const { SKENARIO } = await import("../components/stasiun/isi/skenario.js");
-const { rapatkanStatis, peranLama, LAPIS_PAPAN, LAPIS_EFEK } = await import("../components/stasiun/isi/isiHidup.js");
+const { rapatkanStatis, peranLama, LAPIS_PAPAN, LAPIS_EFEK, JARAK_LEWAT } = await import("../components/stasiun/isi/isiHidup.js");
 
 const { GEDUNG, PANGGUNG, POSE, JARAK_PANDANG, keSetempat, jarakKeSegmen } = L;
 const BENDA = L.susunLantai();
@@ -263,4 +263,8 @@ test("anggaran isi: segitiga objek per gedung di bawah 8 ribu dan seluruh isi di
     jumlah += tri;
   }
   assert.ok(jumlah <= 25000, `seluruh isi ${Math.round(jumlah)} segitiga`);
+});
+
+test("papan tokoh disembunyikan bila kamera dalam 1,5 m: kepala 2D yang lewat dekat memenuhi bingkai (lembar kontak 8 Des 2026)", () => {
+  assert.ok(JARAK_LEWAT >= 1.5, `JARAK_LEWAT ${JARAK_LEWAT}`);
 });

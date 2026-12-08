@@ -79,7 +79,10 @@ test("tiap jalur tidak menembus benda, juga kulit gedung dan kota di luarnya", (
 test("tiap jalur di kampus tetap di atas podium dan di dalam tapaknya; hanya susur, ikut, perahu, crane, dan drone yang naik di atas dinding", () => {
   for (const j of JALUR.filter((x) => !JENIS[x.jenis].makro)) for (const e of SAMPEL) {
     const p = pada(j, e).posisi;
-    assert.ok(p[0] > PODIUM.x0 + 0.3 && p[0] < PODIUM.x1 - 0.3 && p[2] > PODIUM.z0 + 0.3 && p[2] < PODIUM.z1 - 0.3 && p[1] > 0.3, `${j.nama} di ${e}: ${p}`);
+    // susur mulai dari hero, yang boleh melayang sampai 10 m di barat podium (di atas jalan kota yang kosong;
+    // tidak menembus benda kota dijaga tes tembus di bawah)
+    const x0 = j.jenis === "susur" ? PODIUM.x0 - 10 : PODIUM.x0 + 0.3;
+    assert.ok(p[0] > x0 && p[0] < PODIUM.x1 - 0.3 && p[2] > PODIUM.z0 + 0.3 && p[2] < PODIUM.z1 - 0.3 && p[1] > 0.3, `${j.nama} di ${e}: ${p}`);
     if (j.jenis === "layar") assert.ok(p[1] < gedungBabak("kelangsungan").h + TINGGI, `${j.nama} di ${e} di atas dinding`);
   }
 });
