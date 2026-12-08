@@ -1,7 +1,7 @@
 # 0066. Cut-over by self-hosting SvelteKit on ayam-pod, Next kept as the rollback
 
 - Date: 2026-12-08
-- Status: Accepted. Replaces the "move the `farrez.vercel.app` alias" part of ADR 0055; its parity gate stays.
+- Status: Accepted. Cut over on 8 Dec 2026 (farrez.dev and www now served by SvelteKit on ayam-pod; Next on :3210 is the rollback). Replaces the "move the `farrez.vercel.app` alias" part of ADR 0055; its parity gate stays.
 
 ## Context
 ADR 0055 planned the switch as moving a Vercel alias between two projects. Since then ADR 0063 moved farrez.dev to
@@ -38,5 +38,5 @@ Next site stays alive as the rollback."
 - Not at parity yet (details and measurements in `docs/tulis-ulang.md`, slice 7 status): the CMS login proxy for `/admin`
   is not live, owner bank login is missing, Payload's hidden-client flags were never read, and the LCP part of ADR 0055's
   gate fails against the Vercel baseline for hosting reasons (it must be restated as the new site against Next on the
-  same host). Cut-over waits on Farrez's go.
+  same host). Farrez gave the go on 8 Dec 2026 knowing these gaps.
 - Revisit if SvelteKit's memory or CPU on the 2-core VPS hurts Hermes, or if Cloudflare flags the large files (ADR 0063).

@@ -245,7 +245,7 @@ Not proven: Turnstile in a real browser session (the pane could not load the Clo
 "could not check this browser, try again" state), a full answer from the real API and model, motion frame by frame (the
 transitions and activities were read from code, not compared with the old site), dragging and throwing the robot.
 
-## Slice 7 status (8 Dec 2026): rehearsed, production not moved
+## Slice 7 status (8 Dec 2026): rehearsed, then cut over
 
 Farrez chose self-hosting on ayam-pod (ADR 0066); nothing was moved. `deploy/web/` builds `web/` with adapter-node
 (`ADAPTER=node`, plain JS output, no `node_modules` on the server), installs it as `portofolio-svelte.service` on
@@ -283,7 +283,9 @@ Rollback rehearsal on `uji.farrez.dev` (production config checksum identical bef
 to SvelteKit in 2.4 s, each proven from the public address; a target that answers 200 but is not the right framework
 is detected and the config restored (22 s); `prod` without `IZIN_PROD=ya` exits 3 and changes nothing.
 
-Not at parity, so cut-over is **not recommended yet**:
+**Cut-over done 8 Dec 2026 (Farrez's go in the session): `farrez.dev` and `www` answer from SvelteKit (`:3211`, release
+`20261208-1145-93b95250ce11`, `INDEKS=1`). Rollback: `IZIN_PROD=ya bash ~/portofolio-svelte/pasang.sh alih next prod`.**
+Open after the cut-over (the gaps Farrez accepted):
 - `/admin`: Sveltia needs the login proxy (`ADMIN_API_ASAL`, slice 3 open); Payload's admin stops answering on farrez.dev
   at the switch, and the Payload hidden-client flags were never read, so hidden clients show on the new home.
 - Owner session for `/bank` (guests only), the Kontak helix, and the Izubot chat flow itself (needs a real Turnstile
