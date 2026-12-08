@@ -166,20 +166,28 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     t.anisotropy = 4;
     return t;
   };
-  const ulang = (gambar) => {
+  // Lantai: kanvas bergaris dulu (tampil seketika), diganti tekstur lukis Flow (ADR 0041) begitu terunduh.
+  // Berkasnya abu-abu terang, jadi warna zona dari warna titik tetap menang.
+  const ulang = (gambar, berkas) => {
     const c = document.createElement("canvas");
     c.width = c.height = hp ? 128 : 256;
     gambar(c);
     const t = tekstur(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    new THREE.ImageLoader().load(`/assets/dunia/tek/${berkas}-${hp ? 256 : 512}.webp`, (img) => {
+      // ukurannya beda dari kanvas: dispose() dulu, karena penyimpanan GPU-nya tetap seukuran yang lama
+      t.dispose();
+      t.image = img;
+      t.needsUpdate = true;
+    });
     return t;
   };
   const toon = (o = {}) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
   const bahan = {
     toon: toon({ vertexColors: true }),
     kertas: toon({ map: tekstur(atlas.kertas) }),
-    karpet: toon({ map: ulang(gambarKarpet), vertexColors: true }),
-    papan: toon({ map: ulang(gambarPapan), vertexColors: true }),
+    karpet: toon({ map: ulang(gambarKarpet, "karpet"), vertexColors: true }),
+    papan: toon({ map: ulang(gambarPapan, "papan"), vertexColors: true }),
     layar: new THREE.MeshBasicMaterial({ map: tekstur(atlas.layar), color: new THREE.Color(0.9, 0.9, 0.9) }),
     lampu: new THREE.MeshBasicMaterial({ vertexColors: true }),
     label: new THREE.MeshBasicMaterial({ map: tekstur(atlas.label), transparent: true, depthWrite: false }),

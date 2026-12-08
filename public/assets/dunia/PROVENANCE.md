@@ -38,3 +38,9 @@ Sumber: https://raw.githubusercontent.com/Tencent/Hunyuan3D-2/main/LICENSE.
 | `layar/01-meet.webp`, `layar/05-rancangan.webp`, `layar/06-coderoach-os.webp` | Tangkapan produk asli (lihat `public/assets/cerita/PROVENANCE.md`); `05-rancangan` dari `demo/erp-software-house.mp4` detik 4 | Milik project | WebP |
 | `layar/03-format-piringan.webp` | Tangkapan beranda Coderoach OS | Milik project | Dipotong persegi untuk sampul piringan |
 | `layar/02-kebutuhan.webp`, `layar/07-kasir-sebelum.webp`, `layar/07-kasir-sesudah.webp` | Rancangan sendiri, HTML di `desain/cerita-v4/layar-kasir/`, dirender Chrome headless. Toko dan angka contoh. Bukan buatan AI | Milik project | WebP q82 sampai q85 |
+
+## tek/ (karpet-*.webp, papan-*.webp), 8 Des 2026
+
+- Asal: tekstur lukis dari Google Flow (akun AI Pro Farrez), dibuat 3 Des 2026 untuk previs studio-divisi (`tek-kain-abu`, `tek-kayu-a`); tanpa kredit baru.
+- Diubah: dijadikan abu-abu terang (rata-rata 236, simpangan 14) supaya warna zona dari warna titik tetap benar; 512 px desktop, 256 px HP, WebP. Total 100 KB.
+- Dipakai di `components/stasiun/adegan.js` (`ulang`) untuk bahan `karpet` dan `papan`, UV 1 m per periode.
