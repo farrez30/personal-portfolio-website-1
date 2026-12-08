@@ -84,3 +84,8 @@ local check; the Vercel build on Linux is the full build.
 - **Izubot (slice 9):** `src/lib/izubot/` (ports of `Izubot.jsx` and `Obrolan.jsx`; the plain modules stay in
   `../components/izubot`) and `src/lib/server/izubot.js` for `/api/izubot/*` (env `BANK_API_ASAL`, `BANK_API_KUNCI`,
   `IP_DARI_CLOUDFLARE`, `TURNSTILE_SITE_KEY`). A change to `components/izubot/*.js` affects both sites until cut-over.
+
+- **Hosting on ayam-pod (slice 7, ADR 0066):** `ADAPTER=node npm run build` uses adapter-node (output `build/`, plain
+  JS, no `node_modules` needed at runtime); without `ADAPTER` the build is still adapter-vercel. `INDEKS=1` in the
+  server env removes the noindex header and meta (`src/hooks.server.js`); without it every page stays noindex. Deploy,
+  the rehearsal hostname and the one-command rollback are in `deploy/web/README.md`.

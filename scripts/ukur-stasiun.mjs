@@ -111,7 +111,8 @@ if (hp) await kirim("Emulation.setTouchEmulationEnabled", { enabled: true, maxTo
 if (kurangi) await kirim("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 await kirim("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("mode", "imersif");` });
 await kirim("Page.navigate", { url: url + (url.includes("?") ? "&" : "?") + "uji-stasiun" });
-for (let i = 0; i < 120; i++) {
+// 150 detik: HP tegak di server dev (kompilasi pertama dan GPU berbagi) lama sebelum data-siap
+for (let i = 0; i < 600; i++) {
   if (await js(`!!document.querySelector(".stasiun[data-siap]")`)) break;
   await tidur(250);
 }

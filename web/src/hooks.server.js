@@ -51,12 +51,17 @@ function tanpaGarisAkhir(res) {
 	}
 }
 
-// Situs baru tinggal di *.vercel.app sendiri sampai setara dengan yang lama (ADR 0055), jadi
-// semua halamannya noindex (app.html juga memuat meta robots).
+// Situs baru noindex di mana pun ia belum jadi alamat resmi (ADR 0055): *.vercel.app, hostname uji, port lokal.
+// Alamat resmi menyalakannya dengan INDEKS=1 di env layanan (deploy/web/); header dan meta robots hilang
+// bersama-sama. /admin dan halaman bank menetapkan noindex sendiri dan tidak terpengaruh.
+export const META_NOINDEX = '<meta name="robots" content="noindex, nofollow" />';
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 export const noindex = async ({ event, resolve }) => {
-	const res = await resolve(event);
-	res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+	const indeks = process.env.INDEKS === '1';
+	const res = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%robots%', indeks ? '' : META_NOINDEX)
+	});
+	if (!indeks) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	return res;
 };
 

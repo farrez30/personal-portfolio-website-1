@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare named tunnel portofolio-uji (hostname uji untuk latihan cut-over)
+After=network-online.target portofolio-svelte.service
+
+[Service]
+ExecStart=/usr/local/bin/cloudflared --config %h/.cloudflared/uji.yml tunnel run portofolio-uji
+Restart=always
+RestartSec=5
+MemoryMax=200M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

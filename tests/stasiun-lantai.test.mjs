@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, PODIUM, LEMBAH, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, poseAnchor, poseAntara, durasiAntara, poseDalam, poseBlend, lintasTahap, gedungDi, DORONG, BATAS_DALAM, BATAS_KAMPUS } from "../components/stasiun/naskah.js";
-import { POSE_KOTA } from "../components/stasiun/kota.js";
+import { POSE_KOTA, batasKota } from "../components/stasiun/kota.js";
 import { SUAR_KLIEN } from "../components/stasiun/kotaHidup.js";
 
 const BENDA = susunLantai();
@@ -131,7 +131,9 @@ test("hero di atas kampus (5 sampai 16 m), di dalam tapak podium, menatap kanal 
     assert.ok(p.lihat[2] > LEMBAH.utara - 3 && p.lihat[2] < LEMBAH.selatan + 3, `titik lihat hero di kanal: z ${p.lihat[2]}`);
     assert.equal(gedungDi(p.posisi), null, "hero di luar gedung");
     assert.ok(p.posisi[1] > 5 && p.posisi[1] < 16, `tinggi hero ${p.posisi[1]}`);
-    assert.ok(p.posisi[0] > PODIUM.x0 && p.posisi[0] < PODIUM.x1 && p.posisi[2] > PODIUM.z0 && p.posisi[2] < PODIUM.z1, "hero di atas tapak podium, bukan di atas blok kota");
+    // di atas podium, atau paling jauh 10 m di barat tepinya (jalan kota kosong); tidak di dalam benda kota mana pun
+    assert.ok(p.posisi[0] > PODIUM.x0 - 10 && p.posisi[0] < PODIUM.x1 && p.posisi[2] > PODIUM.z0 && p.posisi[2] < PODIUM.z1, "hero di atas podium atau jalan kota di baratnya");
+    assert.equal(batasKota().find((b) => dalam(p.posisi, b)), undefined, "hero di dalam benda kota");
     // tidak ada dinding, atap, atau benda lain di antara hero dan titik lihatnya
     const kena = PADAT.map(batas).find((b) => kenaRuas(p.posisi, p.lihat, b) && Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p.lihat[k], 0, p.lihat[k] - b.max[k]))) > 0.6);
     assert.equal(kena, undefined, `hero terhalang benda di ${kena?.min}`);

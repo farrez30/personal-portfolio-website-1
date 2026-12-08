@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { urutan } from './hooks.server.js';
 
 /**
@@ -13,25 +13,60 @@ async function minta(path, kepala = {}) {
 	const sampai = [];
 	const event = /** @type {any} */ ({ url, request });
 	/** @type {any} */
-	const resolve = async (/** @type {any} */ ev) => {
+	const resolve = async (/** @type {any} */ ev, /** @type {any} */ opts) => {
 		sampai.push(new URL(ev.request.url).pathname);
-		return new Response('<html lang="%paraglide.lang%">', { headers: { 'content-type': 'text/html' } });
+		const html = '<html lang="%paraglide.lang%"><head>%robots%</head>';
+		return new Response(opts?.transformPageChunk ? await opts.transformPageChunk({ html, done: true }) : html, { headers: { 'content-type': 'text/html' } });
 	};
 	// sequence() milik SvelteKit butuh request store internal yang hanya ada di server sungguhan,
-	// jadi urutan handle yang sama dirangkai di sini.
+	// jadi urutan handle yang sama dirangkai di sini, termasuk transformPageChunk yang ditumpuk.
 	/** @type {any} */
 	const rantai = urutan.reduceRight(
-		(lanjut, h) => (/** @type {any} */ ev) => h({ event: ev, resolve: lanjut }),
+		(lanjut, h) => (/** @type {any} */ ev, /** @type {any} */ luar) =>
+			h({
+				event: ev,
+				resolve: (/** @type {any} */ e, /** @type {any} */ dalam) =>
+					lanjut(e, {
+						transformPageChunk: async (/** @type {any} */ c) => {
+							let html = c.html;
+							if (dalam?.transformPageChunk) html = await dalam.transformPageChunk({ ...c, html });
+							if (luar?.transformPageChunk) html = await luar.transformPageChunk({ ...c, html });
+							return html;
+						}
+					})
+			}),
 		resolve
 	);
 	try {
 		const res = await rantai(event);
-		return { status: res.status, lokasi: res.headers.get('location'), robots: res.headers.get('x-robots-tag'), sampai };
+		return { status: res.status, lokasi: res.headers.get('location'), robots: res.headers.get('x-robots-tag'), badan: await res.text(), sampai };
 	} catch (e) {
 		const r = /** @type {{ status: number, location: string }} */ (e);
-		return { status: r.status, lokasi: r.location, robots: null, sampai };
+		return { status: r.status, lokasi: r.location, robots: null, badan: '', sampai };
 	}
 }
+
+describe('noindex (ADR 0066)', () => {
+	afterEach(() => {
+		delete process.env.INDEKS;
+	});
+	test('bawaan: header dan meta noindex ikut, tanpa sisa penanda', async () => {
+		const r = await minta('/en');
+		expect(r.robots).toBe('noindex, nofollow');
+		expect(r.badan).not.toContain('%robots%');
+		expect(r.badan).toContain('name="robots"');
+	});
+	test('INDEKS=1: tanpa header dan tanpa meta, tanpa sisa penanda', async () => {
+		process.env.INDEKS = '1';
+		const r = await minta('/en');
+		expect(r.robots).toBeNull();
+		expect(r.badan).not.toContain('robots');
+	});
+	test('INDEKS selain 1 tidak membuka indeks', async () => {
+		process.env.INDEKS = 'true';
+		expect((await minta('/en')).robots).toBe('noindex, nofollow');
+	});
+});
 
 describe('bahasa di URL', () => {
 	test.each(['/en', '/id', '/en/proyek/viralytics'])('%s dijawab langsung, noindex', async (path) => {

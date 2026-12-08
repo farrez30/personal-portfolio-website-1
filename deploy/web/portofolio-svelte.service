@@ -1,0 +1,21 @@
+[Unit]
+Description=Situs portofolio (SvelteKit, adapter-node), hanya localhost
+After=network-online.target portofolio-api.service
+
+[Service]
+EnvironmentFile=%h/.config/portofolio-svelte/env
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3211
+# Satu-satunya jalan masuk adalah Cloudflare Tunnel yang meneruskan Host asli dan menambah X-Forwarded-Proto,
+# jadi alamat publik (canonical, og:url, cek Origin form) dibaca dari keduanya dan tidak dikunci ke satu domain.
+# IP pengunjung dibaca dari cf-connecting-ip saja (bank dan Izubot, lib/bank/api.js).
+Environment=PROTOCOL_HEADER=x-forwarded-proto HOST_HEADER=host IP_DARI_CLOUDFLARE=1
+# kini menunjuk ke rilis aktif; symlink dibaca saat layanan mulai, jadi ganti rilis = ganti link lalu restart.
+WorkingDirectory=%h/portofolio-svelte/kini
+ExecStart=%h/portofolio-web/node/bin/node index.js
+Restart=on-failure
+RestartSec=3
+MemoryMax=600M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -511,14 +511,15 @@ export const POSE = Object.fromEntries(
     return [id, { posisi: keDunia(id, k.d[0]), lihat: keDunia(id, k.d[1]), fov: FOV.lebar, tegak: { posisi: keDunia(id, k.h[0]), lihat: keDunia(id, k.h[1]), fov: FOV.tegak } }];
   }),
 );
-// Hero: bidikan pembuka dari atas ujung barat kampus, menatap ke timur-laut lewat kanal. Kanal jadi rel mata:
-// gedung personal di terasnya paling bawah di kiri, gedung berikutnya menaik di terasnya masing-masing, dan
-// penanda tingginya (cerobong sampai menara drone bersuar) berjajar ke kanan bingkai.
+// Hero: bidikan pembuka rendah di atas ujung barat kanal, menatap ke timur sepanjang sumbunya. Kanal jadi rel
+// mata yang menyempit ke jembatan kedua: gedung bersusun di kedua tepi, terasnya naik ke timur, dan penanda
+// tinggi (cerobong, menara radar, tiang suar) berjajar di atas garis cakrawala. Dipilih dari lima kandidat di
+// lembar perbandingan (scripts/foto-pose.mjs): bidikan lama dari barat daya terpotong dinding biru di kanan bawah.
 POSE.gerbang = {
-  posisi: [-23.5, 9.5, 3.4],
-  lihat: [3, 2.4, -13],
+  posisi: [-26, 7, -10.5],
+  lihat: [22, 3.5, -12],
   fov: 44,
-  tegak: { posisi: [-25, 13, 4.2], lihat: [2, 2.4, -13], fov: 58 },
+  tegak: { posisi: [-34, 11, -10.5], lihat: [22, 3, -12], fov: 58 },
 };
 
 // Tablet berlayar sama di meja tarikan dan biaya: pintu masuk dan keluar perpindahan "masuk
