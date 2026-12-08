@@ -297,8 +297,17 @@ is detected and the config restored (22 s); `prod` without `IZIN_PROD=ya` exits 
 **Cut-over done 8 Dec 2026 (Farrez's go in the session): `farrez.dev` and `www` answer from SvelteKit (`:3211`, release
 `20261208-1145-93b95250ce11`, `INDEKS=1`). Rollback: `IZIN_PROD=ya bash ~/portofolio-svelte/pasang.sh alih next prod`.**
 Open after the cut-over (the gaps Farrez accepted):
-- `/admin`: Sveltia needs the login proxy (`ADMIN_API_ASAL`, slice 3 open); Payload's admin stops answering on farrez.dev
-  at the switch, and the Payload hidden-client flags were never read, so hidden clients show on the new home.
+- `/admin` is live (8 Dec 2026, evening): the Rust proxy serves the Google login (`api.farrez.dev/auth`), `ADMIN_*` are set
+  on the server and `ADMIN_API_ASAL` on SvelteKit. Proven from the public address: `farrez.dev/admin` and `/admin/config.yml`
+  200, `api.farrez.dev/auth` 302 to Google, and with the one allowed Google account two saves of `situs.json` landed on
+  `master` as `farrez-portofolio-cms[bot]` commits (aced45e then 2799770, the second restoring the first). One gap: a
+  save on `master` does not redeploy the site by itself; production is still shipped with `deploy/web/kirim.sh`.
+  Payload's admin stopped answering on farrez.dev at the switch, and the Payload hidden-client flags were never read, so
+  hidden clients show on the new home.
+- Production Lighthouse (A = Next :3210 and B = SvelteKit :3211, both through farrez.dev tunnel, median of 3, same hour):
+  light home 73 / LCP 4,528 / TBT 234 against **72** / 4,716 / 226; immersive 48 / 3,376 / 4,549 against **48** / 3,363 /
+  3,894; project 82 / 3,162 / 212 against **84** / 3,107 / 214. Within noise (benchmarkIndex 1,600 to 1,720), so on the
+  same host the two sites are equal on these runs. `stasiun:siap` was not re-measured.
 - Owner session for `/bank` (guests only), the Kontak helix, and the Izubot chat flow itself (needs a real Turnstile
   pass by a person; only the API path was exercised).
 - Motion frame by frame against the old site for the archive and the chat (slices 8 and 9) is still unchecked.
