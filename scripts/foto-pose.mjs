@@ -72,7 +72,7 @@ if (!(await js(`!!window.__stasiunUji`))) {
 await js(`(() => { const s = document.createElement("style"); s.textContent = ${JSON.stringify("body > *:not(.stasiun), body > *:not(.stasiun) * { opacity: 0 !important; visibility: hidden !important; } .stasiun::after { display: none; }")}; document.head.append(s); return true; })()`);
 for (const p of poses) {
   await js(`window.__stasiunUji.paksa(${JSON.stringify({ posisi: p.posisi, lihat: p.lihat })}); window.__stasiunUji.waktu(1000); true`);
-  await tidur(400);
+  await tidur(hp ? 3000 : 600); // HP (DPR 2) lambat: dengan 400 ms bingkai tinta belum lengkap
   await js(`window.__stasiunUji.waktu(1000); true`);
   const r = await kirim("Page.captureScreenshot", { format: "jpeg", quality: 85 });
   writeFileSync(join(keluar, `${p.nama}.jpg`), Buffer.from(r.result.data, "base64"));
