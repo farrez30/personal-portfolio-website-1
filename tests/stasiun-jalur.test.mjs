@@ -430,7 +430,9 @@ test("kampus mengecil jadi satu blok kota: sejak naik, tengah kampus di bingkai 
 });
 
 test("kampus: kamera tidak lewat lebih dekat dari 0,5 m ke orang, drone, atau rover di plaza", () => {
-  const hidup = PADAT.filter((o) => ["orang", "drone", "rover"].some((n) => o.kel?.startsWith(`${n}#`))).map(batas);
+  const hidup = PADAT.filter((o) => ["drone", "rover"].some((n) => o.kel?.startsWith(`${n}#`))).map(batas);
+  // tokoh 2D bekas orang(): kotak 0,6 x 0,6 m setinggi 1,75 m
+  for (const t of BENDA.tokoh) hidup.push({ min: [t.x - 0.3, t.y, t.z - 0.3], max: [t.x + 0.3, t.y + 1.75, t.z + 0.3] });
   for (const j of satu("kampus")) for (const e of RAPAT) {
     const p = pada(j, e).posisi;
     if (p[1] > 8) continue;

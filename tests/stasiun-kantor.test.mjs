@@ -102,7 +102,7 @@ test("bayangan dipas ke gedung babak: kotak bayangan memuat seluruh gedung itu",
 const CIRI = {
   dorongan: ["sofa", "rak", "lampu-berdiri", "meja-rendah"],
   "harga-diam": ["meja-tinggi", "layar-dinding", "spanduk"],
-  tarikan: ["konter", "mesin-kopi", "etalase", "meja-bundar", "laci-kas"],
+  tarikan: ["konter", "mesin-kopi", "etalase", "laci-kas"], // meja pelanggan dan antrean dibawa skenario kafe (isi/isiHidup.js)
   biaya: ["latar-foto", "lampu-cincin", "tripod", "kotak-cahaya"],
   kelangsungan: ["maket", "layar-dinding", "rak-stok", "palet"],
   data: ["papan-tulis", "headset"],
@@ -111,20 +111,16 @@ const CIRI = {
 export function periksaIsi(benda) {
   const salah = [];
   for (const [id, ciri] of Object.entries(CIRI)) for (const n of ciri) if (!kelompok(benda, n, id).size) salah.push(`${id}: tidak ada ${n}`);
-  const orang = (z) => kelompok(benda, "orang", z).size;
-  if (orang("tarikan") < 6) salah.push(`kafe: ${orang("tarikan")} orang (barista dan antrean)`);
   if (kelompok(benda, "meja", "kelangsungan").size < 5) salah.push("ERP: kurang dari lima meja bagian");
   if (benda.filter((o) => o.zona === "biaya" && nama(o) === "poster" && o.ukuran[2] === 0.004).length < 9) salah.push("studio konten: dinding pratinjau kurang dari sembilan unggahan");
-  for (const G of GEDUNG) if (orang(G.id) < 1) salah.push(`${G.id}: kosong`);
-  if (orang("kampus") < 5) salah.push(`plaza: ${orang("kampus")} orang`);
+  // orang tidak lagi kapsul: lantai mencatat letak tokoh (benda.tokoh), isi hidup isi/isiHidup.js menggambarnya
+  const plaza = (benda.tokoh ?? []).filter((t) => t.zona === "kampus").length;
+  if (plaza < 5) salah.push(`plaza: ${plaza} orang`);
   // poster tidak berulang di satu gedung (Two Point Campus: poster yang sama terasa murah)
   for (const G of GEDUNG) {
     const latar = benda.filter((o) => o.zona === G.id && nama(o) === "poster" && o.ukuran[2] === 0.004).map((o) => o.warna);
     if (new Set(latar).size !== latar.length) salah.push(`${G.id}: poster berulang`);
   }
-  // pose orang beragam dan semua berlengan
-  const lengan = benda.filter((o) => nama(o) === "orang" && o.bentuk === "kapsul" && o.ukuran[0] === 0.045);
-  if (lengan.length < 2 * kelompok(benda, "orang").size) salah.push("ada orang tanpa lengan");
   if (kelompok(benda, "pohon").size < 5) salah.push("plaza tanpa pohon");
   return salah;
 }

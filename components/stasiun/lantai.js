@@ -134,8 +134,11 @@ function penyusun() {
     const s = Math.min(w, h, d);
     return s >= 0.02 ? +(s * 0.1).toFixed(4) : 0;
   };
+  const tokoh = [];
   return {
     benda,
+    tokoh,
+    zonaDari,
     akar,
     grup,
     kelompok,
@@ -212,53 +215,17 @@ function perabot(b) {
     b.kotak(w + 0.02, h + 0.02, 0.02, W.gelap, 0, 0.17 + h / 2, -0.03, g, undefined, { bevel: 0.004 });
     b.bidang(w, h, isi, "layar", 0, 0.17 + h / 2, -0.019, g);
     });
-  // Orang berdiri: telapak di lantai (alas kapsul di y = 0), tinggi sekitar 1,72 m.
-  // Orang duduk (menghadap -z, `z` = pusat dudukan kursinya): panggul di atas dudukan, paha mendatar
-  // ke depan, betis tegak sampai lantai, punggung di depan sandaran. Ukuran dari tabel antropometri
-  // (docs/decisions/0031): dudukan 0,485 m, puncak kepala 1,36 m dari lantai.
-  // Badan berwarna baju, kepala berwarna kulit, celana gelap. `o.pose`:
-  //   duduk: "ketik" (tangan di meja, 0,5 m di depan dudukan), "diam" (tangan di paha)
-  //   berdiri: "diam", "bicara" (tangan kanan memberi isyarat), "laptop" (membawa laptop terbuka),
-  //            "papan" (menunjuk ke depan setinggi kepala), "gelas" (memegang gelas kopi)
+  // Orang tidak lagi digambar sebagai kapsul: tiap pemanggilan hanya mencatat letak dan pose (b.tokoh), lalu
+  // susunLantai() menaruhnya di benda.tokoh dan isi/isiHidup.js menggantinya dengan tokoh 2D dari previs
+  // (putaran 16, gaya B). Letak: telapak di lantai (y = 0 setempat, tinggi sekitar 1,72 m), menghadap -z
+  // setempat; `duduk` = z pusat dudukan kursinya (dudukan 0,485 m, docs/decisions/0031). `o.pose`:
+  //   duduk: "ketik" (tangan di meja), "diam" (tangan di paha)
+  //   berdiri: "diam", "bicara", "laptop" (membawa laptop terbuka), "papan" (menunjuk ke depan), "gelas"
   // `o.hadap` memutar orangnya di tempat (radian, sumbu y).
-  const orang = (par, x, z, duduk = false, warna = W.putih, o = {}) =>
-    b.kelompok("orang", () => {
-      const g = b.grup(par, [x, 0, z], [0, o.hadap ?? 0, 0]);
-      const pose = o.pose ?? (duduk ? "ketik" : "diam");
-      const lengan = (bahu, siku, tangan) => {
-        b.ruas(bahu, siku, 0.05, warna, g);
-        b.ruas(siku, tangan, 0.045, warna, g);
-      };
-      if (!duduk) {
-        b.kapsul(0.17, 1.2, warna, 0, 0.77, 0, g);
-        b.bola(0.11, W.kulit, 0, 1.61, 0, g);
-        for (const sx of [-1, 1]) {
-          const kanan = sx > 0;
-          const bahu = [sx * 0.15, 1.33, 0];
-          if (pose === "bicara" && kanan) lengan(bahu, [0.2, 1.06, -0.08], [0.17, 1.2, -0.32]);
-          else if (pose === "papan" && kanan) lengan(bahu, [0.21, 1.42, -0.22], [0.2, 1.6, -0.44]);
-          else if (pose === "laptop") lengan(bahu, [sx * 0.2, 1.04, -0.06], [sx * 0.13, 1.03, -0.32]);
-          else if (pose === "gelas" && kanan) {
-            lengan(bahu, [0.2, 1.05, -0.04], [0.15, 1.12, -0.28]);
-            b.silinder(0.038, 0.09, W.putih, 0.15, 1.12, -0.33, g);
-          } else lengan(bahu, [sx * 0.19, 1.05, 0.02], [sx * 0.2, 0.8, 0.03]);
-        }
-        if (pose === "laptop") {
-          b.kotak(0.32, 0.016, 0.22, W.abu, 0, 1.083, -0.27, g, undefined, { bevel: 0 });
-          b.kotak(0.32, 0.21, 0.01, W.gelap, 0, 1.19, -0.38, g, [-0.25, 0, 0], { bevel: 0 });
-        }
-        return;
-      }
-      b.kapsul(0.15, 0.36, warna, 0, 0.83, -0.03, g);
-      b.bola(0.11, W.kulit, 0, 1.25, -0.03, g);
-      for (const sx of [-1, 1]) {
-        b.kapsul(0.075, 0.3, W.gelap, sx * 0.09, 0.565, -0.23, g, [Math.PI / 2, 0, 0], { rendah: true });
-        b.kapsul(0.06, 0.42, W.gelap, sx * 0.09, 0.27, -0.43, g, undefined, { rendah: true });
-        const bahu = [sx * 0.13, 1.02, -0.04];
-        if (pose === "ketik") lengan(bahu, [sx * 0.19, 0.87, -0.24], [sx * 0.12, 0.8, -0.5]);
-        else lengan(bahu, [sx * 0.19, 0.8, -0.1], [sx * 0.11, 0.68, -0.32]);
-      }
-    });
+  const orang = (par, x, z, duduk = false, warna = W.putih, o = {}) => {
+    const m = kali(par.m, susun([x, 0, z], [0, o.hadap ?? 0, 0]));
+    b.tokoh.push({ zona: b.zonaDari(par), m, duduk, warna, pose: o.pose ?? (duduk ? "ketik" : "diam") });
+  };
   const kursi = (par, x, z, ry = 0) =>
     b.kelompok("kursi", () => {
       const g = b.grup(par, [x, 0, z], [0, ry, 0]);
@@ -454,6 +421,22 @@ export const GEDUNG = [
   { id: "kebiasaan", divisi: "iot", x: 44.8, z: -21, ry: 0, h: 5.2, w: 12, d: 8, warna: W.amber, meja: [-2.0, -1.0] },
 ];
 export const gedungBabak = (id) => GEDUNG.find((g) => g.id === id);
+// Isi hidup tiap gedung (isi/isiHidup.js): tempat skenario previs di kerangka gedung (x, z setempat, putar ry; sisi
+// terbuka di +z) atau sel aktivitas katalog (`sel`: indeks di KATALOG[divisi].isi, letak setempat gedung, arah hadap).
+// `buang`: perabot lama (nama kelompok) yang tumpang tindih dengan tempat skenario dan digantikannya, dalam kotak
+// [x0, x1, z0, z1] setempat. `lama: false` = tokoh bekas orang() gedung ini tidak dibawa (skenario membawa orangnya sendiri,
+// dan kursi tempat mereka duduk ikut dibuang).
+export const PANGGUNG = {
+  dorongan: { x: 0, z: 0, sel: [{ i: 1, x: -3, z: 1.8 }, { i: 3, x: 0.8, z: 2.1 }, { i: 4, x: 3.6, z: 1.6 }] },
+  "harga-diam": { skenario: "situs", x: 0.2, z: 2.75 },
+  tarikan: { skenario: "kafe", x: 0.5, z: 0.6, lama: false, buang: { nama: ["meja-bundar", "kursi", "gelas"], kotak: [-5.5, -2.5, 0.3, 4.5] } },
+  biaya: { skenario: "konten", x: 0, z: 1.75 },
+  kelangsungan: { skenario: "kantor", x: 0, z: 4.4 },
+  // gudang penuh (9 m) tidak muat di sela ruang server kaca dan meja staf: tiga sel aktivitas ops di sisi barat
+  data: { x: 0, z: 0, sel: [{ i: 4, x: -3.6, z: 2.2, arah: -Math.PI / 2 }, { i: 2, x: -1.9, z: 3.2, arah: -Math.PI / 2 }, { i: 0, x: 3.6, z: -2.2 }] },
+  kebiasaan: { skenario: "iot", x: 2, z: 2 },
+};
+
 // Matriks setempat gedung ke dunia.
 export const matriksGedung = (G) => susun([G.x, G.h, G.z], [0, G.ry, 0]);
 // Titik setempat gedung ke dunia, dan sebaliknya (y setempat diukur dari lantai gedung).
@@ -545,6 +528,22 @@ function letakTablet(id, lokal, tegak) {
   const c = keDunia(id, lokal);
   const m = tegak ? hadap(c, [POSE[id].posisi[0], c[1], POSE[id].posisi[2]]) : kali(susun(c, [0, TEMPAT.find((t) => t[0] === id)[3], 0]), susun([0, 0, 0], [-Math.PI / 2, 0, 0]));
   return { c, m };
+}
+// Tokoh 2D besar kepalanya: yang berdiri atau duduk di garis pandang kamera babak (dua pose, lebar dan tegak) menutupi
+// meja babak, jadi tokoh bekas orang() lantai.js itu tidak dibawa. Jarak mendatar titik tokoh ke segmen kamera-titik lihat.
+export const JARAK_PANDANG = 1.1;
+export function jarakKeSegmen(p, a, c) {
+  const [dx, dz] = [c[0] - a[0], c[2] - a[2]];
+  const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[2] - a[2]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p[0] - (a[0] + dx * u), p[2] - (a[2] + dz * u));
+}
+export function menghalangiPose(t) {
+  const m = t.m ?? susun([t.x, 0, t.z]);
+  const p = terapkan(m, [0, 0, 0]);
+  const id = GEDUNG.find((G) => G.id === t.zona)?.id;
+  if (!id) return false;
+  const k = POSE[id];
+  return [k, k.tegak].some((q) => jarakKeSegmen(p, q.posisi, q.lihat) < JARAK_PANDANG);
 }
 export const TABLET = { tarikan: letakTablet("tarikan", [0.5, 0.845, -0.18], true), biaya: letakTablet("biaya", [0.42, 0.012, -0.3], false) };
 
@@ -811,6 +810,26 @@ export function susunLantai() {
       }),
     );
   }
+  // Perabot lama yang digantikan skenario previs (PANGGUNG[id].buang): nama kelompok dalam kotak setempat gedung.
+  const adaBuang = Object.values(PANGGUNG).some((P) => P.buang);
+  if (adaBuang) {
+    const sisa = b.benda.filter((o) => {
+      const P = PANGGUNG[o.zona];
+      if (!P?.buang || !P.buang.nama.includes((o.kel ?? "").split("#")[0])) return true;
+      const G = gedungBabak(o.zona), bt = batas(o);
+      const [x, , z] = keSetempat(G, [(bt.min[0] + bt.max[0]) / 2, 0, (bt.min[2] + bt.max[2]) / 2]);
+      const [x0, x1, z0, z1] = P.buang.kotak;
+      return !(x >= x0 && x <= x1 && z >= z0 && z <= z1);
+    });
+    b.benda.length = 0;
+    b.benda.push(...sisa);
+  }
+  // Letak tokoh di dunia: posisi telapak, arah hadap (konvensi tokoh2d: 0 = ke -z, PI = ke +z), pose lama.
+  b.benda.tokoh = b.tokoh.filter((t) => PANGGUNG[t.zona]?.lama !== false && !menghalangiPose(t)).map(({ zona, m, duduk, warna, pose }) => {
+    const [x, y, z] = terapkan(m, [0, 0, 0]);
+    const [fx, , fz] = terapkan(m, [0, 0, -1]);
+    return { zona, x: +x.toFixed(3), y: +y.toFixed(3), z: +z.toFixed(3), arah: +Math.atan2(-(fx - x), -(fz - z)).toFixed(4), duduk, warna, pose };
+  });
   return b.benda;
 }
 
@@ -1204,7 +1223,8 @@ const ISI = {
     for (const [x, o] of [[1.0, { layar: "lembar", baju: W.hijau, kertas: true }], [2.6, { layar: "stok", baju: W.kuning, pena: true }], [4.2, { layar: "grafik", baju: W.ungu, pot: true }]]) p.mejaKerja(g, x, -3.55, 0, o);
     p.mejaKerja(g, -5.9, 1.6, Math.PI / 2, { layar: "layanan", baju: W.biru, gelas: W.merah });
     maket(b, g, 3.2, 1.6);
-    p.orang(g, 0.9, 1.6, false, W.pink, { pose: "papan", hadap: -Math.PI / 2 });
+    // penyaji berdiri di sisi terbuka dan menunjuk maket ke belakang (-z); di sisi barat maket kamera perpindahan "layar" lewat 0,5 m darinya
+    p.orang(g, 3.2, 3.3, false, W.pink, { pose: "papan", hadap: 0 });
     p.orang(g, 5.6, 2.2, false, W.biru, { pose: "laptop", hadap: Math.PI / 2 });
     for (const [z, benih] of [[-1.6, 5], [-0.6, 6]]) p.rak(g, xk - 0.17, z, -Math.PI / 2, 0.9, 1.8, benih);
     p.tanaman(g, -6.3, -4.3, "besar");

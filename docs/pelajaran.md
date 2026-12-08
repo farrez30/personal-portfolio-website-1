@@ -3,6 +3,37 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 8 Des 2026, isi hidup kampus (tokoh 2D, objek, skenario dari previs)
+
+Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
+
+- **`scene.background` berwarna menghapus target walau `renderer.autoClear = false`** (three.js: `forceClear` untuk latar
+  `Color`). Lapis tambahan yang digambar sesudah adegan utama (`isiLapis` di `adegan.js`) membuat dunia hilang dan hanya
+  tokoh yang tampak. Lain kali, lepas `sc.background` (set `null`) selama lapis tambahan digambar, lalu kembalikan.
+- **Bahan pengganti (`overrideMaterial`) menang atas bahan per mesh**, jadi papan tokoh tidak bisa diberi bahan normal
+  sendiri di adegan yang sama. Jalan keluarnya lapis kamera: papan di lapis 1, `camera.layers.mask` diganti saat lapis itu
+  digambar tanpa bahan pengganti, dan bahan papan ditukar dengan `ShaderMaterial` yang menulis alfa 0,5 (dibaca shader tinta
+  sebagai `pudar0`: tanpa garis di tepi dan di dalam papan).
+- **Mesh previs berkelompok di bawah grup yang dianimasikan, bukan bertanda sendiri**: 24 dari 27 mesh rak dan 31 dari
+  32 mesh forklift hanya terkena `userData.gerak` lewat leluhurnya. Penggabungan yang melewati semua mesh berleluhur bertanda
+  hampir tidak menggabung apa pun (92 mesh jadi 80). Gabung per pemilik animasi terdekat (mesh gabungan jadi anak
+  pemiliknya) dan 92 mesh turun jauh. Lain kali, hitung dulu alasan tiap mesh tidak digabung (`bendera` sendiri atau
+  leluhur) sebelum menyimpulkan benda itu "dinamis".
+- **Anggaran gambar isi hidup dibaca dari browser, bukan Node.** Draw call tergantung frustum, lapis, dan jarak kamera.
+  Tanpa isi (`?tanpa-isi` di mode uji) perpindahan antar gedung 29 sampai 31 draw call; dengan isi penuh 67 sampai 113
+  sebelum dipangkas. Lain kali, bandingkan selalu dengan `?tanpa-isi` di sesi yang sama dan lihat rincian mesh per lapis
+  pada bingkai terberat, bukan menebak.
+- **`ukur-stasiun.mjs` dan skrip ukur lain memakai `/en`, bukan `/en/v5`** (`/en/v5` mengalihkan 308 ke `/en`, dan skrip
+  berhenti dengan "dunia tidak siap" tanpa pesan sebab).
+- **Skrip Node di luar repo yang mengimpor `three` perlu jalur `file:///` ke `node_modules` utama**, dan dijalankan dengan
+  `node --import ./tests/kait-ikon.mjs` dari akar worktree (modul lantai memuat ikon).
+- **Pelanggan skenario kafe yang menunggu di luar menumpuk di satu titik** (di previs titik itu di luar bingkai galeri, di
+  gedung situs di dalam ruangan). Ditandai `o.tersembunyi` dan tidak digambar. Tes simulasi 150 detik dengan kanvas tiruan
+  menjaga jarak antrean dan jarak dua tokoh mana pun.
+- **Tokoh 2D yang berdiri di garis pandang kamera babak menutupi meja babak**: kepalanya sebesar 0,6 m. `menghalangiPose`
+  (lantai.js) membuang tokoh bekas `orang()` dalam 1,1 m dari segmen kamera ke titik lihat; `isi-hidup.test.mjs` menjaga
+  jarak itu untuk skenario baru dan jalur perpindahan.
+
 ## 4 Des 2026, bilah atas melar di HP (Imersif)
 
 - **Bilah atas di mode Imersif lebih lebar dari layar 375 px, sehingga viewport layout melar ke 413 px.**

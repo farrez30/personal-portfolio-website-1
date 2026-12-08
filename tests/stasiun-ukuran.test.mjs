@@ -78,20 +78,6 @@ test("tidak ada benda melayang tanpa tumpuan", () => {
   assert.deepEqual(cekMelayang(BENDA), []);
 });
 
-test("pemeriksa tembus merah bila orang duduk digeser ke dalam sandaran kursi", () => {
-  const rusak = klon(BENDA);
-  geser(rusak, (o) => o.kel?.startsWith("orang") && o.ukuran[0] === 0.15, [0, 0, 0.2]);
-  assert.ok(cekTembus(rusak).length > 0);
-});
-
-test("pemeriksa tembus merah bila orang duduk diturunkan ke dalam dudukan", () => {
-  const rusak = klon(BENDA);
-  const duduk = [...new Set(BENDA.filter((o) => o.kel?.startsWith("orang") && o.ukuran[0] === 0.15).map((o) => o.kel))];
-  assert.ok(duduk.length > 0, "ada orang duduk");
-  geser(rusak, (o) => duduk.includes(o.kel), [0, -0.05, 0]);
-  assert.ok(cekTembus(rusak).length > 0);
-});
-
 test("pemeriksa melayang merah bila selembar map diangkat 2 cm dari tumpukannya", () => {
   const rusak = klon(BENDA);
   const map = rusak.find((o) => o.bentuk === "kotak" && Math.abs(o.ukuran[0] - 0.32) < 1e-9 && !o.kel);
@@ -119,55 +105,46 @@ test("kartu merah bertumpu di meja 1 dan meja 2, pemeriksa merah bila diangkat a
   }
 });
 
-// ---- Orang duduk berukuran manusia ------------------------------------------------------------
-const orangDuduk = () => {
-  const per = new Map();
-  for (const o of BENDA) if (o.kel?.startsWith("orang")) per.set(o.kel, [...(per.get(o.kel) ?? []), o]);
-  return [...per.values()].filter((a) => a.some((o) => o.bentuk === "kapsul" && o.ukuran[0] === 0.15));
-};
-// Tinggi lantai di bawah sebuah kotak batas: kampus bertingkat (teras setinggi 0 sampai 5,2 m), jadi tinggi benda
-// diukur dari lantai terasnya, bukan dari y = 0.
+// ---- Tokoh berukuran manusia dan bertumpu ----------------------------------------------------------
+// orang() lantai.js tidak lagi menggambar kapsul: ia mencatat letak (benda.tokoh) dan isi/isiHidup.js menaruh tokoh 2D
+// setinggi 1,7 m di sana (tinggi tokoh dijaga tokoh2d.js). Yang bisa dijaga dari data: tokoh bertumpu di lantai
+// terasnya, tokoh duduk berada di atas dudukan kursi, dan tokoh berdiri tidak berada di dalam perabot.
 const lantaiDi = (k) => tinggiDi((k.min[0] + k.max[0]) / 2, (k.min[2] + k.max[2]) / 2);
-const kotakKelompok = (a) => {
-  const bb = a.map(batas);
-  return { min: [0, 1, 2].map((k) => Math.min(...bb.map((b) => b.min[k]))), max: [0, 1, 2].map((k) => Math.max(...bb.map((b) => b.max[k]))) };
-};
+const PERABOT_TOKOH = new Set(["meja", "meja-tinggi", "meja-rendah", "meja-bundar", "meja-rakit", "konter", "rak", "rak-stok", "sofa", "etalase", "mesin-kopi", "papan-tulis", "kandang-drone", "maket", "palet", "lengan-robot"]);
+export function cekTokoh(benda) {
+  const hasil = [];
+  const kursi = benda.filter((o) => o.kel?.startsWith("kursi") && o.ukuran?.[1] === 0.05).map(batas);
+  const sofa = benda.filter((o) => o.kel?.startsWith("sofa")).map(batas);
+  const perabot = benda.filter((o) => PERABOT_TOKOH.has(nama(o)) && o.bentuk === "kotak").map(batas);
+  for (const t of benda.tokoh ?? []) {
+    const tag = `${t.zona} (${t.x}, ${t.z})`;
+    if (Math.abs(t.y - tinggiDi(t.x, t.z)) > 0.02) hasil.push(`${tag}: y ${t.y} bukan lantai terasnya ${tinggiDi(t.x, t.z)}`);
+    if (t.duduk) {
+      // tokoh duduk berpusat di dudukan: kursi (dudukan 0,485 m) atau sofa dalam 0,5 m mendatar
+      const dekat = [...kursi, ...sofa].some((b) => Math.hypot((b.min[0] + b.max[0]) / 2 - t.x, (b.min[2] + b.max[2]) / 2 - t.z) <= 0.5 || (t.x >= b.min[0] && t.x <= b.max[0] && t.z >= b.min[2] && t.z <= b.max[2]));
+      if (!dekat) hasil.push(`${tag}: duduk tanpa kursi atau sofa dalam 0,5 m`);
+    } else {
+      for (const b of perabot) if (t.x > b.min[0] + 0.05 && t.x < b.max[0] - 0.05 && t.z > b.min[2] + 0.05 && t.z < b.max[2] - 0.05 && b.max[1] - t.y > 0.3 && b.min[1] - t.y < 1.2) hasil.push(`${tag}: berdiri di dalam perabot`);
+    }
+  }
+  return hasil;
+}
 
-test("orang duduk: puncak kepala 1,27 sampai 1,36 m dari lantai (tabel antropometri), telapak di lantai", () => {
-  const semua = orangDuduk();
-  assert.ok(semua.length >= 1);
-  for (const a of semua) {
-    const k = kotakKelompok(a);
-    const lantaiMeja = lantaiDi(k);
-    assert.ok(k.max[1] - lantaiMeja >= 1.27 && k.max[1] - lantaiMeja <= 1.37, `kepala ${(k.max[1] - lantaiMeja).toFixed(3)}`);
-  }
-  for (const a of semua) {
-    const k = kotakKelompok(a);
-    assert.ok(Math.abs(k.min[1] - lantaiDi(k)) <= SENTUH, "telapak menyentuh lantai");
-  }
+test("tokoh: bertumpu di lantai terasnya, yang duduk dekat kursi atau sofa, yang berdiri tidak di dalam perabot", () => {
+  assert.ok((BENDA.tokoh ?? []).length >= 20, `hanya ${(BENDA.tokoh ?? []).length} tokoh`);
+  assert.deepEqual(cekTokoh(BENDA), []);
 });
 
-test("orang duduk: paha bertumpu di dudukan kursi dan punggung tidak menyentuh sandaran lebih dari 1 cm ke dalam", () => {
-  for (const a of orangDuduk()) {
-    const paha = a.find((o) => o.bentuk === "kapsul" && o.ukuran[0] === 0.075);
-    const k = kotakKelompok([paha]);
-    const kursi = BENDA.filter((o) => o.kel?.startsWith("kursi"));
-    const dudukan = kursi.map(batas).reduce((m, b) => Math.max(m, b.max[1]), 0);
-    assert.ok(Math.abs(k.min[1] - lantaiDi(k) - 0.485) <= SENTUH, `paha berdiri di dudukan 0,485 m: ${(k.min[1] - lantaiDi(k)).toFixed(3)} (dudukan ${dudukan.toFixed(3)})`);
-  }
-});
-
-test("orang berdiri: telapak di lantai dan tinggi sekitar 1,7 m", () => {
-  const per = new Map();
-  for (const o of BENDA) if (o.kel?.startsWith("orang")) per.set(o.kel, [...(per.get(o.kel) ?? []), o]);
-  const berdiri = [...per.values()].filter((a) => !a.some((o) => o.ukuran[0] === 0.15));
-  assert.ok(berdiri.length >= 3);
-  for (const a of berdiri) {
-    const k = kotakKelompok(a);
-    const L = lantaiDi(k);
-    assert.ok(Math.abs(k.min[1] - L) <= SENTUH, `telapak ${(k.min[1] - L).toFixed(3)}`);
-    assert.ok(k.max[1] - L >= 1.65 && k.max[1] - L <= 1.8, `tinggi ${(k.max[1] - L).toFixed(3)}`);
-  }
+test("pemeriksa tokoh merah bila tokoh duduk digeser jauh dari kursinya (3 m) atau tokoh berdiri dimasukkan ke meja", () => {
+  const duduk = BENDA.tokoh.findIndex((t) => t.duduk);
+  assert.ok(duduk >= 0, "ada tokoh duduk");
+  const jauh = Object.assign([...BENDA], { tokoh: BENDA.tokoh.map((t, i) => (i === duduk ? { ...t, x: t.x + 2.2, z: t.z + 2.2 } : t)) });
+  assert.ok(cekTokoh(jauh).some((s) => s.includes("duduk tanpa")), "tokoh duduk 3 m dari kursinya tidak ketahuan");
+  const melayang = Object.assign([...BENDA], { tokoh: BENDA.tokoh.map((t, i) => (i === duduk ? { ...t, y: t.y + 0.3 } : t)) });
+  assert.ok(cekTokoh(melayang).some((s) => s.includes("bukan lantai")), "tokoh terangkat 30 cm tidak ketahuan");
+  const meja = BENDA.filter((o) => nama(o) === "meja" && o.bentuk === "kotak").map(batas)[0];
+  const masuk = Object.assign([...BENDA], { tokoh: [{ zona: "harga-diam", x: (meja.min[0] + meja.max[0]) / 2, y: tinggiDi((meja.min[0] + meja.max[0]) / 2, (meja.min[2] + meja.max[2]) / 2), z: (meja.min[2] + meja.max[2]) / 2, arah: 0, duduk: false, warna: 0, pose: "diam" }] });
+  assert.ok(cekTokoh(masuk).some((s) => s.includes("di dalam perabot")), "tokoh berdiri di dalam meja tidak ketahuan");
 });
 
 // ---- Skala benda lain -------------------------------------------------------------------------
