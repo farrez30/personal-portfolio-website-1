@@ -44,7 +44,7 @@ test("bidikan tiap gedung memuat seluruh kotak gedungnya di ruang layar (sesudah
     const i = ANCHOR_V5.findIndex((x) => x.id === G.id);
     const p = poseAnchor(i, bingkai.tegak);
     const R = ruangBidikan(bingkai.tegak);
-    for (const P of sudutGedung(G)) {
+    for (const P of sudutGedung(G, bingkai.tegak)) {
       const [x, y, z] = keNdc(P, p.posisi, p.lihat, p.fov, bingkai.aspek);
       assert.ok(z > 0 && x >= R.x[0] && x <= R.x[1] && y >= R.y[0] && y <= R.y[1], `${G.id} ${nama}: sudut di (${x.toFixed(2)}, ${y.toFixed(2)})`);
     }
@@ -121,11 +121,11 @@ test("dari tiap bidikan sedikitnya 60% lantai isi terlihat, tidak tertutup atap 
   console.log(ringkas.join(" | "));
 });
 
-test("tokoh dewasa (1,75 m) di tengah gedung setinggi sedikitnya 9% bingkai lebar dan 4% bingkai tegak", () => {
+test("tokoh dewasa (1,75 m) di tengah gedung setinggi sedikitnya 9% bingkai lebar dan 8% bingkai tegak", () => {
   for (const [nama, bingkai] of BINGKAI) for (const G of GEDUNG) {
     const p = poseAnchor(ANCHOR_V5.findIndex((x) => x.id === G.id), bingkai.tegak);
     const [kaki, kepala] = [[G.x, G.h, G.z], [G.x, G.h + 1.75, G.z]].map((P) => keNdc(P, p.posisi, p.lihat, p.fov, bingkai.aspek)[1]);
     const persen = (kepala - kaki) / 2; // NDC setinggi 2
-    assert.ok(persen >= (bingkai.tegak ? 0.04 : 0.09), `${G.id} ${nama}: ${(100 * persen).toFixed(1)}% tinggi bingkai`);
+    assert.ok(persen >= (bingkai.tegak ? 0.08 : 0.09), `${G.id} ${nama}: ${(100 * persen).toFixed(1)}% tinggi bingkai`);
   }
 });
