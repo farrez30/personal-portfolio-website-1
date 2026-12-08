@@ -468,8 +468,9 @@ const IZIN_PUSH: [(&str, bool); 5] = [
     ("pull", true),
 ];
 
-/// Token instalasi tidak selalu menyertakan `permissions` di `GET /repos/{o}/{r}`, padahal Sveltia
-/// membacanya untuk memutuskan boleh menyimpan atau tidak. Isi hanya yang hilang.
+/// Sveltia memutuskan boleh membaca dan menyimpan dari `permissions` di `GET /repos/{o}/{r}`. Untuk token
+/// instalasi GitHub mengirim semuanya `false` (terbukti 8 Des 2026), jadi Sveltia menolak dengan "tidak punya
+/// akses". Editor sudah lolos login dan kebijakan satu repo di sini, jadi nilainya ditetapkan oleh proxy.
 fn lengkapi_izin(badan: &[u8]) -> Option<Vec<u8>> {
     let mut j: Value = serde_json::from_slice(badan).ok()?;
     let o = j.as_object_mut()?;
@@ -480,7 +481,7 @@ fn lengkapi_izin(badan: &[u8]) -> Option<Vec<u8>> {
     let izin = izin.as_object_mut()?;
     let mut ubah = false;
     for (k, v) in IZIN_PUSH {
-        if !izin.contains_key(k) {
+        if izin.get(k) != Some(&json!(v)) {
             izin.insert(k.into(), json!(v));
             ubah = true;
         }
@@ -782,20 +783,25 @@ mod uji {
     }
 
     #[test]
-    fn izin_hanya_diisi_yang_hilang() {
+    fn izin_ditetapkan_proxy() {
         let baca = |b: &[u8]| -> Value { serde_json::from_slice(&lengkapi_izin(b).unwrap()).unwrap() };
         let j = baca(br#"{"name":"x"}"#);
         assert_eq!(j["permissions"]["push"], true);
         assert_eq!(j["permissions"]["admin"], false);
         let j = baca(br#"{"permissions":{"pull":true}}"#);
         assert_eq!(j["permissions"]["push"], true);
-        assert_eq!(j["permissions"]["pull"], true);
         let j = baca(br#"{"permissions":null}"#);
         assert_eq!(j["permissions"]["push"], true);
-        // yang sudah ada tidak ditimpa, termasuk push=false dari GitHub
-        let j: Value = serde_json::from_slice(&lengkapi_izin(br#"{"permissions":{"push":false}}"#).unwrap()).unwrap();
-        assert_eq!(j["permissions"]["push"], false);
-        // lengkap: tidak ada yang diubah
+        // bentuk nyata token instalasi: semua false
+        let j = baca(br#"{"permissions":{"admin":false,"maintain":false,"push":false,"triage":false,"pull":false}}"#);
+        assert_eq!(j["permissions"]["pull"], true);
+        assert_eq!(j["permissions"]["push"], true);
+        assert_eq!(j["permissions"]["triage"], true);
+        // admin tidak pernah diberikan, walau GitHub mengirim true
+        let j = baca(br#"{"permissions":{"admin":true,"maintain":true,"push":true,"triage":true,"pull":true}}"#);
+        assert_eq!(j["permissions"]["admin"], false);
+        assert_eq!(j["permissions"]["maintain"], false);
+        // sudah sesuai: tidak ada yang diubah
         assert!(lengkapi_izin(br#"{"permissions":{"admin":false,"maintain":false,"push":true,"triage":true,"pull":true}}"#).is_none());
         assert!(lengkapi_izin(b"[1]").is_none());
         assert!(lengkapi_izin(b"bukan json").is_none());

@@ -36,8 +36,10 @@ meneruskan ke api.github.com. Token GitHub tidak pernah sampai ke browser.
   `Co-authored-by: Nama <email>` di badan pesan. Baris `Co-authored-by` buatan klien dibuang lebih dulu.
 - Header yang diteruskan hanya `Accept` dan `If-None-Match`. Cookie, `Origin`, `Referer`, dan `X-Forwarded-*`
   tidak ikut. Versi API GitHub ditetapkan proxy.
-- `GET repos/<o>/<r>` yang tidak memuat `permissions.push` dilengkapi (Sveltia membacanya untuk memutuskan boleh
-  menyimpan). Yang sudah dijawab GitHub tidak ditimpa.
+- `GET repos/<o>/<r>`: `permissions` ditetapkan proxy (pull, triage, push true; admin, maintain false). Token instalasi
+  mengirim kelimanya `false` (dicek langsung ke GitHub, 8 Des 2026), dan Sveltia memakai `pull` dan `push` untuk
+  memutuskan boleh membaca dan menyimpan; tanpa ini editor berhenti di "tidak punya akses repo". Editor sudah lolos
+  login dan kebijakan satu repo di proxy.
 - CORS hanya untuk `ADMIN_ASAL_SITUS`; cookie hanya dipakai di `/auth` (HttpOnly, SameSite=Lax, Secure).
 
 ## Env di server (`~/.config/portofolio-api/env`)
@@ -53,7 +55,7 @@ daftar yang belum ada.
 | `ADMIN_ASAL_API` | alamat https publik API ini, tanpa jalur (harus sama dengan `ADMIN_API_ASAL` di situs) | tidak |
 | `ADMIN_ASAL_SITUS` | alamat https situs, mis. `https://farrez.dev` | tidak |
 | `ADMIN_GH_APP_ID` / `ADMIN_GH_INSTALASI_ID` | angka dari GitHub | tidak |
-| `ADMIN_GH_KUNCI` atau `ADMIN_GH_KUNCI_BERKAS` | isi PEM (satu baris, baris baru ditulis `\n`) atau jalur berkasnya | ya |
+| `ADMIN_GH_KUNCI_BERKAS` | jalur berkas PEM (mode 600). Pakai ini di server. `ADMIN_GH_KUNCI` (isi PEM satu baris) hanya aman bila env dibaca langsung, bukan lewat systemd `EnvironmentFile`, yang memakan `\n` sehingga kunci rusak dan API crash-loop | ya |
 | `ADMIN_REPO`, `ADMIN_CABANG`, `ADMIN_JALUR` | opsional; bawaan `farrez30/personal-portfolio-website-1`, `master`, dua folder konten | tidak |
 
 Di situs SvelteKit: `ADMIN_API_ASAL` = nilai `ADMIN_ASAL_API`.
@@ -129,13 +131,17 @@ Buka `https://farrez.dev/admin`, **Login with GitHub** (label bawaan Sveltia; ya
 akun, lalu ubah satu nilai di *Tautan pribadi* dan simpan. Cek commit baru di `master` dengan baris
 `Co-authored-by`, dan nilai baru tampil setelah situs dibangun ulang.
 
-## Belum terbukti sampai kredensial nyata ada
+## Terbukti 8 Des 2026 dengan kredensial nyata
+
+- Login Google sampai callback, Sveltia membuka koleksi, Save membuat commit di `master` atas nama bot GitHub App dengan
+  `Co-authored-by: Farrez` (`0c29c06`, `623b061`).
+- Popup dan `window.opener` bekerja. Klik dari skrip diblokir peramban; klik `computer` sungguhan lolos.
+
+## Belum terbukti
 
 - Popup tetap memegang `window.opener` setelah menyeberang ke halaman Google. Bila peramban memutusnya
   (kebijakan COOP halaman Google), Sveltia tidak menerima token; gejalanya popup berkata jendela pembuka hilang.
   Cadangan: login lewat alih-halaman penuh, perlu perubahan di sisi situs.
-- `createCommitOnBranch` dengan token instalasi sungguhan (spike memakai token pemilik) dan kolom `permissions`
-  dari GitHub App.
 - Jalur REST dan GraphQL yang dipakai Sveltia di luar yang terlihat di kodenya (5.3.0, dibaca 8 Des 2026).
   Penolakan kebijakan tercatat di log (`REST ditolak kebijakan`, `GraphQL ditolak kebijakan`) beserta alasan dan
   jalurnya, jadi bila ada yang terlalu ketat langsung terlihat.
