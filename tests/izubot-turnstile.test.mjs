@@ -80,3 +80,28 @@ test("obrolan: cek Turnstile yang gagal diulang satu kali sebelum galat ditampil
   const src = readFileSync(new URL("../components/izubot/Obrolan.jsx", import.meta.url), "utf8");
   assert.match(src, /await ambilToken\(\)\s*\.catch\(ambilToken\)/);
 });
+
+// Turnstile mencoba ulang sendiri (reset) sesudah galat. Widget yang sudah kita hapus tidak boleh dicoba ulang:
+// itu melempar "Nothing to reset found for provided container" di konsol (dilaporkan 8 Des 2026, farrez.dev).
+test("turnstile: tanpa coba ulang otomatis, dan galat dinyatakan sudah ditangani", async () => {
+  let opsi;
+  let balik;
+  pasang((o) => {
+    opsi = o;
+    balik = o["error-callback"]();
+  });
+  await assert.rejects(tokenTurnstile({}, "kunci", "en", 20), /turnstile/);
+  assert.equal(opsi.retry, "never");
+  assert.equal(opsi["refresh-expired"], "never");
+  assert.equal(opsi["refresh-timeout"], "never");
+  assert.equal(balik, true);
+});
+
+test("turnstile: remove yang melempar tidak membocorkan galat lain", async () => {
+  const dihapus = pasang(() => {});
+  globalThis.window.turnstile.remove = () => {
+    throw new Error("Nothing to reset found for provided container");
+  };
+  await assert.rejects(tokenTurnstile({}, "kunci", "en", 20), /^Error: turnstile$/);
+  assert.deepEqual(dihapus, []);
+});
