@@ -117,7 +117,7 @@ case "${1:-}" in
     echo "env build: $(grep -c '=' "$src/.env.production.local") baris"
     # Hermes dan API berbagi dua inti ini, jadi build boleh memakai dua inti tetapi dengan prioritas terendah (Nice 19), karena satu inti membuat koneksi ke Neon habis waktu.
     systemd-run --user --wait --pipe --collect --quiet -p CPUQuota=190% -p Nice=19 -p MemoryMax=3500M \
-      -p WorkingDirectory="$src" -E PATH="$DIR/node/bin:/usr/bin:/bin" -E NEXT_TELEMETRY_DISABLED=1 -E SITUS_MANDIRI=1 -E NODE_OPTIONS=--dns-result-order=ipv4first -E DB_POOL_MAX=3 \
+      -p WorkingDirectory="$src" -E PATH="$DIR/node/bin:/usr/bin:/bin" -E NEXT_TELEMETRY_DISABLED=1 -E SITUS_MANDIRI=1 -E "NODE_OPTIONS=--dns-result-order=ipv4first --network-family-autoselection-attempt-timeout=2000" -E DB_POOL_MAX=3 \
       bash -c 'npm ci --no-audit --no-fund --loglevel=error && npx next build' > "$DIR/bangun/$rilis.log" 2>&1 \
       || { tail -n 40 "$DIR/bangun/$rilis.log" >&2; exit 1; }
     rm -f "$src/.env.production.local"
