@@ -162,6 +162,17 @@ Done in code, not yet closed: **the "an admin edit shows after deploy" test is b
 - To finish: the proxy serves `/api/v3` and `/api/graphql` and `GET /auth`; set `ADMIN_API_ASAL` on
   `farrez-web` (production); edit one value at `/admin`; check the commit lands on `master` and the deploy shows it.
 
+### Slice 3, proxy built (8 Dec 2026)
+
+The proxy is in `crates/api/src/admin/` (guide, rules and per-screen setup: `docs/admin-proxy.md`). Proven with
+fake Google and fake GitHub servers on local ports (unit tests plus `crates/api/tests/admin.rs`, no database):
+login with the email allowlist, state, nonce and PKCE, session expiry and tampering, installation-token exchange
+(RS256 JWT verified by the fake GitHub), cache and one retry on 401, header allowlist, REST and GraphQL
+policy (repo, branch, content folders, traversal, mutation shape), `Co-authored-by`, and `permissions.push`.
+Not proven until real credentials exist: Google and GitHub live, the popup keeping `window.opener` after the Google
+hop, and Sveltia's own calls beyond what its 5.3.0 source shows. Blocked on a stable API hostname (the quick tunnel
+address changes, Google needs a fixed redirect URI) and on the Google client and GitHub App.
+
 ## Slice 5 status (7 Dec 2026)
 
 Done in code (ADR 0065, not `vercel.json`: Farrez chose ayam-pod as the host). `web/src/lib/zona.js` plus a

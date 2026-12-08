@@ -39,6 +39,7 @@ fn cfg(c: KonfigIzubot) -> Config {
         bank_jendela: Duration::from_secs(900),
         db_maks_koneksi: 2,
         izubot: c,
+        admin: None,
     }
 }
 

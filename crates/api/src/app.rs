@@ -15,6 +15,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::limit::RequestBodyLimitLayer;
 use tower_http::timeout::TimeoutLayer;
 
+use crate::admin;
 use crate::batas::Pembatas;
 use crate::config::Config;
 use crate::klien;
@@ -28,6 +29,8 @@ pub struct Isi {
     pub batas_bank: Pembatas,
     pub batas_pengunjung: Pembatas,
     pub izubot: izubot::Izubot,
+    pub batas_admin: Pembatas,
+    pub admin: Option<Arc<admin::Admin>>,
 }
 
 pub type Status = Arc<Isi>;
@@ -36,6 +39,11 @@ impl Isi {
     pub fn baru(db: PgPool, cfg: Config) -> Status {
         let kunci = Kunci::dari_rahasia(&cfg.bank_kunci);
         let izubot = izubot::Izubot::baru(&cfg.izubot);
+        // Config.dari_env sudah memuat kunci GitHub App sekali; di sini hanya dirakit ulang.
+        let admin = cfg
+            .admin
+            .clone()
+            .map(|k| Arc::new(admin::Admin::baru(k).expect("konfigurasi admin sudah divalidasi")));
         Arc::new(Self {
             db,
             cfg,
@@ -43,6 +51,8 @@ impl Isi {
             batas_bank: Pembatas::baru(30, Duration::from_secs(60)),
             batas_pengunjung: Pembatas::baru(120, Duration::from_secs(60)),
             izubot,
+            batas_admin: Pembatas::baru(300, Duration::from_secs(60)),
+            admin,
         })
     }
 }
@@ -57,6 +67,8 @@ async fn kenali(State(s): State<Status>, mut req: Request, next: Next) -> Respon
         Some(&s.batas_pengunjung)
     } else if jalur.starts_with("/izubot/") {
         Some(&s.izubot.batas_ip)
+    } else if jalur.starts_with("/auth") || jalur.starts_with("/api/") {
+        Some(&s.batas_admin)
     } else {
         None
     };
@@ -123,7 +135,7 @@ pub fn router(s: Status) -> Router {
         .route("/pengunjung/hapus", post(pengunjung::hapus))
         .layer(cors);
 
-    Router::new()
+    let umum = Router::new()
         .route("/health", get(sehat))
         .route("/bank/masuk", post(bank::masuk))
         .route("/bank/sesi", get(bank::sesi))
@@ -141,7 +153,13 @@ pub fn router(s: Status) -> Router {
         .layer(middleware::from_fn(catat))
         .layer(RequestBodyLimitLayer::new(16 * 1024))
         .layer(TimeoutLayer::with_status_code(StatusCode::GATEWAY_TIMEOUT, Duration::from_secs(10)))
-        .with_state(s)
+        .with_state(s.clone());
+    // Proxy admin membawa batas badan dan batas waktunya sendiri (commit memuat berkas, bisa jauh di
+    // atas 16 KB), jadi digabung sesudah lapisan di atas dan hanya memakai pembatas laju dan log.
+    let admin = admin::router(s.admin.clone())
+        .layer(middleware::from_fn_with_state(s, kenali))
+        .layer(middleware::from_fn(catat));
+    umum.merge(admin)
 }
 
 /// Bersih-bersih tiap jam: garam lewat dua hari dibuang (sidik IP lama jadi tidak bisa dicocokkan
