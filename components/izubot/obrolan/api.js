@@ -90,15 +90,21 @@ export async function tokenTurnstile(wadah, kunciSitus, bahasa, batasMs = 60000)
   return new Promise((ok, gagal) => {
     let id = null;
     let selesai = false;
+    // Widget yang sudah dihapus bisa dicoba ulang sendiri oleh Turnstile (reset) dan melempar di konsol, jadi hapus tanpa melempar.
+    const bersihkan = () => {
+      try {
+        ts.remove(id);
+      } catch {}
+    };
     const akhiri = (galat, token) => {
       if (selesai) return;
       selesai = true;
       clearTimeout(jam);
-      if (galat && id != null) ts.remove(id);
+      if (galat && id != null) bersihkan();
       if (galat) gagal(new Error("turnstile"));
       else {
         ok(token);
-        setTimeout(() => ts.remove(id), 0);
+        setTimeout(bersihkan, 0);
       }
     };
     const jam = setTimeout(() => akhiri(true), batasMs);
@@ -108,9 +114,15 @@ export async function tokenTurnstile(wadah, kunciSitus, bahasa, batasMs = 60000)
       appearance: "interaction-only",
       callback: (t) => akhiri(false, t),
       "before-interactive-callback": () => clearTimeout(jam),
-      "error-callback": () => akhiri(true),
+      // Coba ulang kita sendiri yang atur (satu kali di Obrolan.jsx); true = galat sudah ditangani, tidak dicatat di konsol.
+      retry: "never",
+      "refresh-expired": "never",
+      "refresh-timeout": "never",
+      "error-callback": () => (akhiri(true), true),
       "timeout-callback": () => akhiri(true),
       "expired-callback": () => akhiri(true),
     });
+    // Galat yang datang sebelum render() kembali belum sempat menghapus widget (id belum ada).
+    if (selesai) bersihkan();
   });
 }
