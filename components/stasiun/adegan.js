@@ -1409,6 +1409,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         kotor = true;
       },
       layar: quad.material.uniforms,
+      // piksel target normal terakhir (x, y dari kiri atas, piksel target): alfa 128 = papan tokoh, garis tinta tidak boleh lewat
+      normalPiksel: (x, y) => { const b = new Uint8Array(4); renderer.readRenderTargetPixels(rtNormal, Math.round(x), rtNormal.height - 1 - Math.round(y), 1, 1, b); return [...b]; },
+      resolusiNormal: () => [rtNormal.width, rtNormal.height],
       // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
       tahap: (n) => tahap[n],
       info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
