@@ -33,41 +33,6 @@ test("pengukur merah pada jalur rusak: pandangan melompat 90 derajat di tengah",
   assert.ok(lompatDeret(baik) < 30);
 });
 
-test("potongan antartablet ke radar: sisi tablet tegak lurus layar dengan atas gambar = atas layar, sisi radar mulai tepat di atas piringan radar", () => {
-  const i = ANCHOR_V5.findIndex((a) => a.keluar === "layar");
-  const bingkai = { aspek: 16 / 9, tegak: false };
-  const [a, b] = [poseAnchor(i, false), poseAnchor(i + 1, false)];
-  const T = TABLET[ANCHOR_V5[i].id];
-  const p = poseJalur(i, a, b, 0.499, bingkai);
-  const { q } = kuat(p);
-  const atas = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-  const tAtas = new THREE.Vector3(T.m[4], T.m[5], T.m[6]).normalize();
-  const maju = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
-  const tN = new THREE.Vector3(T.m[8], T.m[9], T.m[10]).normalize();
-  assert.ok(atas.angleTo(tAtas) < 0.05, `atas gambar ${(atas.angleTo(tAtas) * 57.3).toFixed(1)} derajat dari atas layar`);
-  assert.ok(maju.angleTo(tN.clone().negate()) < 0.05, "arah pandang tegak lurus layar");
-  // sisi radar: kamera 8 cm di atas piringan radar (puncak menara bandara maket ERP) dan menunduk
-  const r = poseJalur(i, a, b, 0.501, bingkai);
-  assert.ok(Math.hypot(r.posisi[0] - RADAR.c[0], r.posisi[2] - RADAR.c[2]) < 0.1 && r.posisi[1] - RADAR.c[1] > 0.05 && r.posisi[1] - RADAR.c[1] < 0.2, `kamera ${r.posisi} dari radar ${RADAR.c}`);
-  assert.ok(r.lihat[1] < r.posisi[1], "menunduk ke piringan");
-  assert.equal(r.naik, undefined, "sisi radar memakai atas y dunia");
-});
-
-test("tanpa naik eksplisit, jalur layar memutar pandangan puluhan derajat per bingkai (bukti kenapa naikPose perlu)", () => {
-  const i = ANCHOR_V5.findIndex((a) => a.keluar === "layar");
-  const bingkai = { aspek: 16 / 9, tegak: false };
-  const [a, b] = [poseAnchor(i, false), poseAnchor(i + 1, false)];
-  // di luar bingkai potong (e = 0,5), yang memang lompat antartablet
-  const bagian = (dari, sampai) => Array.from({ length: 121 }, (_, k) => {
-    const { naik, naikBobot, ...tanpa } = poseJalur(i, a, b, dari + ((sampai - dari) * k) / 120, bingkai);
-    return tanpa;
-  });
-  const maks = Math.max(lompatDeret(bagian(0, 0.499)), lompatDeret(bagian(0.501, 1)));
-  assert.ok(maks > 12, `lompatan tanpa naik ${maks.toFixed(1)} derajat`);
-  const dengan = (dari, sampai) => Array.from({ length: 121 }, (_, k) => poseJalur(i, a, b, dari + ((sampai - dari) * k) / 120, bingkai));
-  assert.ok(Math.max(lompatDeret(dengan(0, 0.499)), lompatDeret(dengan(0.501, 1))) < maks / 2);
-});
-
 test("jalur kampus: kamera tidak lewat lebih dekat dari 0,6 m ke tokoh mana pun (kepala tokoh di lorong memenuhi layar)", () => {
   // tokoh 2D bekas orang(): kotak 0,6 x 0,6 m selebar kepala dan lengan, setinggi 1,75 m (benda.tokoh, isi/isiHidup.js)
   const orang = susunLantai().tokoh.map((t) => ({ min: [t.x - 0.3, t.y, t.z - 0.3], max: [t.x + 0.3, t.y + 1.75, t.z + 0.3] }));

@@ -318,3 +318,12 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - Potongan kamera yang sengaja lewat di dalam kotak (lambung perahu) menghasilkan layar polos; pendekkan dengan menaikkan laju, bukan menghilangkannya.
 
 - Potret `scripts/foto-pose.mjs` di layar HP menunggu 3 detik sesudah memindah kamera. Dengan 400 ms, tampilan HP (DPR 2) memotret bingkai transisi: tinta bangunan belum ada dan setiap papan tokoh tampak berkotak. Itu bukan bug produk (terbukti: tunggu 4 detik hasilnya bersih). Lain kali, potret yang aneh hanya di HP diulang dengan tunggu lebih lama dulu sebelum mencari bug di kode.
+
+## Cadangan untuk uji mutasi (8 Des 2026)
+
+- Cadangan berkas sebelum merusak kode sementara ditulis ke satu jalur unik dan dicek ada (`cp` ke jalur yang tidak pernah dibuat diam-diam menimpa berkas dengan salinan lama, terjadi di naskah.js dan baru ketahuan dari lembar kontak yang masih menampilkan gerak lama). Lain kali, pulihkan lewat `git stash`-bebas: komit dulu, rusak, lalu `git checkout -- <berkas>`; dan sesudah memulihkan, jalankan ulang tes sebelum komit.
+
+## Kamera tenang dan isi gedung dari jauh (8 Des 2026)
+
+- Isi gedung (tokoh, perabot) hanya digambar bila kamera dalam `DEKAT` (lantai.js) dan `JARAK_ISI` (isiHidup.js). Bidikan tiga perempat berjarak 22 sampai 26 m, jadi kedua batas dinaikkan (28 dan 32). Lain kali, setiap mengubah jarak bidikan, periksa lembar kontak HP tegak (jarak paling jauh), bukan hanya desktop: di HP tegak gedung tampak kosong sampai batasnya dinaikkan.
+- Bidikan dihitung dari data gedung (`bidikanGedung` di naskah.js): yaw tetap per baris, titik lihat di tengah isi, jarak dicari sampai inti isi muat di ruang layar. Gerak antar bidikan: orbit satu sumbu dengan ease sinus; kecepatan sudut puncak = (pi/2) kali sudut dibagi durasi, jadi durasi = sudut dikali 1,57 dibagi 22 derajat per detik.

@@ -101,3 +101,23 @@ test("kulit peta tidak mengambil baris tepi tekstur (garis tinta penuh di kedua 
   const v = geo.getAttribute("aBumiUv").array;
   for (let n = 1; n < v.length; n += 2) assert.ok(v[n] > 0.004 && v[n] < 0.996, `v bumi ${v[n]}`);
 });
+
+test("awan global: tutupan sekitar 20% (revisi 8 Des 2026), dan Asia Tenggara tidak tertutup", async () => {
+  const { keBola } = await import("../components/stasiun/peta.js");
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+  let tutup = 0;
+  const N = 20000;
+  for (let i = 0; i < N; i++) {
+    const z = 2 * rnd() - 1, t = 2 * Math.PI * rnd(), r = Math.sqrt(1 - z * z);
+    if (tutupAwan([r * Math.cos(t), z, r * Math.sin(t)]) > 0.5) tutup++;
+  }
+  assert.ok(tutup / N > 0.17 && tutup / N < 0.23, `global ${(100 * tutup / N).toFixed(1)}%`);
+  let sea = 0;
+  const M = 6000;
+  for (let i = 0; i < M; i++) {
+    const [x, y, z] = keBola(95 + 46 * rnd(), -11 + 19 * rnd(), 1);
+    if (tutupAwan([x, y, z]) > 0.5) sea++;
+  }
+  assert.ok(sea / M < 0.08, `Asia Tenggara ${(100 * sea / M).toFixed(1)}%`);
+});
