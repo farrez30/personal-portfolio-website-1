@@ -58,12 +58,23 @@ export function geometri(o) {
   }
 }
 
-// Tekstur berulang per meter (bukan wilayah atlas): ubin karpet dan papan lantai kayu.
-const ULANG = new Set(["karpet", "papan"]);
+// Tekstur berulang (bukan wilayah atlas): ubin karpet dan papan lantai kayu per meter, tiga tekstur lukis tangan
+// (dinding dan atap "lukis", tanah "rumput", trotoar "batu") dengan periodenya sendiri dalam meter (scripts/tekstur-lukis.py).
+// Benda berbentuk kotak yang memakainya dipetakan dari posisi dunia menurut sumbu normal terbesar (box projection),
+// jadi dinding, atap, dan sisi lempeng tidak melar.
+const PERIODE = { karpet: 1, papan: 1, lukis: 3, rumput: 2.5, batu: 3 };
+const ULANG = new Set(Object.keys(PERIODE));
 
 // Ubin karpet 50 cm dipasang quarter-turn (tiap ubin diputar 90 derajat, Interface dan Forbo):
 // garis serat halus yang arahnya berganti per ubin, nat tipis di tepi ubin. Abu-abu terang, karena
 // warna zonanya datang dari warna titik (satu bahan untuk semua zona). Periode 1 m = 2 x 2 ubin.
+// Tekstur lukis belum terunduh: abu-abu terang polos, warna benda datang dari warna titik.
+export function gambarPolos(c) {
+  const g = c.getContext("2d");
+  g.fillStyle = "#ececec";
+  g.fillRect(0, 0, c.width, c.height);
+}
+
 export function gambarKarpet(c) {
   const n = c.width;
   const g = c.getContext("2d");
@@ -114,10 +125,18 @@ function siapkan(o) {
   const warna = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) warna.set([w.r, w.g, w.b], i * 3);
   g.setAttribute("color", new THREE.BufferAttribute(warna, 3));
-  if (ULANG.has(o.isi)) {
-    // karpet dan lantai kayu: satu periode tekstur = 1 m, UV diskalakan menurut ukuran bidangnya
-    const uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * o.ukuran[0], uv.getY(i) * o.ukuran[1]);
+  if (ULANG.has(o.isi) && o.bentuk === "kotak") {
+    const uv = g.attributes.uv, pos = g.attributes.position, nor = g.attributes.normal, per = PERIODE[o.isi];
+    for (let i = 0; i < uv.count; i++) {
+      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)], [ax, ay, az] = [Math.abs(nor.getX(i)), Math.abs(nor.getY(i)), Math.abs(nor.getZ(i))];
+      if (ay >= ax && ay >= az) uv.setXY(i, x / per, z / per);
+      else if (ax >= az) uv.setXY(i, z / per, y / per);
+      else uv.setXY(i, x / per, y / per);
+    }
+  } else if (ULANG.has(o.isi)) {
+    // karpet, lantai kayu, tanah, trotoar: satu periode tekstur = PERIODE[isi] m, UV diskalakan menurut ukuran bidangnya
+    const uv = g.attributes.uv, per = PERIODE[o.isi];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * o.ukuran[0]) / per, (uv.getY(i) * o.ukuran[1]) / per);
   } else if (o.isi) {
     const r = uvWilayah(o.isi);
     const uv = g.attributes.uv;
@@ -188,6 +207,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     kertas: toon({ map: tekstur(atlas.kertas) }),
     karpet: toon({ map: ulang(gambarKarpet, "karpet"), vertexColors: true }),
     papan: toon({ map: ulang(gambarPapan, "papan"), vertexColors: true }),
+    lukis: toon({ map: ulang(gambarPolos, "lukis"), vertexColors: true }),
+    rumput: toon({ map: ulang(gambarPolos, "rumput"), vertexColors: true }),
+    batu: toon({ map: ulang(gambarPolos, "batu"), vertexColors: true }),
     layar: new THREE.MeshBasicMaterial({ map: tekstur(atlas.layar), color: new THREE.Color(0.9, 0.9, 0.9) }),
     lampu: new THREE.MeshBasicMaterial({ vertexColors: true }),
     label: new THREE.MeshBasicMaterial({ map: tekstur(atlas.label), transparent: true, depthWrite: false }),
@@ -223,7 +245,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     m.userData.zona = zona;
     meshZona.push(m);
     m.castShadow = bayang === "1";
-    m.receiveShadow = nama === "toon" || nama === "kertas" || nama === "karpet" || nama === "papan";
+    m.receiveShadow = nama === "toon" || nama === "kertas" || nama === "karpet" || nama === "papan" || nama === "lukis" || nama === "rumput" || nama === "batu";
     if (nama === "label" || nama === "kaca") {
       m.renderOrder = 2;
       tanpaTepi.push(m);

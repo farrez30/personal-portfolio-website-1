@@ -83,12 +83,14 @@ export function ruangBidikan(tegak) {
 // Sudut ruang isi gedung (lantai sampai setinggi tokoh dan perabot, TINGGI_ISI) di koordinat dunia. Atap dan
 // dinding belakang yang menjulang boleh terpotong bingkai: yang harus terbaca adalah isinya.
 export const TINGGI_ISI = 2.4;
-export function sudutGedung(G) {
+export function sudutGedung(G, tegak = false) {
   const [c, s] = [Math.cos(G.ry), Math.sin(G.ry)];
   const hasil = [];
   // inti isi: 1,5 m dari dinding samping dan 1 m dari dinding belakang (tokoh dan perabot jarang menempel dinding), supaya
   // kamera tidak menjauh hanya demi cangkangnya dan tokoh tetap sebesar mungkin
-  const [hx, hz] = [G.w / 2 - 1.5, G.d / 2 - 1.0];
+  // layar tegak sempit: seluruh isi gedung baru muat dari 30 m dan tokohnya setinggi 4% bingkai (revisi 9 Des 2026), jadi
+  // yang dibidik hanya inti aktornya, 4,4 x 3,6 m, dan tokoh di tepi gedung boleh terpotong bingkai
+  const [hx, hz] = tegak ? [Math.min(G.w / 2 - 1.5, 2.2), Math.min(G.d / 2 - 1.0, 1.8)] : [G.w / 2 - 1.5, G.d / 2 - 1.0];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [G.h, G.h + TINGGI_ISI]) hasil.push([G.x + sx * hx * c + sz * hz * s, y, G.z - sx * hx * s + sz * hz * c]);
   return hasil;
 }
@@ -113,7 +115,7 @@ export function bidikanGedung(G, tegak = false) {
   const lihat = [G.x, G.h + BIDIKAN.naik, G.z + (selatan ? -BIDIKAN.ke : BIDIKAN.ke)];
   const arah = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
   const R = ruangBidikan(tegak);
-  const sudut = sudutGedung(G);
+  const sudut = sudutGedung(G, tegak);
   for (let jarak = 8; jarak < 90; jarak += 0.25) {
     const posisi = lihat.map((v, i) => v - arah[i] * jarak);
     const muat = sudut.every((P) => {

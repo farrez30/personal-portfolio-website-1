@@ -103,7 +103,7 @@ test("tiap meja babak punya objek naskahnya; timbangan dan nota lama sudah tidak
   assert.equal(BENDA.filter((o) => o.kel?.startsWith("timbangan")).length, 0);
   for (const lama of ["lingkup", "kontrak", "lama", "baru"]) assert.equal(BENDA.filter((o) => o.isi === lama).length, 0, lama);
   // semua gambar yang dipakai punya wilayah di atlas
-  for (const o of BENDA) if (o.isi && !["karpet", "papan"].includes(o.isi)) assert.ok(WILAYAH[o.isi], `${o.isi} tanpa wilayah atlas`);
+  for (const o of BENDA) if (o.isi && !["karpet", "papan", "lukis", "rumput", "batu"].includes(o.isi)) assert.ok(WILAYAH[o.isi], `${o.isi} tanpa wilayah atlas`);
 });
 
 test("pemeriksa objek merah bila satu objek meja dibuang", () => {

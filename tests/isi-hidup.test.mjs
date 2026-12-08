@@ -101,7 +101,7 @@ test("panggung: tiap gedung punya isi, skenario dan sel katalog yang disebut ada
     assert.ok(P, `${G.id} tanpa PANGGUNG`);
     assert.ok(P.skenario || P.sel?.length, `${G.id}: tanpa skenario dan tanpa sel`);
     if (P.skenario) assert.ok(SKENARIO[P.skenario], `${G.id}: skenario ${P.skenario} tidak ada`);
-    for (const s of P.sel ?? []) assert.ok(KATALOG[G.divisi].isi[s.i], `${G.id}: sel ${s.i} tidak ada di katalog ${G.divisi}`);
+    for (const s of P.sel ?? []) assert.ok(KATALOG[s.divisi ?? G.divisi].isi[s.i], `${G.id}: sel ${s.i} tidak ada di katalog ${G.divisi}`);
     for (const nama of P.buang?.nama ?? []) assert.ok(BENDA.some((o) => o.zona === G.id) || true, nama);
   }
   assert.ok(GEDUNG_SKENARIO.length >= 5, "paling sedikit lima gedung memakai skenario penuh");

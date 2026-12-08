@@ -31,6 +31,12 @@ export const JARAK_LEWAT = 1.6;
 // isi gedung (tokoh dan objek) hanya digambar bila kamera dalam JARAK_ISI m dari tapak gedung; cangkang dan perabot
 // lantai.js mengikuti DEKAT (18 m). Dari gerbang atau perpindahan jauh, isi lebih kecil dari lima piksel.
 export const JARAK_ISI = 32;
+// tokoh keramaian (8 sampai 12 per gedung, satu draw call papan tiap tokoh) hanya digambar di gedung yang sedang dibidik:
+// yang pusatnya paling dekat ke sinar pandang kamera dan tidak lebih jauh dari JARAK_RAMAI m dari sinar itu. Tetangga di
+// JARAK_ISI tetap berisi skenario dan sel aslinya (anggaran 100 draw call di HP).
+export const JARAK_RAMAI = 7.5;
+// tokoh satu gedung di HP (skenario, sel, bekas orang(), keramaian); lihat bangunGedung
+export const MAKS_TOKOH_HP = 10;
 // objek yang berpindah sendiri (skenario.js, katalog-gedung jalur): tidak digabung
 const BERPINDAH = new Set(["troli", "forklift", "drone", "gelasKopi", "tumpukanKotak", "tumpukanAmbil"]);
 
@@ -90,7 +96,7 @@ function bahanNormalPapan(papan) {
 // transparan tidak disentuh.
 const NOL = THREE.Object3D.prototype.onBeforeRender;
 const vwarna = new THREE.Color();
-const bendera = (o) => { const u = o.userData ?? {}; return !!(u.gerak || u.hidup || u.melayang || u.asal || u.ditangan || u.kelola); };
+const bendera = (o) => { const u = o.userData ?? {}; return !!(u.gerak || u.hidup || u.melayang || u.asal || u.ditangan || u.kelola || u.gabungSendiri); };
 export function rapatkanStatis(akar, { toon, lampu }) {
   akar.updateMatrixWorld(true);
   const pemilikDari = (c) => {
@@ -158,7 +164,10 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
   const bayang = new THREE.InstancedMesh(bayangGeo, bayangMat, 128);
   bayang.name = "isi:bayang"; bayang.count = 0; bayang.frustumCulled = false; bayang.renderOrder = 1; scene.add(bayang); tanpaTepi.push(bayang);
   const mBayang = new THREE.Matrix4(), vBayang = new THREE.Vector3(), qNol = new THREE.Quaternion(), sBayang = new THREE.Vector3(1.3, 1, 0.65);
-  const pegang = pasangPegangan(scene, () => aktif);
+  // benda di tangan (pegang3d.js) tiap satu benda = beberapa mesh yang tidak digabung: hanya tokoh gedung yang sedang
+  // dibidik, tokoh kampus, dan pejalan yang memegangnya; di tetangga yang jauh benda itu tinggal beberapa piksel
+  const aktifPegang = [];
+  const pegang = pasangPegangan(scene, () => aktifPegang);
   const efek = pasangEfek(scene, () => aktif.map((x) => x.w));
 
   // satu tokoh: papan di lapis 1 dengan bahan normal sendiri, bayangan lantai di lapis 0 (tanpa garis tinta)
@@ -178,16 +187,38 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
   };
 
   // satu sel aktivitas katalog (aktivitas.html): tokoh di tengah, objek dalam bingkai tokoh
-  const tambahSel = (g, e, cx, cz, arah0) => {
+  const tambahSel = (g, e, cx, cz, arah0, s = {}) => {
     const arah = e.arah ?? arah0;
-    const utama = tambahTokoh(g.objek, g.tokoh, { pos: [cx, cz], arah, peran: e.a, tanpaProp: true });
-    const fx = -Math.sin(arah), fz = -Math.cos(arah), th = Math.atan2(fx, fz);
+    const dari = g.tokoh.length;
+    let utama;
+    if (e.b) {
+      // pasangan berhadapan (katalog "interaksi", sama dengan aktivitas.html): a di kiri menghadap +x, b di kanan menghadap -x
+      const jarak = e.rapat ? 0.32 : 0.48;
+      utama = tambahTokoh(g.objek, g.tokoh, { pos: [cx - jarak, cz], arah: -Math.PI / 2, peran: e.a, giliran: 0, tanpaProp: true });
+      tambahTokoh(g.objek, g.tokoh, { pos: [cx + jarak, cz], arah: Math.PI / 2, peran: e.b, giliran: 2.6, tanpaProp: true });
+    } else if (e.jalan || e.lari) {
+      utama = tambahTokoh(g.objek, g.tokoh, { pos: [cx, cz], arah: -Math.PI / 2, keadaan: "antre", gerak: 1, diTempat: !s.lintas, lari: !!e.lari, bawa: e.jalan, tanpaProp: true });
+      // pejalan bolak-balik: dipindahkan tiap bingkai oleh perbaruiPejalan (laju sama dengan skenario.js, 0,95 m/s)
+      if (s.lintas) g.pejalan.push({ o: utama.o, titik: s.lintas.map(([x, z]) => [x - g.P.x, z - g.P.z]), ke: 1 });
+    } else utama = tambahTokoh(g.objek, g.tokoh, { pos: [cx, cz], arah, peran: e.a, tanpaProp: true });
+    // tokoh keramaian (panggungRamai.js) hanya digambar di gedung yang sedang dibidik: tiap tokoh satu draw call papan
+    if (s.ramai) for (const x of g.tokoh.slice(dari)) x.o.ramai = true;
+    const a0 = utama.o.arah, fx = -Math.sin(a0), fz = -Math.cos(a0), th = Math.atan2(fx, fz);
     for (const [jenis, dx, dz, ry, dy] of e.objek ?? []) {
       const ob = buatObjek(jenis); if (!ob) continue;
       ob.position.set(cx + dx * Math.cos(th) + dz * Math.sin(th), dy, cz - dx * Math.sin(th) + dz * Math.cos(th));
       ob.rotation.y = ry === "hadap" ? Math.atan2(dx, dz) + th : th + ry;
       ob.userData.ctx = utama;
-      g.objek.add(ob);
+      (s.ramai ? g.ramaiObjek : g.objek).add(ob);
+    }
+  };
+  const LAJU_PEJALAN = 0.95;
+  const perbaruiPejalan = (g, dt) => {
+    for (const p of g.pejalan) {
+      const t = p.titik[p.ke], o = p.o, dx = t[0] - o.pos[0], dz = t[1] - o.pos[1], d = Math.hypot(dx, dz);
+      if (d < 0.05) { p.ke = (p.ke + 1) % p.titik.length; continue; }
+      const langkah = Math.min(d, LAJU_PEJALAN * dt);
+      o.pos[0] += (dx / d) * langkah; o.pos[1] += (dz / d) * langkah; o.arah = Math.atan2(-dx, -dz); o.gerak = 1;
     }
   };
 
@@ -195,6 +226,9 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     const { G } = g;
     const P = PANGGUNG[G.id];
     g.objek = new THREE.Group(); g.objek.position.set(P.x, 0, P.z); g.objek.rotation.y = P.ry ?? 0;
+    g.P = P; g.pejalan = [];
+    // benda sel keramaian dalam grup sendiri, digabung sendiri (gabungSendiri), supaya bisa disembunyikan bersama tokohnya
+    g.ramaiObjek = new THREE.Group(); g.ramaiObjek.name = "isi:ramai"; g.ramaiObjek.userData.gabungSendiri = true; g.objek.add(g.ramaiObjek);
     g.grup.add(g.objek);
     if (P.skenario) {
       const api = {
@@ -209,7 +243,10 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     }
     for (const s of P.sel ?? []) {
       const e = KATALOG[s.divisi ?? G.divisi].isi[s.i];
-      tambahSel(g, e, s.x - P.x, s.z - P.z, s.arah ?? Math.PI);
+      // HP: anggaran 100 draw call, satu draw call papan per tokoh. Keramaian yang membawa benda kerja (meja, monitor,
+      // bangku) hanya di layar lebar, dan tokoh satu gedung di HP paling banyak MAKS_TOKOH_HP (pasangan dulu, urut RAMAI)
+      if (hp && s.ramai && (e.objek?.length || g.tokoh.length + (e.b ? 2 : 1) + (P.lama === false ? 0 : (g.lama?.length ?? 0)) > MAKS_TOKOH_HP)) continue;
+      tambahSel(g, e, s.x - P.x, s.z - P.z, s.arah ?? Math.PI, s);
     }
     // tokoh bekas orang() lantai.js yang tidak digantikan skenario, di kerangka gedung
     for (const t of g.lama ?? []) {
@@ -246,6 +283,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     x.o.pos[0] = d.posisi[0]; x.o.pos[1] = d.posisi[2]; x.o.arah = d.ry ?? 0; x.o.tersembunyi = false;
   };
 
+  const arahKamera = new THREE.Vector3(), vFokus = new THREE.Vector3();
   const bola = new THREE.Sphere(), saring = new THREE.Frustum(), pv = new THREE.Matrix4();
   let waktu = 0;
   const perbaruiTokoh = (daftar, dt, kamera) => { for (const { w, o } of daftar) { w.g.visible = !o.tersembunyi; if (!o.tersembunyi) w.perbarui(o, waktu, kamera, dt); } };
@@ -278,8 +316,16 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
       const dt = Math.min(dtMentah, 0.1);
       waktu += dt;
       pv.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse); saring.setFromProjectionMatrix(pv);
-      aktif.length = 0;
+      aktif.length = 0; aktifPegang.length = 0;
       const kp = kamera.position.toArray();
+      kamera.getWorldDirection(arahKamera);
+      let fokus = null, terbaik = JARAK_RAMAI;
+      for (const g of gedung) {
+        vFokus.copy(g.pusat).sub(kamera.position);
+        const sepanjang = vFokus.dot(arahKamera);
+        const melintang = sepanjang > 0 ? vFokus.addScaledVector(arahKamera, -sepanjang).length() : Infinity;
+        if (melintang < terbaik) { terbaik = melintang; fokus = g; }
+      }
       for (const g of gedung) {
         const dekat = zona.has(g.G.id) && jarakGedung(g.G, kp) < JARAK_ISI;
         g.grup.visible = dekat && g.dibangun;
@@ -287,14 +333,17 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
         if (!g.grup.visible || !saring.intersectsSphere(bola.set(g.pusat, g.jari))) continue;
         g.kamera = kamera;
         g.skenario?.perbarui(waktu, dt);
+        perbaruiPejalan(g, dt);
+        for (const x of g.tokoh) if (x.o.ramai) x.o.tersembunyi = g !== fokus;
+        g.ramaiObjek.visible = g === fokus;
         perbaruiTokoh(g.tokoh, dt, kamera);
         g.skenario?.sesudah?.(waktu, dt);
         perbaruiObjek(g.objek, waktu, dt);
-        for (const x of g.tokoh) if (!x.o.tersembunyi) aktif.push(x);
+        for (const x of g.tokoh) if (!x.o.tersembunyi) { aktif.push(x); if (g === fokus || !fokus) aktifPegang.push(x); }
       }
       perbaruiTokoh(tokohKampus, dt, kamera);
-      aktif.push(...tokohKampus);
-      for (const x of pejalan) if (!x.o.tersembunyi) { perbaruiTokoh([x], dt, kamera); aktif.push(x); }
+      aktif.push(...tokohKampus); aktifPegang.push(...tokohKampus);
+      for (const x of pejalan) if (!x.o.tersembunyi) { perbaruiTokoh([x], dt, kamera); aktif.push(x); aktifPegang.push(x); }
       let nb = 0;
       for (const x of aktif) {
         if (nb >= 128) break;

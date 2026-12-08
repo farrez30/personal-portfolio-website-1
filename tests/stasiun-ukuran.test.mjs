@@ -10,7 +10,7 @@ import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.j
 
 const TEMBUS = 0.005;
 const SENTUH = 0.01;
-const padat = (o) => (o.bahan === "toon" || o.bahan === "layar") && o.bentuk !== "tabung";
+const padat = (o) => (o.bahan === "toon" || o.bahan === "layar" || o.bahan === "lukis") && o.bentuk !== "tabung"; // "lukis" = dinding, atap, lempeng, dan tepian berbahan tekstur lukis (padat, sama dengan toon)
 const nama = (o) => (o.kel ? o.kel.replace(/#\d+/, "") : `${o.bentuk}`);
 const dalamKotak = (a, b) => [0, 1, 2].map((k) => Math.min(a.max[k], b.max[k]) - Math.max(a.min[k], b.min[k]));
 
