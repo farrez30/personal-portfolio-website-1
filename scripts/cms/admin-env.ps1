@@ -38,11 +38,11 @@ if ($null -eq $rahasia) { throw "Clipboard kosong. Salin Client secret dari kons
 $rahasia = $rahasia.Trim()
 if ($rahasia -notmatch '^GOCSPX-[A-Za-z0-9_-]{20,60}$') { throw "Isi clipboard bukan Client secret Google (harus berawalan GOCSPX-). Clipboard tidak diubah." }
 
-# Kunci privat GitHub App: satu baris dengan \n harfiah, karena satu baris env tidak bisa memuat baris baru.
+# Kunci privat GitHub App: dikirim sebagai berkas 600 (ADMIN_GH_KUNCI_BERKAS), bukan satu baris di env. Satu baris
+# dengan \n harfiah dirusak systemd EnvironmentFile (backslash dimakan) dan API crash-loop (terbukti 8 Des 2026).
 if (-not (Test-Path -LiteralPath $PemBerkas)) { throw "Berkas kunci tidak ada: $PemBerkas" }
 $pem = (Get-Content -LiteralPath $PemBerkas -Raw).Trim()
 if ($pem -notmatch '^-----BEGIN (RSA )?PRIVATE KEY-----' -or $pem -notmatch '-----END (RSA )?PRIVATE KEY-----$') { throw "Berkas itu bukan kunci privat PEM." }
-$pemSatuBaris = $pem -replace "`r?`n", '\n'
 
 # Bukan "Ssh": PowerShell tidak membedakan huruf besar, jadi fungsi itu akan memanggil dirinya sendiri.
 function Invoke-DiServer([string]$perintah) {
@@ -65,7 +65,7 @@ $baris = [ordered]@{
   ADMIN_ASAL_SITUS      = $AsalSitus
   ADMIN_GH_APP_ID       = $AppId
   ADMIN_GH_INSTALASI_ID = $InstalasiId
-  ADMIN_GH_KUNCI        = $pemSatuBaris
+  ADMIN_GH_KUNCI_BERKAS = '/home/ubuntu/.config/portofolio-api/gh-app.pem'
 }
 if (-not $punyaSesi) {
   $b = New-Object byte[] 32
@@ -79,12 +79,18 @@ if ($Kering) {
   return
 }
 
+# Berkas kunci lewat scp, bukan pipa PowerShell 5.1 (BOM dan CRLF ikut, dan satu salinan pernah terpotong).
+# Sesudahnya CR dibuang, mode 600, dan openssl harus bisa membacanya sebelum env disentuh.
+& scp -q -o BatchMode=yes $PemBerkas "${Server}:.config/portofolio-api/gh-app.pem"
+if ($LASTEXITCODE -ne 0) { throw "scp kunci gagal" }
+Invoke-DiServer "cd ~/.config/portofolio-api && sed -i 's/\r$//' gh-app.pem && chmod 600 gh-app.pem && openssl rsa -in gh-app.pem -check -noout && sed -i '/^ADMIN_GH_KUNCI=/d' env"
+
 $isi = (($baris.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n") + "`n"
 # pasang.sh env membuang BOM dan CR dari pipa PowerShell 5.1 dan hanya mencetak nama dan panjang.
 $isi | & ssh -o BatchMode=yes -o ConnectTimeout=15 $Server "~/portofolio-api/pasang.sh env"
 if ($LASTEXITCODE -ne 0) { throw "Env gagal diisi di server." }
 Set-Clipboard -Value $null
-$isi = $null; $rahasia = $null; $pem = $null; $pemSatuBaris = $null
+$isi = $null; $rahasia = $null; $pem = $null
 
 Invoke-DiServer "systemctl --user restart portofolio-api.service; sleep 2; curl -fsS -m 3 http://127.0.0.1:8787/health; echo"
 $kode = (& ssh -n -o BatchMode=yes -o ConnectTimeout=15 $Server "curl -s -o /dev/null -w '%{http_code}' -m 3 http://127.0.0.1:8787/auth")
