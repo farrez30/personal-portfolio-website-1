@@ -316,3 +316,5 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - Papan tokoh 2D yang dilewati kamera dari dekat tampil sebagai kepala raksasa di lembar kontak. `JARAK_LEWAT` (isiHidup.js) kini 1,6 m: papan disembunyikan bila kamera lebih dekat. Lain kali, cek lembar kontak 50 ms per perpindahan setelah mengubah jalur kamera atau isi hidup, bukan hanya tes.
 - Hero (`POSE.gerbang`) dipilih dari lembar kandidat yang dipotret `scripts/foto-pose.mjs` (kamera bebas lewat CDP), bukan ditebak dari angka. Tes menjaga hero tidak berada di dalam benda kota.
 - Potongan kamera yang sengaja lewat di dalam kotak (lambung perahu) menghasilkan layar polos; pendekkan dengan menaikkan laju, bukan menghilangkannya.
+
+- Potret `scripts/foto-pose.mjs` di layar HP menunggu 3 detik sesudah memindah kamera. Dengan 400 ms, tampilan HP (DPR 2) memotret bingkai transisi: tinta bangunan belum ada dan setiap papan tokoh tampak berkotak. Itu bukan bug produk (terbukti: tunggu 4 detik hasilnya bersih). Lain kali, potret yang aneh hanya di HP diulang dengan tunggu lebih lama dulu sebelum mencari bug di kode.
