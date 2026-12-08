@@ -27,7 +27,7 @@ export const LAPIS_EFEK = 2;
 export const LAPIS_PAPAN_JAUH = 3;
 export const JARAK_TINTA = 9;
 // kamera lebih dekat dari ini ke badan tokoh: papannya tidak digambar (kepala 2D membesar sampai menutup layar)
-export const JARAK_LEWAT = 0.8;
+export const JARAK_LEWAT = 1.4;
 // isi gedung (tokoh dan objek) hanya digambar bila kamera dalam JARAK_ISI m dari tapak gedung; cangkang dan perabot
 // lantai.js mengikuti DEKAT (18 m). Dari gerbang atau perpindahan jauh, isi lebih kecil dari lima piksel.
 export const JARAK_ISI = 12;
@@ -302,7 +302,8 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
         const papan = x.w.g.children[0];
         const jauh = vBayang.distanceToSquared(kamera.position) > JARAK_TINTA * JARAK_TINTA;
         // kamera yang melintas tepat di samping tokoh: kepalanya memenuhi layar, jadi papan disembunyikan
-        papan.visible = Math.hypot(vBayang.x - kamera.position.x, vBayang.y + 0.9 - kamera.position.y, vBayang.z - kamera.position.z) > JARAK_LEWAT;
+        const dy = Math.min(Math.max(kamera.position.y - vBayang.y, 0), 1.75) - (kamera.position.y - vBayang.y);
+        papan.visible = Math.hypot(vBayang.x - kamera.position.x, dy, vBayang.z - kamera.position.z) > JARAK_LEWAT;
         if (papan.userData.jauh !== jauh) { papan.userData.jauh = jauh; papan.layers.set(jauh ? LAPIS_PAPAN_JAUH : LAPIS_PAPAN); }
         bayang.setMatrixAt(nb++, mBayang.compose(vBayang.setY(vBayang.y + 0.006), qNol, sBayang));
       }
