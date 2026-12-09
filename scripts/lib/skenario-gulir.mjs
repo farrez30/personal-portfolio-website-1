@@ -3,7 +3,7 @@
 import { tidur } from "./cdp.mjs";
 
 // Jalur linear antar titik [t ms, y px]; di luar ujung tetap di ujung.
-const jalur = (pts) => ({
+export const jalur = (pts) => ({
   akhir: pts[pts.length - 1][0],
   diam: 0,
   y(t) {

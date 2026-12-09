@@ -10,13 +10,14 @@
 //    Pakai --gpu supaya waktu bingkainya berarti.
 // Opsi: --hanya a,b (skenario), --foto (lembar kontak kontak.html per skenario, tiap --tiap langkah), --kanvas (foto
 //   dunia saja), --gpu, --dpr n, --rusak <jenis> (sengaja merusak untuk menguji detektor), --uji-alat (jalankan semua
-//   jenis rusak dan pastikan tiap satu terdeteksi), --daftar (cetak skenario).
+//   jenis rusak dan pastikan tiap satu terdeteksi), --daftar (cetak skenario), --dari y --ke y --ms n [--langkah n]
+//   (gulir lurus antara dua posisi, untuk menyelidiki satu temuan).
 // Hasil: <keluar>/gulir.json. Kode keluar 1 bila ada temuan (atau detektor buta pada --uji-alat), 2 bila dunia tak siap.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { luncurkan, tidur } from "./lib/cdp.mjs";
 import { deteksi, bandingkanRujukan, ringkas } from "./lib/detektor.mjs";
-import { SKENARIO_BEKU, SKENARIO_NYATA, RUSAK } from "./lib/skenario-gulir.mjs";
+import { SKENARIO_BEKU, SKENARIO_NYATA, RUSAK, jalur } from "./lib/skenario-gulir.mjs";
 
 const arg = process.argv.slice(2);
 const nilai = (k, b) => (arg.includes(k) ? arg[arg.indexOf(k) + 1] : b);
@@ -242,7 +243,9 @@ async function jalankanNyata(nama, def) {
 
 // ---- Jalankan ---------------------------------------------------------------------------------------------------
 const hasil = { layar: `${W}x${H}`, mesin: nyata ? "nyata" : "beku", rusak: jenisRusak || null, skenario: [], galat: c.galat };
-const daftar = nyata ? SKENARIO_NYATA : SKENARIO_BEKU;
+let daftar = nyata ? SKENARIO_NYATA : SKENARIO_BEKU;
+// Penyelidikan: --dari <y> --ke <y> --ms <durasi> [--langkah n] menggulir lurus antara dua posisi dan hanya itu.
+if (ada("--dari") && !nyata) daftar = { linier: { langkah: Number(nilai("--langkah", 50)), rencana: () => jalur([[0, Number(nilai("--dari"))], [Number(nilai("--ms", 2000)), Number(nilai("--ke"))]]) } };
 
 if (ada("--uji-alat")) {
   // Tiap jenis rusak disuntikkan ke skenario pendek di dunia sungguhan, dan harus muncul sebagai temuan.
