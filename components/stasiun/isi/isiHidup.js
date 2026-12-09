@@ -403,7 +403,8 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
         const papan = x.w.g.children[0];
         const jauh = vBayang.distanceToSquared(kamera.position) > JARAK_TINTA * JARAK_TINTA;
         // kamera yang melintas tepat di samping tokoh: kepalanya memenuhi layar, jadi papan disembunyikan
-        papan.visible = Math.hypot(vBayang.x - kamera.position.x, vBayang.y + 0.9 - kamera.position.y, vBayang.z - kamera.position.z) > JARAK_LEWAT;
+        const dy = Math.min(Math.max(kamera.position.y - vBayang.y, 0), 1.75) - (kamera.position.y - vBayang.y);
+        papan.visible = Math.hypot(vBayang.x - kamera.position.x, dy, vBayang.z - kamera.position.z) > JARAK_LEWAT;
         if (papan.userData.jauh !== jauh) { papan.userData.jauh = jauh; papan.layers.set(jauh ? LAPIS_PAPAN_JAUH : LAPIS_PAPAN); }
         bayang.setMatrixAt(nb++, mBayang.compose(vBayang.setY(vBayang.y + 0.006), qNol, sBayang));
       }
