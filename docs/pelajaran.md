@@ -55,6 +55,39 @@ Rancangan keputusan di `docs/decisions/0068-ink-lines-supersampled-from-a-larger
   hilang) dan sebuah kerusakan "kartu" yang tidak dibersihkan mencemari skenario bersih berikutnya (48 temuan palsu).
   Skenario bersih sekarang dijalankan lebih dulu dan tiap kerusakan dicabut tuntas.
 
+## 9 Des 2026, isi stasiun luar angkasa (modul lab dan eksterior)
+
+Rancangan dan anggaran di `docs/stasiun-isi-lab.md`. Temuan cara kerjanya:
+
+- **Halo loker berubah jadi cincin neon (hijau, magenta, sian) berpusat hitam, hanya di Chrome headless SwiftShader, hanya ketika
+  kulit modul berisi isi diam penuh *dan* geometri kubah Cupola terpisah.** Salah satu saja bersih; jumlah titik bukan sebabnya
+  (47,9 ribu titik tetap bersih), dan menyembunyikan mesh isi baru tidak menghilangkannya, hanya menyembunyikan mesh `cahaya`.
+  Sebab akarnya belum ditemukan (dugaan: kekhasan SwiftShader dengan target warna setengah-float bersampel; GPU asli belum
+  dicoba karena Chrome headless dengan GPU tidak membuat WebGL di PC ini). Perbaikannya: bingkai Cupola memakai bentuk isi diam
+  yang sama (cincin dan enam kotak), tanpa geometri terpisah. Lain kali, tiap penambahan geometri ke kulit modul dipotret di
+  pose dekat loker menyala sebelum dipercaya, dan bisect dengan `--hide <nama mesh>` dan filter bentuk di `scripts/foto-lab.mjs`.
+- **Banyak berkas di repo ini berakhir baris CRLF, dan `String.replace` dengan teks beberapa baris diam-diam tidak cocok.**
+  Skrip suntingan yang memotong dari `indexOf` yang hasilnya `-1` membuang separuh `lab3d.js` tanpa galat (372 dari 465 baris).
+  Lain kali, normalkan `
+` ke `
+` sebelum mengganti, tulis balik dengan akhiran aslinya, dan lempar galat bila teks sasaran
+  tidak ada (`git diff --stat` sesudahnya).
+- **Torus mahal di dua pass tinta.** Penjepit pipa berbentuk `TorusGeometry(6, 14)` (168 segitiga) menyumbang 7,4 ribu dari
+  10 ribu segitiga isi diam. Pita silinder pendek (32 segitiga) menggantikannya dan torus tinggal untuk lingkaran besar; tes
+  menjaga jumlah torus dan total segitiga isi diam.
+- **Rakitan yang dihitung ulang di CPU (anggota badan astronot) mahal sebelum titiknya dipangkas**: 12 ribu titik menghabiskan
+  2,7 ms per pembaruan. Kapsul 2 x 5, bola 9 x 6, dan pembaruan 30 kali per detik menurunkannya ke 0,7 sampai 1,6 ms.
+- **Tutup silinder menyembunyikan kaca di bawahnya.** Bingkai Cupola berupa `CylinderGeometry` bertutup menutupi cakram
+  bumi di dasarnya (tampak beige polos). Pakai `openEnded` untuk bingkai yang harus tembus pandang.
+- **Bidang bertekstur dari sel persegi meregang di bidang persegi panjang.** Pintu kapsul 1,77 : 1 membuat jendela bulat
+  jadi elips; dilukis dengan sumbu x dipersempit sebesar rasio bidangnya.
+- **Pose bebas `__stasiunUji.paksa` baru berlaku sesudah zoom satelit selesai di jam uji.** Majukan jam beberapa detik
+  sebelum memotret, kalau tidak bingkainya langit atau bumi. `scripts/foto-lab.mjs` melakukannya.
+- **`pkill`/`Stop-Process` berdasarkan baris perintah yang memuat nama skrip ikut mematikan Chrome dan shell sesi lain.**
+  Ambil PID dari proses yang sendiri dimulai, tampilkan dulu, baru matikan.
+- **Skrip Node di Git Bash dengan `MSYS_NO_PATHCONV=1` menerima `/d/...` apa adanya, dan `path.resolve` di Windows
+  menafsirkannya sebagai `D:\d\...`.** Beri jalur `D:/...` untuk argumen yang dibaca Node.
+
 ## 8 Des 2026, isi hidup kampus (tokoh 2D, objek, skenario dari previs)
 
 Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:

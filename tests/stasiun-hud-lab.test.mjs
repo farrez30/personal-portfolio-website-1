@@ -211,7 +211,7 @@ test("ModulLab: aksesibilitas lama tetap utuh (aria-expanded, aria-controls, tom
 // Adegan lab dibangun sungguhan di Node: three.js tidak butuh WebGL untuk membangun geometri; hanya
 // kanvas teks yang dipalsukan.
 function kanvasPalsu() {
-  const g = new Proxy({}, { get: (_, k) => (k === "measureText" ? () => ({ width: 100 }) : k === "createRadialGradient" ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  const g = new Proxy({}, { get: (_, k) => (k === "measureText" ? () => ({ width: 100 }) : (k === "createRadialGradient" || k === "createLinearGradient") ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
   return { width: 0, height: 0, getContext: () => g };
 }
 function adegan() {
