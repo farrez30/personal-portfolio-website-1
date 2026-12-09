@@ -3,6 +3,25 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 9 Des 2026, uji gulir (scripts/uji-gulir.mjs)
+
+`node scripts/uji-gulir.mjs <url /en> 1192x760 --gpu --foto --keluar <folder>` menggulir dunia dengan banyak cara (lambat
+konstan, sedang, roda cepat, lompatan, tombol End, bolak-balik, berhenti di tengah babak), merekam tiap bingkai, dan mendeteksi
+bingkai kosong, kilatan, kamera melompat atau berguling, tahap berganti tanpa silang, kartu teks bertumpuk, tirai pembuka
+yang tersisa, babak salah, benda hilang, dan macet. `--nyata` memakai roda dan tombol sungguhan lewat CDP dengan jam nyata.
+`--uji-alat` menyuntikkan tiap jenis kerusakan ke dunia sungguhan dan harus mendeteksi semuanya (dan skenario bersih tanpa temuan).
+
+- **Chrome headless `--gpu` (d3d11) jauh lebih cepat daripada SwiftShader** di PC ini (dunia siap 14 detik; dengan sesi lain
+  memakai CPU 100%, SwiftShader butuh menit per bingkai). Semua skrip baru memakai `scripts/lib/cdp.mjs` dan `--gpu`.
+- **Rekam bingkai dengan membungkus `renderer.render`**, bukan rAF: isi penyangga WebGL hanya sah selama tugas yang menggambar,
+  dan urutan rAF tidak terjamin. Dunia yang diam tidak digambar ulang, jadi kerusakan yang disuntikkan harus memaksa gambar.
+- **Detektor yang tidak diuji bisa buta.** Putaran pertama `--uji-alat` meloloskan 2 dari 8 kerusakan (roll, benda hilang), dan
+  satu kerusakan "kartu" yang tidak dicabut mencemari skenario bersih berikutnya (48 temuan palsu). Skenario bersih sekarang
+  dijalankan lebih dulu dan tiap kerusakan dicabut tuntas.
+- **Server uji: build produksi, bukan `vite dev`** (`ADAPTER=node npm run build` di `web/`, lalu
+  `PORT=5391 HOST=127.0.0.1 node build`). `vite dev` di worktree sering gagal "Failed to fetch dynamically imported module".
+  Server lama yang belum mati menyajikan HTML build lama: matikan lewat port (`netstat -ano | grep :5391`).
+
 ## 8 Des 2026, isi hidup kampus (tokoh 2D, objek, skenario dari previs)
 
 Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:

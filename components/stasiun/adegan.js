@@ -1404,6 +1404,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       camera,
       renderer,
       isi: () => isi,
+      // keadaan untuk uji gulir (scripts/uji-gulir.mjs): tahap, silang, blend, titik lihat; tidak menyentuh jam
+      keadaan: () => ({ tahap: pose?.tahap, silang: pose?.silang ? pose.silang.w : 0, blend: !!blend, lihat: lihat.toArray() }),
       paksa(p) {
         paksaUji = p;
         kotor = true;
