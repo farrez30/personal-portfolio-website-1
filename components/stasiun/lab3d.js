@@ -6,6 +6,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { isiLab } from "./labIsi.js";
+import { geoStatis, langkahIsi } from "./labIsi3d.js";
 import { susunLab, pusatModul, MODUL, NODE, PALKA, RAK, PINTU, MUKA_RAK, PERALATAN, JENDELA_LAB, TARIK, RUANG, letakCetak } from "./lab.js";
 
 const MERAH = 0xe0574b;
@@ -144,18 +146,24 @@ export async function bangunLabBertahap(opsi, jeda) {
   }
   return r.value;
 }
-function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip = "" }) {
+function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip = "", hp = false }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xcfc7b8);
   const tanpaTepi = (scene.userData.tanpaTepi = []);
-  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xcabfae, 1.35));
-  const kunci = new THREE.DirectionalLight(0xfff4e4, 0.85);
+  // Cahaya (perkayaan 9 Des 2026): langit hangat dari panel plafon, pantulan dek dingin kebiruan dari bumi, kunci hangat
+  // dari sisi jendela, isian biru lemah dari bawah (cahaya bumi lewat cupola). Pita toon tergelap tetap tidak hitam.
+  scene.add(new THREE.HemisphereLight(0xfff6e6, 0xb6bcd6, 1.3));
+  const kunci = new THREE.DirectionalLight(0xfff0dc, 0.8);
   kunci.position.set(-2, 6, 4);
   scene.add(kunci);
+  const bumiIsi = new THREE.DirectionalLight(0x9fc0ff, 0.34);
+  bumiIsi.position.set(1, -5, 2.5);
+  scene.add(bumiIsi);
   const toon = (o) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
   const bahanToon = toon({ vertexColors: true });
 
   const S = susunLab(daftar);
+  const isi = isiLab(S);
   const geo = [];
   const pasang = (g, warna, x, y, z) => geo.push(warnai(g.translate(x, y, z), warna));
 
@@ -186,6 +194,8 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     // rel plafon robot di modul pertama
     if (r.m === 0) geo.push(warnai(new THREE.CylinderGeometry(0.025, 0.025, r.p - 0.6, 8).rotateZ(Math.PI / 2).translate(r.x, y1 - 0.08, 0.78), 0x847e75));
   }
+  // isi diam: pipa, kabel, rak kecil, konsol, kapsul, treadmill, kubah cupola (digabung ke kulit, nol draw call)
+  geo.push(...geoStatis(isi.statis));
   yield;
   const sekat = new Set();
   for (let m = 0; m < S.modul; m++) for (const sx of [-1, 1]) sekat.add(+(pusatModul(m) + (sx * MODUL.panjang) / 2).toFixed(3));
@@ -367,15 +377,6 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   scene.add(kaca);
   tanpaTepi.push(kaca);
 
-  // ---- Lampu plafon bernapas -------------------------------------------------------------------
-  const gStrip = [];
-  for (let m = 0; m < S.modul; m++) for (const dx of [-3, -1, 1, 3]) gStrip.push(new THREE.BoxGeometry(1.2, 0.02, 0.3).translate(pusatModul(m) + dx, y1 - 0.01, 0));
-  const strip = new THREE.Mesh(mergeGeometries(gStrip), new THREE.MeshBasicMaterial({ color: 0xfffaf0 }));
-  gStrip.forEach((g) => g.dispose());
-  strip.name = "lampu-plafon";
-  scene.add(strip);
-  tanpaTepi.push(strip);
-
   yield;
   // ---- Gerak latar: robot di rel plafon, astronot di ceruk rak kosong, tas kargo tertambat ------
   const robot = new THREE.Mesh(geoRobot(), bahanToon);
@@ -396,6 +397,8 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   const tali = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xTas, y1, -0.7), new THREE.Vector3(xTas, 0.86, -0.7)]), new THREE.LineBasicMaterial({ color: 0x847e75 }));
   scene.add(robot, astro, tas, tali);
   tanpaTepi.push(tali);
+  yield;
+  const hias = yield* langkahIsi({ scene, S, isi, tanpaTepi, bahanToon, hp });
 
   const atur = (d) => {
     const w = d * 0.11;
@@ -405,7 +408,7 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     astro.rotation.set(0.12, -0.5 + Math.sin(d * 0.12) * 0.4, Math.sin(d * 0.5) * 0.1);
     tas.position.set(xTas, 0.72 + Math.sin(d * 0.9) * 0.04, -0.7);
     tas.rotation.set(0, Math.sin(d * 0.3) * 0.2, Math.sin(d * 0.6) * 0.08);
-    strip.material.color.setScalar(0.9 + 0.1 * Math.sin(d * 0.8));
+    hias.atur(d);
     // halo lampu berdenyut pelan (sama diamnya dengan gerak latar saat jeda atau gerak dikurangi)
     cahaya.material.opacity = 0.86 + 0.14 * Math.sin(d * 2.6);
   };

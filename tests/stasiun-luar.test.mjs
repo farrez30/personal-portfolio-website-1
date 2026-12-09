@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { susunLuar, kotakLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS, SERVER, MODUL_BARU } from "../components/stasiun/stasiunLuar.js";
+import { susunLuar, kotakLuar, gerakLuar, ASTRONAUT, ROBOT_SERVIS, SERVER, MODUL_BARU, KULIT, perkayaan } from "../components/stasiun/stasiunLuar.js";
 import { JENDELA_STASIUN, SKALA_STASIUN, rangkaStasiun, lajuOrbit, ORBIT_STASIUN, R_BUMI } from "../components/stasiun/peta.js";
 import { ANCHOR_V5, poseJalur } from "../components/stasiun/naskah.js";
 
@@ -28,12 +28,29 @@ test("luar: tidak ada bagian di depan jendela modul A (kolom selebar 1,5 m sampa
   assert.ok(iris(kotakLuar({ bentuk: "bola", ukuran: [0.5], pos: [jx, jy, jz + 3] }), kolom));
 });
 
+// Jarak terdekat kotak [min, max] ke sumbu x (silinder modul) dan ke pusat (simpul bola).
+const jarakKeSumbuX = (x) => Math.hypot(Math.max(0, x.min[1], -x.max[1]), Math.max(0, x.min[2], -x.max[2]));
+const jarakKePusat = (x) => Math.hypot(...x.min.map((v, n) => Math.max(0, v, -x.max[n])));
+
 test("luar: bagian baru tidak menembus modul dan simpul lama; server di ujung rangka", () => {
-  for (const [i, x] of kotak.entries()) for (const l of LAMA) {
-    const tembus = x.min.every((v, n) => v < l.max[n] - 0.05 && l.min[n] + 0.05 < x.max[n]);
-    // pangkal lengan duduk di atas modul B
-    if (tembus) assert.ok(luar[i].bentuk === "silinder" && luar[i].sumbu === "z" && x.min[2] >= 2.1, `bagian ${i} menembus stasiun lama`);
+  // Kulit lama dibaca sebagai silinder dan bola sungguhan (bukan kotak pembatasnya), supaya hiasan kulit bisa diperiksa:
+  // bagian biasa tidak boleh masuk lebih dari 5 cm; bagian `menempel` (cincin, jendela, foil) boleh duduk di kulit tetapi
+  // tidak terbenam lebih dari 12 cm.
+  for (const [i, x] of kotak.entries()) {
+    const p = luar[i];
+    for (const xm of KULIT.modul) {
+      if (!(x.min[0] < xm + KULIT.panjang / 2 && xm - KULIT.panjang / 2 < x.max[0])) continue;
+      // cincin membungkus kulit: jarak dihitung dari jari-jari dalamnya, bukan dari kotak pembatas yang memuat sumbu
+      const d = p.bentuk === "cincin" ? p.ukuran[0] - p.ukuran[1] : jarakKeSumbuX(x);
+      if (p.menempel) assert.ok(d >= KULIT.r - 0.12, `bagian ${i} (${p.bentuk}) terbenam di kulit modul: ${d.toFixed(2)}`);
+      else if (p.bentuk === "silinder" && p.sumbu === "z" && x.min[2] >= 2.1) continue; // pangkal lengan di atas modul B
+      else assert.ok(d >= KULIT.r - 0.05 || x.min[0] >= xm + KULIT.panjang / 2 - 1e-9 || x.max[0] <= xm - KULIT.panjang / 2 + 1e-9, `bagian ${i} (${p.bentuk}) menembus modul: ${d.toFixed(2)}`);
+    }
+    const dn = jarakKePusat(x);
+    if (!p.menempel) assert.ok(dn >= KULIT.simpul - 0.35 || Math.abs(x.min[0]) > 2.4, `bagian ${i} menembus simpul: ${dn.toFixed(2)}`);
   }
+  // pemeriksa tidak buta: bola kecil di dalam modul harus ketahuan
+  assert.ok(jarakKeSumbuX(kotakLuar({ bentuk: "bola", ukuran: [0.3], pos: [5.2, 0, 0.5] })) < KULIT.r - 0.05);
   assert.ok(luar.some((p) => p.bentuk === "kotak" && Math.abs(Math.abs(p.pos[0]) - SERVER.x) < 1e-9 && p.ukuran[0] === 3.2));
 });
 
@@ -90,4 +107,15 @@ test("luar: stasiun utuh di atas atmosfer selama satu putaran orbit", () => {
     for (const l of titik) terendah = Math.min(terendah, Math.hypot(...R.pusat.map((p, i) => p + SKALA_STASIUN * (l[0] * R.x[i] + l[1] * R.y[i] + l[2] * R.z[i]))));
   }
   assert.ok(terendah > R_BUMI * 1.035, `bagian terendah stasiun di jari-jari ${terendah.toFixed(2)}`);
+});
+
+test("luar: perkayaan 9 Des 2026 ada (kode warna ujung, jendela berlampu, foil, antena, pelabuhan, Cupola, sel panel surya) dan tidak di sisi bumi", () => {
+  const jml = (f) => luar.filter(f).length;
+  assert.ok(jml((p) => p.menempel && p.bentuk === "cincin") >= 4, "cincin kode warna ujung");
+  assert.ok(jml((p) => p.menempel && p.warna === 0xffe9a8) >= 12, "jendela berlampu");
+  assert.ok(jml((p) => p.menempel && p.warna === 0xe2b765) >= 4, "foil emas");
+  assert.ok(jml((p) => p.bentuk === "kotak" && p.warna === 0x2f3b6e) >= 24, "garis sel pada empat panel surya");
+  assert.ok(luar.length >= 80, `jumlah bagian ${luar.length}`);
+  // tidak ada tambahan baru di sisi bumi (-z) di luar rangka dan panel lama (z <= -2,6): stasiun tetap di atas atmosfer
+  for (const p of perkayaan().filter((q) => q.bentuk !== "cincin" && (q.menempel || q.pos[1] < -2 || q.pos[1] > 2.5))) assert.ok(kotakLuar(p).min[2] > -1.3, `bagian di sisi bumi: ${p.pos}`);
 });

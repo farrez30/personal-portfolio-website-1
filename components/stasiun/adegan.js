@@ -472,7 +472,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const bangunTahap = (nama) => {
     if (tahap[nama]) return tahap[nama];
     const t0 = performance.now();
-    const t = nama === "lab" ? buatLab({ ramp: ramps.lab, daftar, kontak, arsip }) : (nama === "peta" ? buatPeta : buatGlobe)({ ramp: ramps[nama], hp, siap: () => (kotor = true) });
+    const t = nama === "lab" ? buatLab({ ramp: ramps.lab, daftar, kontak, arsip, hp }) : (nama === "peta" ? buatPeta : buatGlobe)({ ramp: ramps[nama], hp, siap: () => (kotor = true) });
     panas[nama] = { bangun: +(performance.now() - t0).toFixed(1) };
     tahap[nama] = t;
     hiasiTahap(nama, t, kualitas);
@@ -489,7 +489,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       const potong = [];
       let mulai = t0;
       const senggang = window.requestIdleCallback ?? ((f) => setTimeout(f, 50));
-      const lab = await bangunLabBertahap({ ramp: ramps.lab, daftar, kontak, arsip }, () => {
+      const lab = await bangunLabBertahap({ ramp: ramps.lab, daftar, kontak, arsip, hp }, () => {
         potong.push(performance.now() - mulai);
         return new Promise((r) => senggang(() => ((mulai = performance.now()), r())));
       });
