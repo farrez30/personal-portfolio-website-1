@@ -42,6 +42,20 @@ export const PLAZA = { x0: -17, x1: 43, z0: -17, z1: -4 };
 const TAMAN = new Set(["3,5", "5,3", "2,3", "1,5"]);
 
 const SUNGAI_TITIK = Array.from({ length: (SUNGAI.z1 - SUNGAI.z0) / 20 + 1 }, (_, i) => [sungaiX(SUNGAI.z0 + i * 20), SUNGAI.z0 + i * 20]);
+// Sungai yang digambar menerus sampai kabut: sampai z0/z1 lagi per 20 m (data tata kota), di luarnya per 100 m sampai
+// SUNGAI_LUAS. Dulu air berhenti lurus di z0 dan z1 di tengah rumput, "sungai tiba-tiba terputus". Hanya untuk gambar
+// dan untuk menjauhkan rumah dan pohon pinggiran dari air; tata kota (jalan, lot) memakai SUNGAI_TITIK.
+export const SUNGAI_LUAS = { z0: -3200, z1: 3400 };
+const SUNGAI_TITIK_LUAS = (() => {
+  const luar = (dari, ke) => {
+    const hasil = [];
+    for (let z = dari; z < ke - 1e-6; z += 100) hasil.push([sungaiX(z), z]);
+    return hasil;
+  };
+  return [...luar(SUNGAI_LUAS.z0, SUNGAI.z0), ...SUNGAI_TITIK, ...luar(SUNGAI.z1 + 100, SUNGAI_LUAS.z1 + 1)];
+})();
+// Pinggiran: dalam 70 m dari sungai. Di luar rentang data (z0..z1) sungaiX nyaris lurus, jadi selisih x cukup sebagai jarak.
+const diAtasSungai = (x, z) => (z < SUNGAI.z0 || z > SUNGAI.z1 ? Math.abs(x - sungaiX(z)) < 70 : jarakSungai([x, z]) < 70);
 const TOL = { lebar: 34, y: 15, titik: [[-1500, 540], [-700, 470], [-300, 415], [100, 405], [350, 440], [800, 560], [1500, 760]] };
 const jarakSungai = (p) => {
   let d = Infinity;
@@ -279,7 +293,7 @@ export function buatTata() {
     const a = hash(i, 100) * Math.PI * 2;
     const r = 330 + Math.pow(hash(i, 101), 1.5) * 1250;
     const [x, z] = [-72 + Math.cos(a) * r * 1.15, -50 + Math.sin(a) * r];
-    if (dalamKota(x, z) || jarakSungai([x, z]) < 70 || jarakTol([x, z]) < 55) continue;
+    if (dalamKota(x, z) || diAtasSungai(x, z) || jarakTol([x, z]) < 55) continue;
     if (hash(i, 102) < 0.4) rumahPinggir.push([x, z, 12, 6, 10, i % 6]);
     else {
       const n = 3 + Math.floor(hash(i, 103) * 5);
@@ -297,7 +311,7 @@ export function buatTata() {
   }
 
   return {
-    rect: KOTA_RECT, pusat: PUSAT, radius: RADIUS, radiusKantor: RADIUS_KANTOR, jalan, sungai: { titik: SUNGAI_TITIK, ...SUNGAI }, blok, lot, bangunan, taman, halaman, pad, pohon,
+    rect: KOTA_RECT, pusat: PUSAT, radius: RADIUS, radiusKantor: RADIUS_KANTOR, jalan, sungai: { titik: SUNGAI_TITIK, ...SUNGAI }, sungaiLuas: SUNGAI_TITIK_LUAS, blok, lot, bangunan, taman, halaman, pad, pohon,
     graf, rute, loop, rumahPinggir, tol: { ...TOL, tiang },
     kantor: { tapak: KANTOR_TAPAK, tinggi: KANTOR_TINGGI, blok: blokKantor, pintu: PINTU, plaza: PLAZA },
   };

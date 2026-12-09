@@ -31,6 +31,44 @@ import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, renta
 const LATAR = 0xf3ece0;
 const TINTA = 0x2a2836;
 
+// Pita: lajur pasangan titik tepi (koordinat dunia) jadi segi empat yang berbagi simpul antar ruas, tanpa sudut yang
+// menjorok di belokan. Normal rata per segi empat, dibalik ke sisi `hadap` lajurnya. UV dalam meter: sepanjang lajur dan
+// melintang (siapkan() membaginya dengan periode tekstur).
+export function geometriPita(lajur) {
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  const tengah = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+  for (const { titik, hadap } of lajur) {
+    let panjang = 0;
+    for (let i = 0; i + 1 < titik.length; i++) {
+      const [a0, a1] = titik[i];
+      const [b0, b1] = titik[i + 1];
+      const [lebar, ds] = [Math.hypot(...sub(a1, a0)), Math.hypot(...sub(tengah(b0, b1), tengah(a0, a1)))];
+      const [u, v] = [sub(a1, a0), sub(b0, a0)];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n) || 1;
+      n = n.map((q) => q / l);
+      const balik = n[0] * hadap[0] + n[1] * hadap[1] + n[2] * hadap[2] < 0;
+      if (balik) n = n.map((q) => -q);
+      const [A0, A1, B0, B1] = [[a0, 0, panjang], [a1, lebar, panjang], [b0, 0, panjang + ds], [b1, lebar, panjang + ds]];
+      // (A0, A1, B0) dan (A1, B1, B0) menghadap n; dibalik urutannya bila sisi depan yang diminta berlawanan
+      for (const [p, vv, uu] of balik ? [A0, B0, A1, A1, B0, B1] : [A0, A1, B0, A1, B1, B0]) {
+        pos.push(...p);
+        nor.push(...n);
+        uv.push(uu, vv);
+      }
+      panjang += ds;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+
 export function geometri(o) {
   const [a, b, c] = o.ukuran;
   switch (o.bentuk) {
@@ -53,6 +91,8 @@ export function geometri(o) {
       return new THREE.PlaneGeometry(a, b);
     case "tabung":
       return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(o.titik.map((p) => new THREE.Vector3(...p))), 40, a, 6);
+    case "pita":
+      return geometriPita(o.lajur);
     default:
       throw new Error(`bentuk ${o.bentuk}`);
   }
@@ -479,7 +519,12 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const ext = renderer.extensions;
   const tipeWarna = ext.has("EXT_color_buffer_float") || ext.has("EXT_color_buffer_half_float") ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const rtWarna = new THREE.WebGLRenderTarget(1, 1, { type: tipeWarna, samples: hp ? 2 : 4 });
-  const rtNormal = new THREE.WebGLRenderTarget(1, 1);
+  // Target normal + kedalaman digambar lebih besar dari layar (SS_TINTA kali tiap sisi), dan shader tepi menimbang empat
+  // titik sub-piksel di tiap piksel layar yang dekat garis: garis tinta jadi berbatas halus, bukan tangga satu piksel.
+  // Dulu target ini seukuran layar tanpa MSAA, jadi tiap garis tinta (tepi bendera, jembatan, tepian kanal) bergerigi
+  // walau warnanya sendiri sudah MSAA. HP kelas bawah tetap 1 (tanpa sub-piksel).
+  const SS_TINTA = hpLemah ? 1 : hp ? 1.5 : 2;
+  const rtNormal = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   rtNormal.depthTexture = new THREE.DepthTexture(1, 1);
   rtNormal.depthTexture.type = THREE.FloatType;
   const matNormal = new THREE.MeshNormalMaterial();
@@ -495,6 +540,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         near: { value: 0.05 },
         far: { value: 200 },
         tebal: { value: hp ? 1.6 : 1.5 },
+        aa: { value: SS_TINTA > 1 ? 1 : 0 },
         tinta: { value: new THREE.Color(TINTA) },
         tLapis: { value: null },
         portal: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -512,22 +558,30 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       fragmentShader: `
-        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda, portal; varying vec2 vUv;
+        uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, aa, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda, portal; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
-        vec3 nor(vec2 uv){ return texture2D(tNormal, uv).xyz * 2. - 1.; }
-        void main(){
-          vec2 px = tebal / res; float z0 = texture2D(tDepth, vUv).x; float d0 = jarak(vUv); float dm = d0; vec3 n0 = nor(vUv); float tepi = 0.;
+        // Kekuatan tepi di uv: beda kedalaman dan lipatan normal terhadap delapan tetangga sejarak r piksel layar;
+        // dm = jarak terdekat di antaranya (untuk luntur).
+        float tepiDi(vec2 uv, float r, out float dm){
+          vec2 px = r / res; float d0 = jarak(uv); dm = d0; vec4 w0 = texture2D(tNormal, uv); vec3 n0 = w0.xyz * 2. - 1.; float tepi = 0.;
           vec2 arah[8]; arah[0] = vec2(px.x, 0.); arah[1] = vec2(-px.x, 0.); arah[2] = vec2(0., px.y); arah[3] = vec2(0., -px.y);
           arah[4] = px * .7; arah[5] = -px * .7; arah[6] = vec2(px.x, -px.y) * .7; arah[7] = vec2(-px.x, px.y) * .7;
           // awan menulis normal nol (awan3d.js): antara dua piksel awan tidak ada garis tinta
-          bool awan0 = texture2D(tNormal, vUv).b < .1;
+          bool awan0 = w0.b < .1;
           // kulit peta yang memudar menulis alfa 0,5 (peta3d.js): tidak ada garis tinta di tepi yang sudah pudar
-          bool pudar0 = abs(texture2D(tNormal, vUv).a - .5) < .2;
-          for (int i = 0; i < 8; i++) { float d = jarak(vUv + arah[i]); vec3 n = nor(vUv + arah[i]); dm = min(dm, d);
-            if (awan0 && texture2D(tNormal, vUv + arah[i]).b < .1) continue;
-            if (pudar0 || abs(texture2D(tNormal, vUv + arah[i]).a - .5) < .2) continue;
+          bool pudar0 = abs(w0.a - .5) < .2;
+          for (int i = 0; i < 8; i++) { vec2 q = uv + arah[i]; vec4 w = texture2D(tNormal, q); float d = jarak(q); vec3 n = w.xyz * 2. - 1.; dm = min(dm, d);
+            if (awan0 && w.b < .1) continue;
+            if (pudar0 || abs(w.a - .5) < .2) continue;
             tepi = max(tepi, smoothstep(0.006, 0.02, abs(d - d0) / min(d, d0)));
             tepi = max(tepi, smoothstep(0.25, 0.45, 1. - dot(n, n0))); }
+          return tepi;
+        }
+        void main(){
+          float z0 = texture2D(tDepth, vUv).x; float dm;
+          // dengan sub-piksel (aa): uji kasar sedikit lebih lebar, lalu empat titik sub-piksel hanya di piksel yang dekat garis
+          float tepi = tepiDi(vUv, tebal + .5 * aa, dm);
+          if (aa > 0. && tepi > 0.) { vec2 o = .25 / res; float lain; tepi = .25 * (tepiDi(vUv + vec2(-o.x, -o.y), tebal, lain) + tepiDi(vUv + vec2(o.x, -o.y), tebal, lain) + tepiDi(vUv + vec2(-o.x, o.y), tebal, lain) + tepiDi(vUv + o, tebal, lain)); }
           vec4 w = texture2D(tWarna, vUv);
           float kuat = mix(1., luntur.z, smoothstep(luntur.x, luntur.y, dm));
           // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
@@ -939,7 +993,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const pw = Math.max(1, Math.floor(w * rasio));
     const ph = Math.max(1, Math.floor(h * rasio));
     rtWarna.setSize(pw, ph);
-    rtNormal.setSize(pw, ph);
+    rtNormal.setSize(Math.round(pw * SS_TINTA), Math.round(ph * SS_TINTA));
     rtLapis?.setSize(pw, ph);
     quad.material.uniforms.res.value.set(pw, ph);
     camera.aspect = w / h;

@@ -78,16 +78,34 @@ function datar(sudut, warna) {
   return g;
 }
 
-// Pita datar (jalan, sungai, tol, kabel) dari garis tengah: satu segi empat per ruas.
+// Pita datar (jalan, sungai, tol, kabel) dari garis tengah: satu segi empat per ruas. Tiap titik punya dua tepi yang
+// dipakai bersama oleh ruas di kiri dan kanannya (sambungan miter), jadi di belokan tidak ada celah di sisi luar atau
+// tumpang tindih sebidang di sisi dalam. Dulu tiap ruas memakai tegak lurusnya sendiri: tepi sungai bertangga, dan garis
+// putih tepi atau tanah muncul di air sebagai garis tipis tiap 20 m (potret zoom 9 Des 2026).
+export function tepiPita(titik, lebar) {
+  const arah = (a, b) => {
+    const d = [b[0] - a[0], b[1] - a[1]];
+    const j = Math.hypot(...d) || 1;
+    return [-d[1] / j, d[0] / j];
+  };
+  return titik.map((p, i) => {
+    const a = i > 0 ? arah(titik[i - 1], p) : arah(p, titik[i + 1]);
+    const b = i + 1 < titik.length ? arah(p, titik[i + 1]) : a;
+    let m = [a[0] + b[0], a[1] + b[1]];
+    const l = Math.hypot(...m) || 1;
+    m = [m[0] / l, m[1] / l];
+    // panjang miter = setengah lebar dibagi kosinus setengah sudut, dijepit supaya belokan tajam tidak menusuk
+    const k = Math.min(3, 1 / Math.max(1e-3, m[0] * a[0] + m[1] * a[1]));
+    return [m[0] * (lebar / 2) * k, m[1] * (lebar / 2) * k];
+  });
+}
 function pita({ titik, lebar, y, warna }) {
   const pos = [];
   const w = new THREE.Color(warna);
+  const n = tepiPita(titik, lebar);
   for (let i = 0; i + 1 < titik.length; i++) {
     const [a, b] = [titik[i], titik[i + 1]];
-    const d = [b[0] - a[0], b[1] - a[1]];
-    const j = Math.hypot(...d);
-    const n = [(-d[1] / j) * (lebar / 2), (d[0] / j) * (lebar / 2)];
-    pos.push(a[0] + n[0], y, a[1] + n[1], a[0] - n[0], y, a[1] - n[1], b[0] + n[0], y, b[1] + n[1], b[0] - n[0], y, b[1] - n[1]);
+    pos.push(a[0] + n[i][0], y, a[1] + n[i][1], a[0] - n[i][0], y, a[1] - n[i][1], b[0] + n[i + 1][0], y, b[1] + n[i + 1][1], b[0] - n[i + 1][0], y, b[1] - n[i + 1][1]);
   }
   return datar(pos, new Array(pos.length / 3).fill([w.r, w.g, w.b]).flat());
 }

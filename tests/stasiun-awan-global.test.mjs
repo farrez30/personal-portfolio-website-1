@@ -89,7 +89,7 @@ test("kulit peta menutup seluruh bola dan bidang datarnya melewati kedua kutub",
   for (let n = 0; n < pos.length; n += 3) assert.ok(Math.abs(Math.hypot(pos[n], pos[n + 1], pos[n + 2]) - 100.2) < 1e-3);
   // pass normal menandai bagian yang memudar (alfa 0,5) dan pass akhir tidak menarik garis tinta di sana
   assert.match(k.userData.normal.fragmentShader, /pudar < \.97 \? \.5 : 1\./);
-  assert.match(readFileSync("components/stasiun/adegan.js", "utf8"), /if \(pudar0 \|\| abs\(texture2D\(tNormal, vUv \+ arah\[i\]\)\.a - \.5\) < \.2\) continue;/);
+  assert.match(readFileSync("components/stasiun/adegan.js", "utf8"), /if \(pudar0 \|\| abs\(w\.a - \.5\) < \.2\) continue;/);
   // di luar kotak peta Nusantara: tekstur siang bumi (warna sama), dengan bujur di atas 180 (perlu RepeatWrapping)
   const fk = shader(k.material).fragmentShader;
   assert.match(fk, /texture2D\(tSiang, vBumiUv\)/);
