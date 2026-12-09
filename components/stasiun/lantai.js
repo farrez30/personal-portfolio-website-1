@@ -586,7 +586,7 @@ export function susunLantai() {
   for (const G of GEDUNG) {
     const g = b.grup(b.akar, [G.x, G.h, G.z], [0, G.ry, 0], undefined, G.id);
     cangkang(b, G, g, p);
-    b.zona(G.id, () => ISI[G.divisi](b, p, G, g));
+    b.zona(G.id, () => { ISI[G.divisi](b, p, G, g); tambahan(b, p, G, g); });
   }
 
   // Naskah v3 (ADR 0039): tujuh meja jadi deretan kebutuhan, dari personal sampai perangkat.
@@ -1184,6 +1184,43 @@ function hiasan(b, p, G, g) {
     b.kotak(0.9, 0.5, 0.6, W.pilar, -w / 4, TINGGI + ATAP.tebal + 0.25, -d / 2 + 1.0, g, undefined, { bevel: 0.02 });
     b.silinder(0.2, 0.04, W.gelap, -w / 4 - 0.15, TINGGI + ATAP.tebal + 0.52, -d / 2 + 1.0, g);
   });
+}
+
+// ---- Interior tambahan per divisi (putaran 3 kampus, 9 Des 2026) ------------------------------------
+// Rak, poster, tanaman, sofa, lampu lantai, papan pengumuman, peti, dan meja kerja di pinggir ruang: di luar inti isi
+// tokoh (naskah.js sudutGedung), jadi tidak menutupi aktor. Setiap calon diberi nomor per gedung; calon yang
+// bertabrakan dengan isi lama atau menutupi tokoh dicoret lewat TERIMA (hasil tests/stasiun-ukuran.test.mjs dan
+// tests/keramaian.test.mjs, dicoba satu per satu lewat globalThis.__DIAG_TAMBAHAN).
+// warna latar poster tambahan: bukan warna W.*, supaya tidak sama dengan poster lama di gedung mana pun (tes poster tidak berulang)
+const AKSEN = [0xe9c46a, 0x8ab17d, 0xe76f51, 0x6c8ead, 0xb5838d, 0x84a59d];
+function kandidat(G) {
+  const { w, d } = G, xr = w / 2 - DINDING, zb = -d / 2 + DINDING, zf = d / 2, a = (i) => AKSEN[i % AKSEN.length];
+  const h = [...G.id].reduce((n, c) => n + c.charCodeAt(0), 0);
+  const frame = (i) => [[0.5, 0.35 + ((h + i * 3) % 5) * 0.1, 0.3 + ((h + i) % 4) * 0.1, 0.35, W.putih], [0.3 + ((h * i) % 4) * 0.1, 0.22, 0.25 + (i % 3) * 0.1, 0.15, W.gelap]];
+  const umum = [
+    (b, p, g) => p.tanaman(g, xr - 0.4, zf - 0.5, "lidah"),
+    (b, p, g) => p.tanaman(g, -xr + 0.4, zf - 0.5, "lidah"),
+    (b, p, g) => p.poster(g, -xr, 1.75, -1.25, 0.7, 0.9, a(h + 1), frame(1), Math.PI / 2),
+    (b, p, g) => p.poster(g, xr, 1.75, -1.25, 0.7, 0.9, a(h + 2), frame(2), -Math.PI / 2),
+    (b, p, g) => p.poster(g, -xr, 1.75, d / 2 - 1.2, 0.7, 0.9, a(h + 3), frame(3), Math.PI / 2),
+    (b, p, g) => p.rak(g, -xr + 0.17, 0.2, Math.PI / 2, 1.0, 1.5, 2),
+    (b, p, g) => p.rak(g, xr - 0.17, 0.0, -Math.PI / 2, 0.8, 1.5, 3),
+    (b, p, g) => p.sofa(g, -xr + 1.3, zb + 0.8, Math.PI, 1.6, a(4)),
+    (b, p, g) => b.kelompok("lampu-lantai", () => { b.silinder(0.14, 0.02, W.gelap, xr - 0.4, 0.01, zb + 0.4, g); b.silinder(0.015, 1.5, W.gelap, xr - 0.4, 0.77, zb + 0.4, g); b.silinder(0.15, 0.22, W.kuning, xr - 0.4, 1.62, zb + 0.4, g); b.bola(0.05, W.amber, xr - 0.4, 1.5, zb + 0.4, g, { bahan: "lampu", bayang: false }); }),
+    (b, p, g) => p.tanaman(g, -xr + 0.4, zb + 0.4, "besar"),
+    (b, p, g) => b.tempel({ bentuk: "bidang", ukuran: [3, 2], isi: "karpet", bahan: "karpet", bayang: false, warna: a(2) }, kali(g.m, susun([0, 0.012, 0.4], [-Math.PI / 2, 0, 0]))),
+    (b, p, g) => b.kelompok("papan-pengumuman", () => { b.kotak(1.0, 0.7, 0.03, W.kayu, w / 4, 1.9, zb + 0.015, g, undefined, { bevel: 0 }); for (let i = 0; i < 5; i++) b.kotak(0.18, 0.22, 0.004, [W.putih, W.kuning, W.pink, W.biru, W.hijau][i], w / 4 - 0.35 + i * 0.17, 1.9 + (i % 2 ? 0.1 : -0.08), zb + 0.032, g, undefined, { bevel: 0 }); }),
+  ];
+  const khusus = {
+    ops: [(b, p, g) => b.kelompok("peti", () => { for (const [z, y] of [[d / 4, 0.25], [d / 4, 0.75], [d / 4 - 0.65, 0.25]]) b.kotak(0.6, 0.5, 0.5, W.kayu, xr - 0.45, y, z, g, undefined, { bevel: 0.01 }); })],
+    iot: [(b, p, g) => p.meja(b.grup(g, [-xr + 0.55, 0, -0.4], [0, Math.PI / 2, 0]), 1.6, 0.7)],
+    erp: [(b, p, g) => b.kelompok("lemari-arsip", () => { for (const k of [0, 1, 2]) b.kotak(0.5, 1.3, 0.6, W.abu, -xr + 0.35, 0.65, 0.2 + k * 0.62, g, undefined, { bevel: 0.01 }); })],
+  };
+  return [...umum, ...(khusus[G.divisi] ?? [])];
+}
+const TERIMA = new Set(["dorongan:0", "dorongan:1", "dorongan:10", "harga-diam:1", "harga-diam:10", "tarikan:1", "tarikan:10", "biaya:8", "biaya:10", "kelangsungan:1", "kelangsungan:8", "kelangsungan:10", "data:0", "data:10", "data:12", "kebiasaan:8", "kebiasaan:10", "kebiasaan:12", "dorongan:2", "dorongan:4", "harga-diam:2", "harga-diam:3", "harga-diam:4", "harga-diam:6", "tarikan:2", "tarikan:3", "tarikan:4", "tarikan:5", "tarikan:6", "biaya:2", "biaya:4", "biaya:5", "biaya:6", "kelangsungan:2", "kelangsungan:4", "kelangsungan:5", "data:2", "data:4", "data:6", "kebiasaan:2", "kebiasaan:3", "kebiasaan:4", "kebiasaan:6"]);
+function tambahan(b, p, G, g) {
+  kandidat(G).forEach((f, i) => { const k = `${G.id}:${i}`; if (globalThis.__DIAG_TAMBAHAN ? globalThis.__DIAG_TAMBAHAN(k) : TERIMA.has(k)) f(b, p, g); });
 }
 
 // ---- Isi gedung per divisi -----------------------------------------------------------------------
