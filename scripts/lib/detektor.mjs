@@ -6,7 +6,12 @@
 //   t ms (jam uji atau jam nyata), y gulir, a anchor yang dipasang halaman, tahap, silang 0..1, blend (kamera
 //   sedang berpindah), p posisi kamera, l titik lihat, dir arah pandang, roll derajat, tri segitiga, kosong
 //   (atribut data-kosong), op opasitas kanvas dunia, gb sidik 16x10 luminansi (0..255), lum rata-rata, sd simpangan,
-//   kartu [[id, opasitas, x, y, w, h]] kartu teks yang tampak, pembuka (tirai pembuka masih ada), dt ms sejak bingkai lalu.
+//   kartu [[id, opasitas, x, y, w, h]] kartu teks yang tampak, pembuka (tirai pembuka masih ada), lewat (dunia sengaja
+//   disembunyikan sesudah modul lab).
+
+// Ambang yang berbeda per tahap: orbit bumi dan peta boleh berputar mengelilingi sasaran (tidak ada cakrawala yang harus
+// rata), dan lorong lab menempel pada gulir satu lawan satu, jadi kamera bergerak cepat tanpa itu berarti potongan.
+export const BATAS_TAHAP = { lab: { rel: 0.5, putar: 25 }, peta: { roll: 90 }, globe: { roll: 90 } };
 
 export const BATAS = {
   sdKosong: 2, // simpangan luminansi kanvas (0..255) di bawah ini = bingkai kosong
@@ -22,6 +27,7 @@ export const BATAS = {
   gbRujukan: 14, // selisih rata-rata sidik saat diam terhadap rujukan (0..255)
   hitch: 250, // ms antar bingkai nyata: macet yang terlihat
   tirai: 1000, // tirai pembuka tidak boleh ada di bawah gulir ini (px)
+  satuan: 50, // ms: laju kamera dinormalkan ke langkah sebesar ini
 };
 
 const sel = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
@@ -52,8 +58,9 @@ export function deteksi(frames, opsi = {}) {
     const lalu = frames[k - 1];
     if (!f.kosong && f.sd < B.sdKosong && f.op > 0.5) catat("bingkai-kosong", f, { sd: +f.sd.toFixed(2), lum: +f.lum.toFixed(1) });
     // kanvas dunia memudar di babak yang punya dunia: layar tampak kosong atau "memuat"
-    if (!f.kosong && f.op < 0.5 && f.t > (opsi.mulaiNilai ?? 0)) catat("dunia-pudar", f, { op: +f.op.toFixed(2) });
-    if (Math.abs(f.roll) > B.roll) catat("roll", f, { roll: +f.roll.toFixed(1) });
+    if (!f.kosong && !f.lewat && f.op < 0.5 && f.t > (opsi.mulaiNilai ?? 0)) catat("dunia-pudar", f, { op: +f.op.toFixed(2) });
+    const Bf = { ...B, ...(BATAS_TAHAP[f.tahap] ?? {}), ...(opsi.batas ?? {}) };
+    if (Math.abs(f.roll) > Bf.roll) catat("roll", f, { roll: +f.roll.toFixed(1) });
     if (f.pembuka && f.y > B.tirai) catat("tirai-pembuka", f, {});
     // kartu teks yang saling menimpa
     const kt = (f.kartu ?? []).filter((c) => c[1] >= B.kartuOp);
@@ -65,7 +72,7 @@ export function deteksi(frames, opsi = {}) {
     if (!lalu) continue;
     const dt = Math.max(1, opsi.nyata ? f.t - lalu.t : langkah);
     if (opsi.nyata && dt > B.hitch) catat("macet", f, { dt: Math.round(dt) });
-    const skala = langkah / dt; // ke "per langkah uji" supaya ambang sama di jam nyata
+    const skala = Bf.satuan / dt; // ke "per 50 ms" supaya ambang sama untuk langkah uji 50 sampai 150 ms dan jam nyata
     const gantiTahap = f.tahap !== lalu.tahap;
     if (gantiTahap && !(f.silang > 0 || lalu.silang > 0) && !f.blend) catat("tahap-potong", f, { dari: lalu.tahap, ke: f.tahap });
     if (!gantiTahap) {
@@ -73,9 +80,9 @@ export function deteksi(frames, opsi = {}) {
       const jarak = Math.max(1e-3, (sel(lalu.p, lalu.l) + sel(f.p, f.l)) / 2);
       const rel = (sel(lalu.p, f.p) / jarak) * skala;
       const lihat = (sel(lalu.l, f.l) / jarak) * skala;
-      if (!f.blend && (putar > B.putar || rel > B.rel)) catat("kamera-lompat", f, { putar: +putar.toFixed(1), rel: +rel.toFixed(2) });
-      else if (!f.blend && lihat > B.rel * 4) catat("kamera-lompat", f, { lihat: +lihat.toFixed(2) });
-      if (Math.abs(f.roll - lalu.roll) * skala > B.rollLangkah) catat("roll-lompat", f, { dari: +lalu.roll.toFixed(1), ke: +f.roll.toFixed(1) });
+      if (!f.blend && (putar > Bf.putar || rel > Bf.rel)) catat("kamera-lompat", f, { putar: +putar.toFixed(1), rel: +rel.toFixed(2) });
+      else if (!f.blend && lihat > Bf.rel * 4) catat("kamera-lompat", f, { lihat: +lihat.toFixed(2) });
+      if (Math.abs(f.roll - lalu.roll) * skala > Bf.rollLangkah) catat("roll-lompat", f, { dari: +lalu.roll.toFixed(1), ke: +f.roll.toFixed(1) });
       // kilatan: luminansi melonjak padahal kamera nyaris diam dan tahap tidak sedang disilangkan
       if (!f.silang && !lalu.silang && Math.abs(f.lum - lalu.lum) > B.lompatLum && putar < 3 && rel < 0.03) catat("kilat", f, { dari: +lalu.lum.toFixed(1), ke: +f.lum.toFixed(1) });
     }
@@ -90,7 +97,8 @@ export function bandingkanRujukan(akhir, rujukan, harapan, opsi = {}) {
   const hasil = [];
   const catat = (jenis, detail) => hasil.push({ jenis, t: akhir.t, y: akhir.y, a: akhir.a, ...detail });
   if (akhir.a !== harapan) catat("babak-salah", { dipasang: akhir.a, seharusnya: harapan });
-  if (!rujukan) return hasil;
+  // dunia sengaja disembunyikan sesudah modul lab (data-lewat): kamera dan gambar tidak dibandingkan
+  if (!rujukan || akhir.lewat) return hasil;
   if (akhir.tahap !== rujukan.tahap) catat("babak-salah", { tahap: akhir.tahap, seharusnya: rujukan.tahap });
   else {
     const jarak = Math.max(1e-3, sel(rujukan.p, rujukan.l));

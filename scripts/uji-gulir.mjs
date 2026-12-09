@@ -79,7 +79,7 @@ await c.js(`(() => {
     }).filter(Boolean);
     return { t: Math.round(t), y: Math.round(scrollY), a: st.dataset.anchor, tahap: x.tahap, silang: +x.silang || 0, blend: x.blend ? 1 : 0,
       p: u.camera.position.toArray(), l: x.lihat, dir: d.toArray(), roll: Math.asin(Math.max(-1, Math.min(1, e[1]))) * 57.2958,
-      tri: r.info.render.triangles, kosong: st.hasAttribute("data-kosong"), op: +getComputedStyle(st).opacity,
+      tri: r.info.render.triangles, kosong: st.hasAttribute("data-kosong"), lewat: st.hasAttribute("data-lewat"), op: +getComputedStyle(st).opacity,
       lum: S.thumb.lum, sd: S.thumb.sd, gb: S.thumb.gb, kartu, pembuka: !!tirai && +getComputedStyle(tirai).opacity > 0.1 };
   };
   const asli = r.render.bind(r);
@@ -300,6 +300,11 @@ for (const [nama, def] of Object.entries(daftar)) {
   if (foto) kontak(r.map, `${nama} (${hasil.mesin})`, bingkai, temuan, r.fotoMap);
   hasil.skenario.push({ nama, bingkai: bingkai.length, selesaiMs: bingkai.at(-1)?.t, temuan, ringkas: ringkas(temuan), akhir: akhir && { a: akhir.a, y: akhir.y, tahap: akhir.tahap, tri: akhir.tri } });
   console.log(`${nama}: ${bingkai.length} bingkai, ${temuan.length ? JSON.stringify(ringkas(temuan)) : "bersih"}`);
+  // contoh temuan pertama per jenis (waktu, posisi gulir, anchor) dan hasil sementara ke berkas, supaya terlihat sebelum semua skenario selesai
+  const contoh = {};
+  for (const x of temuan) (contoh[x.jenis] ??= []).length < 2 && contoh[x.jenis].push(x);
+  if (temuan.length) console.log("  contoh:", JSON.stringify(contoh));
+  writeFileSync(join(keluar, "gulir.json"), JSON.stringify({ ...hasil, skenario: hasil.skenario.map((q) => ({ ...q, temuan: q.temuan?.slice(0, 60) })) }, null, 1));
 }
 writeFileSync(join(keluar, "gulir.json"), JSON.stringify({ ...hasil, skenario: hasil.skenario.map((s) => ({ ...s, temuan: s.temuan?.slice(0, 40) })) }, null, 1));
 const jumlah = hasil.skenario.reduce((a, s) => a + (s.temuan?.length ?? 0), 0);

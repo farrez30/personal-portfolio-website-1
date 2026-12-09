@@ -51,6 +51,24 @@ test("ambang kamera mengikuti panjang langkah (jam nyata atau jam beku)", () => 
   assert.ok(jenis(deteksi(cepat, { langkah: 50, nyata: true })).has("kamera-lompat"));
 });
 
+test("ambang dinormalkan ke 50 ms: langkah uji 150 ms yang menempuh tiga kali lebih jauh tidak dianggap potongan", () => {
+  const putar = (der) => (k) => (k >= 15 ? { dir: [Math.sin((der * Math.PI) / 180), 0, -Math.cos((der * Math.PI) / 180)] } : {});
+  // 24 derajat dalam 150 ms = 8 derajat per 50 ms: lolos; 40 derajat dalam 150 ms = 13 per 50 ms: potongan
+  assert.ok(!jenis(deteksi(bersih(30, putar(24)), { langkah: 150 })).has("kamera-lompat"));
+  assert.ok(jenis(deteksi(bersih(30, putar(40)), { langkah: 150 })).has("kamera-lompat"));
+});
+
+test("lorong lab menempel pada gulir (ambang rel lebih longgar); orbit bumi dan peta boleh berguling; dunia yang sengaja disembunyikan tidak dihitung pudar", () => {
+  // geser 0,3 jarak pandang per langkah: potongan di gedung, normal di lab
+  const geser = (tahap) => bersih(30, (k) => ({ tahap, p: [k * 1.4, 2, 5], l: [k * 1.4, 1, 0] }));
+  assert.ok(jenis(deteksi(geser("gedung"))).has("kamera-lompat"));
+  assert.ok(!jenis(deteksi(geser("lab"))).has("kamera-lompat"));
+  assert.ok(jenis(deteksi(bersih(30, (k) => (k >= 10 ? { roll: 9 } : {})))).has("roll"));
+  assert.ok(!jenis(deteksi(bersih(30, (k) => (k >= 10 ? { roll: 9, tahap: "globe" } : { tahap: "globe" })))).has("roll"));
+  assert.ok(jenis(deteksi(bersih(30, (k) => (k === 5 ? { op: 0.1 } : {})))).has("dunia-pudar"));
+  assert.ok(!jenis(deteksi(bersih(30, (k) => (k === 5 ? { op: 0.1, lewat: true } : {})))).has("dunia-pudar"));
+});
+
 test("roll: cakrawala miring atau berguling mendadak", () => {
   assert.ok(jenis(deteksi(bersih(30, (k) => (k >= 10 ? { roll: 9 } : {})))).has("roll"));
   const lompat = bersih(30, (k) => (k >= 10 ? { roll: 3.5 } : {}));
@@ -96,6 +114,9 @@ test("bandingkan dengan rujukan: babak salah, kamera tersangkut, benda hilang, g
   assert.ok(jenis(bandingkanRujukan(akhir({ p: [3, 2, 5] }), rj, "dorongan")).has("kamera-tersangkut"));
   assert.ok(jenis(bandingkanRujukan(akhir({ tri: 20000 }), rj, "dorongan")).has("benda-hilang"));
   assert.ok(jenis(bandingkanRujukan(akhir({ gb: gb(90) }), rj, "dorongan")).has("gambar-beda"));
+  // dunia disembunyikan sesudah modul lab: kamera dan gambar tidak dibandingkan, babak tetap diperiksa
+  assert.deepEqual(bandingkanRujukan(akhir({ lewat: true, p: [30, 2, 5], tri: 1 }), rj, "dorongan"), []);
+  assert.ok(jenis(bandingkanRujukan(akhir({ lewat: true }), rj, "tarikan")).has("babak-salah"));
 });
 
 test("pembantu: selisih sidik, irisan kotak, ringkasan", () => {
