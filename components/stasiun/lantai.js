@@ -579,7 +579,7 @@ export function susunLantai() {
   susunKampus(b, p);
   for (const G of GEDUNG) {
     const g = b.grup(b.akar, [G.x, G.h, G.z], [0, G.ry, 0], undefined, G.id);
-    cangkang(b, G, g);
+    cangkang(b, G, g, p);
     b.zona(G.id, () => ISI[G.divisi](b, p, G, g));
   }
 
@@ -1082,16 +1082,86 @@ export const zonaKulit = () => "kulit";
 const LANTAI_KAYU = new Set(["personal", "kafe"]);
 // dinding, atap, dan lempeng bertekstur lukis tangan (adegan.js: box projection per 3 m)
 const LUKIS = { bevel: 0, bahan: "lukis", isi: "lukis" };
-function cangkang(b, G, g) {
+function cangkang(b, G, g, p) {
   const { w, d } = G;
   b.zona(zonaKulit(G.id), () => {
     b.kelompok("gedung", () => {
       b.kotak(w, TINGGI, DINDING, G.warna, 0, TINGGI / 2, -d / 2 + DINDING / 2, g, undefined, LUKIS);
       for (const sx of [-1, 1]) b.kotak(DINDING, TINGGI, d - DINDING, G.warna, sx * (w / 2 - DINDING / 2), TINGGI / 2, DINDING / 2, g, undefined, LUKIS);
       b.kotak(w + 2 * ATAP.jorok, ATAP.tebal, d / 2 + ATAP.jorok - ATAP.sampai, W.merah, 0, TINGGI + ATAP.tebal / 2, (-d / 2 - ATAP.jorok + ATAP.sampai) / 2, g, undefined, LUKIS);
+      hiasan(b, p, G, g);
     });
     const kayu = LANTAI_KAYU.has(G.divisi);
     b.tempel({ bentuk: "bidang", ukuran: [w - 2 * DINDING, d - DINDING], isi: kayu ? "papan" : "karpet", bahan: kayu ? "papan" : "karpet", bayang: false, warna: kayu ? W.kayuLantai : G.warna }, kali(g.m, susun([0, 0.009, DINDING / 2], [-Math.PI / 2, 0, 0])));
+  });
+}
+
+// ---- Hiasan cangkang: jendela, pintu, jam, kornis, tapak, lampu gantung, AC -----------------------------------
+// Paket gaya "kampus modern hangat" (docs/look-dev/kampus.md): kotak toon bevel dengan kusen putih, kaca langit pucat
+// dengan dua garis kilau, pintu kayu, kornis dan tapak yang menebalkan siluet dari kamera atas. Semua menempel di
+// dinding (menonjol 4 sampai 6 cm dari kedua muka) dan masuk zona kulit, jadi tidak menambah draw call.
+// Letak calon jendela dihitung dari ukuran gedung; yang bertabrakan dengan poster, rak, atau papan di dinding dicatat
+// di TOLAK (hasil tests/stasiun-ukuran.test.mjs) dan dilewati.
+const LANGIT = 0xc5dcef, KILAU = 0xeef6fc, KAYU_PINTU = 0xb98a5c;
+const TOLAK = new Set(["biaya-b0", "biaya-t0", "data-t0", "dorongan-b0", "dorongan-b2", "harga-diam-b0", "harga-diam-b1", "harga-diam-b2", "kebiasaan-b1", "kebiasaan-k1", "kelangsungan-b2", "kelangsungan-b3", "tarikan-b0", "tarikan-b1", "tarikan-b2", "kelangsungan-jam"].map((i) => `${i}`));
+// Di dalam kelompok "gedung" (cangkang): bagian dinding boleh bersinggungan dengan dinding. Mode diagnosis (tes) memberi tiap
+// hiasan kelompok sendiri supaya tabrakan dengan poster, rak, dan papan terbaca per nama.
+const lingkup = (b, nama, isi) => (globalThis.__DIAG_HIASAN ? b.kelompok(nama, isi) : isi());
+function jendela(b, par, id, x, y, z, ry, w = 1.2, h = 1.25) {
+  lingkup(b, `jendela-${id}`, () => {
+    const n = b.grup(par, [x, y, z], [0, ry, 0]);
+    const T = DINDING + 0.1, pol = { bevel: 0, bayang: false };
+    b.kotak(w, h, DINDING + 0.04, LANGIT, 0, 0, 0, n, undefined, pol);
+    for (const k of [-1, 1]) b.kotak(w + 0.14, 0.07, T, W.putih, 0, k * (h / 2 + 0.035), 0, n, undefined, { bevel: 0 });
+    for (const k of [-1, 1]) b.kotak(0.07, h, T, W.putih, k * (w / 2 + 0.035), 0, 0, n, undefined, { bevel: 0 });
+    b.kotak(0.04, h - 0.01, T - 0.04, W.putih, 0, 0, 0, n, undefined, pol);
+    b.kotak(w - 0.01, 0.04, T - 0.04, W.putih, 0, 0.1, 0, n, undefined, pol);
+    for (const k of [-1, 1]) b.kotak(0.06, h * 0.7, DINDING + 0.046, KILAU, k * w * 0.22, 0, 0, n, [0, 0, 0.5], pol);
+    b.kotak(w + 0.3, 0.05, T + 0.1, W.putih, 0, -h / 2 - 0.095, 0, n, undefined, { bevel: 0 });
+  });
+}
+function pintu(b, par, id, x, z, ry, w = 1.0, h = 2.2) {
+  lingkup(b, `pintu-${id}`, () => {
+    const n = b.grup(par, [x, 0, z], [0, ry, 0]);
+    const T = DINDING + 0.1;
+    b.kotak(w - 0.1, h - 0.07, DINDING + 0.05, KAYU_PINTU, 0, 0.01 + (h - 0.07) / 2, 0, n, undefined, { bevel: 0 });
+    for (const k of [-1, 1]) b.kotak(0.08, h - 0.01, T, W.putih, k * (w / 2), 0.005 + (h - 0.01) / 2, 0, n, undefined, { bevel: 0 });
+    b.kotak(w + 0.16, 0.08, T, W.putih, 0, h + 0.04 - 0.06, 0, n, undefined, { bevel: 0 });
+    b.kotak(0.46, 0.7, DINDING + 0.056, LANGIT, 0, 1.45, 0, n, undefined, { bevel: 0, bayang: false });
+    for (const k of [-1, 1]) b.bola(0.035, W.amber, w / 2 - 0.2, 1.05, k * (DINDING / 2 + 0.05), n, { bayang: false });
+  });
+}
+function jam(b, par, id, x, y, z) {
+  lingkup(b, `jam-${id}`, () => {
+    const n = b.grup(par, [x, y, z], [Math.PI / 2, 0, 0]);
+    b.silinder(0.24, 0.05, W.putih, 0, 0.025, 0, n);
+    b.silinder(0.2, 0.052, W.kertas, 0, 0.026, 0, n, undefined, { bayang: false });
+    b.kotak(0.018, 0.012, 0.14, W.gelap, 0, 0.054, -0.06, n, undefined, { bevel: 0, bayang: false });
+    b.kotak(0.012, 0.012, 0.1, W.gelap, 0.045, 0.054, 0.0, n, [0, Math.PI / 2, 0], { bevel: 0, bayang: false });
+  });
+}
+function hiasan(b, p, G, g) {
+  const { w, d } = G, zb = -d / 2 + DINDING / 2, xs = (n, lebar) => Array.from({ length: n }, (_, i) => (n === 1 ? 0 : -lebar / 2 + (lebar * i) / (n - 1)));
+  lingkup(b, `kornis-${G.id}`, () => {
+    // lis di bawah atap dan tapak di kaki dinding, menonjol 4 cm dari muka luar
+    b.kotak(w + 0.08, 0.2, 0.04, W.putih, 0, TINGGI - 0.1, -d / 2 - 0.02, g, undefined, { bevel: 0, bayang: false });
+    for (const sx of [-1, 1]) b.kotak(0.04, 0.2, d, W.putih, sx * (w / 2 + 0.02), TINGGI - 0.1, 0, g, undefined, { bevel: 0, bayang: false });
+    b.kotak(w + 0.08, 0.32, 0.04, W.pilar, 0, 0.16, -d / 2 - 0.02, g, undefined, { bevel: 0, bayang: false });
+    b.kotak(0.04, 0.32, d, W.pilar, -(w / 2 + 0.02), 0.16, 0, g, undefined, { bevel: 0, bayang: false });
+    // sisi pintu: tapak diberi celah selebar kusen pintu (kusen menonjol 12 cm)
+    const zp = d / 2 - 1.3, [a0, a1, b0, b1] = [-d / 2, zp - 0.7, zp + 0.7, d / 2];
+    b.kotak(0.04, 0.32, a1 - a0, W.pilar, w / 2 + 0.02, 0.16, (a0 + a1) / 2, g, undefined, { bevel: 0, bayang: false });
+    b.kotak(0.04, 0.32, b1 - b0, W.pilar, w / 2 + 0.02, 0.16, (b0 + b1) / 2, g, undefined, { bevel: 0, bayang: false });
+  });
+  const ada = (id) => !TOLAK.has(id);
+  xs(Math.max(1, Math.floor((w - 3.4) / 3.2) + 1), w - 3.6).forEach((x, k) => ada(`${G.id}-b${k}`) && jendela(b, g, `${G.id}-b${k}`, x, 1.75, zb, 0));
+  for (const [sx, nama] of [[-1, "k"], [1, "t"]]) xs(2, d - 4.4).forEach((z, k) => ada(`${G.id}-${nama}${k}`) && jendela(b, g, `${G.id}-${nama}${k}`, sx * (w / 2 - DINDING / 2), 1.75, z - 0.5, -sx * Math.PI / 2));
+  if (ada(`${G.id}-pintu`)) pintu(b, g, G.id, w / 2 - DINDING / 2, d / 2 - 1.3, -Math.PI / 2);
+  if (ada(`${G.id}-jam`)) jam(b, g, G.id, 0, 2.75, -d / 2 + DINDING + 0.025);
+  for (const x of [-w / 4, w / 4]) p.lampuGantung(g, x, -d / 4, 2.45);
+  b.kelompok(`ac-${G.id}`, () => {
+    b.kotak(0.9, 0.5, 0.6, W.pilar, -w / 4, TINGGI + ATAP.tebal + 0.25, -d / 2 + 1.0, g, undefined, { bevel: 0.02 });
+    b.silinder(0.2, 0.04, W.gelap, -w / 4 - 0.15, TINGGI + ATAP.tebal + 0.52, -d / 2 + 1.0, g);
   });
 }
 
