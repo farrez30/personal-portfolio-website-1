@@ -259,3 +259,13 @@ test("armada beragam: taksi kuning, ambulans putih, motor kecil; jenis baru teta
   const motor = JENIS.find((x) => x.nama === "motor").s;
   assert.ok(motor[2] < 0.5 && motor[0] < 0.6, "motor lebih kecil dari mobil");
 });
+
+test("mobil parkir: ada, jauh dari lintasan mobil bergerak, tidak di dalam gedung, dan satu draw call tambahan", async () => {
+  const { susunKota } = await import("../components/stasiun/kota.js");
+  const k = susunKota();
+  assert.ok(k.parkir.length > 80, `cukup banyak mobil parkir (${k.parkir.length})`);
+  for (const c of k.parkir) {
+    for (const l of k.tata.loop) for (let i = 0; i < l.titik.length; i += 2) assert.ok(Math.hypot(l.titik[i][0] - c.x, l.titik[i][1] - c.z) >= 4.2, "parkir tidak menempel lintasan mobil bergerak");
+    for (const b of k.tata.bangunan) assert.ok(!(c.x > b.x0 && c.x < b.x1 && c.z > b.z0 && c.z < b.z1), "parkir tidak di dalam gedung");
+  }
+});

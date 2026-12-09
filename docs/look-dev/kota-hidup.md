@@ -89,4 +89,6 @@ Yang dilihat: kartu hasil dan miniatur Ricks Clips (kanal @RicksClips3000, 236 r
 
 Dikerjakan: tiga jenis kendaraan baru (taksi kuning, ambulans putih, motor kecil) tetap dalam satu InstancedMesh (draw call tidak naik), drone kurir 8 jadi 14 di desktop dan 4 jadi 6 di HP.
 
-Belum dikerjakan, dan alasannya jujur: tekstur lukis dinding/tanah/jalan (ADR 0041: gambar Flow belum terunduh, bahan `lukis` masih abu-abu polos sehingga memasangnya belum mengubah apa pun yang terlihat); mobil terparkir, papan nama toko, lampu rem dan lampu depan senja, kaki pejalan.
+Putaran ketiga (sisa putaran kedua): mobil parkir di lajur tepi (116 buah, satu InstancedMesh statis, dibuang bila dekat lintasan mobil bergerak, gedung, pad blok lain, atau kampus), papan nama toko (kotak tipis berwarna di lantai dasar toko dalam 200 m dari pusat), lampu depan dan lampu rem sebagai bidang 2 segitiga di tiap kendaraan, dan kaki pejalan (dua kaki gelap). Anggaran: verteks statis kota 93.262 (batas 94.195), segitiga render sekitar 225 rb di desktop (master 208 rb, naik sekitar 8%), draw call kota sama (88).
+
+Masih belum, dengan alasan: tekstur lukis (gambar Flow belum ada; bahan `lukis` masih abu-abu polos) dan lampu yang berganti saat senja (bahan toon tidak punya kanal emisif; lampu depan dan rem tampil tetap, tidak menyala).
