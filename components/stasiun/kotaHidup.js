@@ -2,7 +2,7 @@
 // (tests/stasiun-kota-hidup.test.mjs): distrik sektor di pinggir kota (turbin angin, ladang surya,
 // pelabuhan sungai, rumah sakit, pabrik), antena atap dan benang sinyal ala film Lucy (tiap mobil,
 // gedung, dan sektor punya benang sendiri ke antena terdekat; antena tersambung ke suar atap gedung
-// klien), jendela per lantai yang menyala saat senja, dan kurva senja selama kamera mundur.
+// klien), jendela yang menyala saat senja (fasadnya di kotaRinci.js), dan kurva senja selama kamera mundur.
 // kota.js memasukkan benda diamnya ke mesh gabungan kota; kota3d.js menggambar yang bergerak.
 //
 // Koordinat sama dengan kota.js: meter, lantai kantor di y = 0, atas trotoar di TANAH.
@@ -123,26 +123,6 @@ export function titikBenang(a, b, u, angkat = 0.25) {
   const c = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + angkat * d + 6, (a[2] + b[2]) / 2];
   const m = 1 - u;
   return [0, 1, 2].map((i) => m * m * a[i] + 2 * m * u * c[i] + u * u * b[i]);
-}
-
-// ---- Jendela per lantai --------------------------------------------------------------------------
-// Satu pita jendela setiap dua lantai di keempat sisi gedung setinggi minimal 14 m:
-// [x, y, z, lebar, tinggi, sumbu] dengan sumbu "x" (muka menghadap +-z) atau "z" (menghadap +-x)
-// dan arah muka (+1 atau -1). Siang biru pucat seperti kaca, senja menyala kuning (kota3d.js).
-export function susunJendela(tata) {
-  const pita = [];
-  for (const b of tata.bangunan) {
-    if (b.badan < 14) continue;
-    const [cx, cz, sx, sz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0];
-    for (let y = 4; y + 2 < b.badan; y += TINGGI_LANTAI * 2) {
-      const yy = TANAH + y;
-      for (const s of [1, -1]) {
-        pita.push([cx, yy, cz + s * (sz / 2 + 0.12), sx * 0.8, 1.6, "x", s]);
-        pita.push([cx + s * (sx / 2 + 0.12), yy, cz, sz * 0.8, 1.6, "z", s]);
-      }
-    }
-  }
-  return pita;
 }
 
 // ---- Senja --------------------------------------------------------------------------------------

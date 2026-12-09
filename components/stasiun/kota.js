@@ -17,6 +17,8 @@ import { W } from "./lantai.js";
 import { buatTata, KELAS, KANTOR_TAPAK, SUNGAI, sungaiX, jarakTol, TINGGI_LANTAI } from "./kotaTata.js";
 import { hash } from "./kotaGeo.js";
 import { susunSektor, diTapakSektor, susunHub, BENANG } from "./kotaHidup.js";
+import { susunRinci, warnaPohon, jenisPohon, JENIS_POHON, ukuranPohon, variasiWarna } from "./kotaRinci.js";
+import { susunLalin, posisiKendaraan, JENIS, JUMLAH, WARNA_BUS } from "./kotaLalin.js";
 
 export { TINGGI_LANTAI };
 // Garis tengah jalan di depan fasad (kolektor 16 m) dan tinggi pitanya; naskah.js menaikkan kamera
@@ -78,13 +80,15 @@ let cache = null;
 export function susunKota() {
   if (cache) return cache;
   const tata = buatTata();
-  const k = { kotak: [], atap: [], pohon: [], petak: [], pita: [], tata };
+  const k = { kotak: [], batang: [], atap: [], pohon: [], petak: [], pita: [], tata };
   const kot = (x, y, z, sx, sy, sz, w) => k.kotak.push([x, y, z, sx, sy, sz, w]);
   const y0 = TANAH;
-  const pohon = (x, z, d) => {
-    const batang = 5 + 0.25 * d;
-    kot(x, y0 + batang / 2, z, 2, batang, 2, P.batang);
-    k.pohon.push([x, y0 + batang + 0.2 * d, z, d, P.hijau]);
+  // jenis dan warna pohon dari posisinya (kotaRinci.js): bola, kerucut, tinggi, atau semak tanpa batang
+  const pohon = (x, z, d, warna = warnaPohon(hash(Math.round(x * 5), Math.round(z * 5) + 3)), jenis = jenisPohon(x, z)) => {
+    const sy = ukuranPohon(jenis, d)[1];
+    const batang = jenis === JENIS_POHON.semak ? 0 : 5 + 0.25 * d;
+    if (batang) k.batang.push([x, y0 + batang / 2, z, 2, batang, 2, P.batang]);
+    k.pohon.push([x, y0 + batang + sy / 2 - 0.3 * d, z, d, warna, jenis]);
   };
 
   // tanah: sawah dan ladang sampai cakrawala, tanah kota beralas trotoar
@@ -103,15 +107,23 @@ export function susunKota() {
   for (const p of tata.pad) kot((p.x0 + p.x1) / 2, TANAH - 0.5, (p.z0 + p.z1) / 2, p.x1 - p.x0, 1, p.z1 - p.z0, p.warna === "hijau" ? P.hijau : P.putih);
 
   // gedung: badan, atap limas untuk rumah, mahkota untuk menara
-  for (const b of tata.bangunan) {
-    const [cx, cz, sx, sz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0];
-    const warna = WARNA_GEDUNG[b.w];
-    kot(cx, y0 + b.badan / 2, cz, sx, b.badan, sz, warna);
-    if (b.atap) k.atap.push([cx, y0 + b.badan + b.atap / 2, cz, sx * 1.12, b.atap, sz * 1.12, P.kulit]);
-    if (b.mahkota) kot(cx, y0 + b.badan + b.mahkota / 2, cz, sx * 0.6, b.mahkota, sz * 0.6, warna);
-  }
   const sektor = susunSektor();
-  for (const [x, z, d] of tata.pohon) if (!diTapakSektor(sektor.tapak, x, z)) pohon(x, z, d);
+  const rinci = susunRinci(tata, { sektor, diTapakSektor });
+  tata.bangunan.forEach((b, bi) => {
+    const [cx, cz, sx, sz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0];
+    // sebagian gedung bata terakota pucat seperti blok apartemen di rujukan (Ricks Clips, The Spike Effect)
+    const warna = hash(bi, 29) < 0.16 && !b.mahkota ? variasiWarna(0xe0a38c, hash(bi, 30)) : variasiWarna(WARNA_GEDUNG[b.w], hash(bi, 30));
+    kot(cx, y0 + b.badan / 2, cz, sx, b.badan, sz, warna);
+    // atap limas atau pelana digambar kotaRinci.js (rinci.atap, rinci.prisma)
+    if (b.mahkota) kot(cx, y0 + b.badan + b.mahkota / 2, cz, sx * 0.6, b.mahkota, sz * 0.6, warna);
+  });
+  k.kotak.push(...rinci.kotak);
+  k.batang.push(...rinci.batang);
+  k.atap.push(...rinci.atap);
+  Object.assign(k, { prisma: rinci.prisma, datar: rinci.datar, marka: rinci.marka, fasad: rinci.fasad, kepala: rinci.kepala });
+  const diJalur = (x, z) => rinci.jalurTaman.some(([a, b, c, d]) => x > a - 3 && x < c + 3 && z > b - 3 && z < d + 3);
+  for (const [x, z, d] of tata.pohon) if (!diTapakSektor(sektor.tapak, x, z) && !diJalur(x, z)) pohon(x, z, d);
+  for (const [x, z, d, w, jenis] of rinci.pohon) pohon(x, z, d, w, jenis);
   for (const [x, z, sx, sy, sz, w] of tata.rumahPinggir) {
     if (diTapakSektor(sektor.tapak, x, z)) continue;
     kot(x, y0 + sy / 2, z, sx, sy, sz, WARNA_GEDUNG[w]);
@@ -159,37 +171,18 @@ export function susunKota() {
 }
 
 // ---- Lalu lintas dan denyut data ----------------------------------------------------------------
-// Mobil j berkeliling satu lingkaran blok pada waktu t detik: posisi tengah badan dan arah (sudut y).
-// Lingkaran searah jarum jam, 3 m di dalam garis tengah jalan (lajur kanan), melambat di tikungan.
-// Jumlah yang tampak naik dengan `padat` (0..1), seperti previs.
-export const MOBIL = { jumlah: 64, ukuran: [7.5, 3, 3.4], lajur: 3, y: 2.25 - TINGGI_LANTAI };
+// Kendaraan berkeliling lingkaran blok dengan lampu lalu lintas, antrean, dan halte (kotaLalin.js, hasil simulasi
+// yang dibaca dari tabel). Jumlah yang tampak naik dengan `padat` (0..1), seperti previs. Ukuran dasar MOBIL.ukuran
+// adalah hatchback; JENIS (kotaLalin.js) mengalikan panjang, tinggi, dan lebarnya.
+export const MOBIL = { jumlah: JUMLAH.mobil, ukuran: [7.5, 3, 3.4], lajur: 3, y: 2.25 - TINGGI_LANTAI };
+const lalin = () => susunLalin(susunKota().tata);
 export function dataMobil(j) {
-  const { loop } = susunKota().tata;
-  const l = j % loop.length;
-  const k = Math.floor(j / loop.length);
-  const n = Math.floor(MOBIL.jumlah / loop.length) + (l < MOBIL.jumlah % loop.length ? 1 : 0);
-  return { loop: l, f: (k + 0.5 * hash(j, 5)) / n, warna: WARNA_MOBIL[j % 6] };
+  const kd = lalin().kendaraan[j];
+  return { ...kd, j, warna: kd.bus ? WARNA_BUS[j % 2] : WARNA_MOBIL[j % 6], skala: JENIS[kd.jenis].s };
 }
-const cari = (tabel, nilai, awal = 0, akhir = tabel.length - 1) => {
-  let [a, b] = [awal, akhir];
-  while (b - a > 1) {
-    const m = (a + b) >> 1;
-    if (tabel[m] <= nilai) a = m;
-    else b = m;
-  }
-  return a;
-};
 export function posisiMobil(m, t) {
-  const l = susunKota().tata.loop[m.loop];
-  const N = l.waktu.length - 1;
-  const w = (((m.f + (t * l.kecepatan) / l.waktu[N]) % 1) + 1) % 1;
-  const tau = w * l.waktu[N];
-  const kk = cari(l.waktu, tau, 0, N);
-  const s = ((kk + (tau - l.waktu[kk]) / (l.waktu[kk + 1] - l.waktu[kk])) * l.panjang) / N;
-  const i = cari(l.kum, s, 0, l.kum.length - 1);
-  const [a, b] = [l.titik[i], l.titik[i + 1]];
-  const u = (s - l.kum[i]) / (l.kum[i + 1] - l.kum[i]);
-  return { posisi: [a[0] + (b[0] - a[0]) * u, MOBIL.y, a[1] + (b[1] - a[1]) * u], ry: -Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  const { x, z, ry } = posisiKendaraan(lalin(), m.j, t);
+  return { posisi: [x, MOBIL.y, z], ry };
 }
 export const jumlahTampak = (n, padat) => Math.round(n * (0.35 + 0.65 * Math.min(1, Math.max(0, padat))));
 
@@ -199,8 +192,11 @@ export function batasKota() {
   const kotakBatas = ([x, y, z, sx, sy, sz]) => ({ min: [x - sx / 2, y - sy / 2, z - sz / 2], max: [x + sx / 2, y + sy / 2, z + sz / 2] });
   // limas: alas sx x sz (setengah sisi = 0,509 dari kerucut empat sisi jari-jari 0,72 diputar 45 derajat)
   const atap = ([x, y, z, sx, sy, sz]) => ({ min: [x - sx * 0.51, y - sy / 2, z - sz * 0.51], max: [x + sx * 0.51, y + sy / 2, z + sz * 0.51] });
-  const bola = ([x, y, z, d]) => ({ min: [x - d / 2, y - d / 2, z - d / 2], max: [x + d / 2, y + d / 2, z + d / 2] });
-  return [...k.kotak.map(kotakBatas), ...k.atap.map(atap), ...k.pohon.map(bola)];
+  const bola = ([x, y, z, d, , jenis = 0]) => {
+    const [a, b, c] = ukuranPohon(jenis, d);
+    return { min: [x - a / 2, y - b / 2, z - c / 2], max: [x + a / 2, y + b / 2, z + c / 2] };
+  };
+  return [...k.kotak.map(kotakBatas), ...k.batang.map(kotakBatas), ...k.atap.map(atap), ...k.pohon.map(bola)];
 }
 
 export { KANTOR_TAPAK };

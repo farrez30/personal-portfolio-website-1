@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { susunKota, TANAH } from "../components/stasiun/kota.js";
 import { buatKota } from "../components/stasiun/kota3d.js";
-import { susunSektor, diTapakSektor, susunHub, sumberDiam, hubTerdekat, titikBenang, susunJendela, nilaiSenja, SUAR_KLIEN, TURBIN, pusatRotor, SENJA } from "../components/stasiun/kotaHidup.js";
+import { susunSektor, diTapakSektor, susunHub, sumberDiam, hubTerdekat, titikBenang, nilaiSenja, SUAR_KLIEN, TURBIN, pusatRotor, SENJA } from "../components/stasiun/kotaHidup.js";
 import { sungaiX, SUNGAI, jarakTol } from "../components/stasiun/kotaTata.js";
 
 const K = susunKota();
@@ -84,17 +84,6 @@ test("benang: lengkung dari pemilik ke antena terdekat tidak pernah melendut di 
   }
   // antena ke suar klien
   for (const h of hub) assert.ok(titikBenang(h.ujung, SUAR_KLIEN, 1).every((v, k) => Math.abs(v - SUAR_KLIEN[k]) < 1e-9));
-});
-
-test("jendela: tiap pita menempel di muka gedungnya, di dalam tinggi badan", () => {
-  const pita = susunJendela(T);
-  assert.ok(pita.length > 1000);
-  for (const [x, y, z, l, t, sumbu, arah] of pita) {
-    const b = T.bangunan.find((g) => (sumbu === "x" ? Math.abs((g.x0 + g.x1) / 2 - x) < 1e-6 && Math.abs(z - (arah > 0 ? g.z1 : g.z0)) < 0.2 : Math.abs((g.z0 + g.z1) / 2 - z) < 1e-6 && Math.abs(x - (arah > 0 ? g.x1 : g.x0)) < 0.2));
-    assert.ok(b, `pita jendela tanpa gedung di ${x},${z}`);
-    assert.ok(y + t / 2 < TANAH + b.badan && y - t / 2 > TANAH, "di dalam tinggi badan");
-    assert.ok(l < (sumbu === "x" ? b.x1 - b.x0 : b.z1 - b.z0), "lebih sempit dari mukanya");
-  }
 });
 
 test("senja: siang sebelum babak ramai, naik monoton selama dibaca, tetap senja sesudahnya", () => {

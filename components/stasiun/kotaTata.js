@@ -286,6 +286,19 @@ export function buatTata() {
   const loopTerpilih = calon.map((c) => [hash(c[0] * 131 + c[2] * 17 + c[1] * 5 + c[3], 77), c]).sort((p, q) => p[0] - q[0]).slice(0, 18).map(([, c]) => c);
   const loop = loopTerpilih.map(([i, i2, j, j2], n) => buatLoop(GX[i][0], GX[i2 + 1][0], GZ[j][0], GZ[j2 + 1][0], n));
 
+  // ---- Persimpangan berlampu ---------------------------------------------------------------------
+  // Tiap titik temu garis kisi: lebar jalan sumbu x (wx, jalan di garis z) dan sumbu z (wz), fase lampu sendiri
+  // (offset detik), dan lengan yang benar-benar ada (jalan kolektor dan arteri menyeberangi sungai, jalan lokal berhenti di tepinya).
+  const simpangan = [];
+  GX.forEach(([x, kx], i) => GZ.forEach(([z, kz], j) => {
+    const lokal = kz === "L";
+    simpangan.push({
+      i, j, x, z, wx: KELAS[kz].lebar, wz: KELAS[kx].lebar, offset: hash(i * 31 + j, 55) * 36,
+      diag: jarakTitikRuas([x, z], DIAG[0], DIAG[1]) < KELAS.A.lebar / 2 + 12,
+      lengan: { barat: x > X0 && (!lokal || x <= XW || x > XE), timur: x < X1 && (!lokal || x < XW || x >= XE), utara: z > Z0, selatan: z < Z1 },
+    });
+  }));
+
   // ---- Pinggiran dan tol -----------------------------------------------------------------------
   const rumahPinggir = [];
   const dalamKota = (x, z) => x > X0 - 30 && x < X1 + 30 && z > Z0 - 30 && z < Z1 + 30;
@@ -312,7 +325,7 @@ export function buatTata() {
 
   return {
     rect: KOTA_RECT, pusat: PUSAT, radius: RADIUS, radiusKantor: RADIUS_KANTOR, jalan, sungai: { titik: SUNGAI_TITIK, ...SUNGAI }, sungaiLuas: SUNGAI_TITIK_LUAS, blok, lot, bangunan, taman, halaman, pad, pohon,
-    graf, rute, loop, rumahPinggir, tol: { ...TOL, tiang },
+    graf, rute, loop, simpangan, rumahPinggir, tol: { ...TOL, tiang },
     kantor: { tapak: KANTOR_TAPAK, tinggi: KANTOR_TINGGI, blok: blokKantor, pintu: PINTU, plaza: PLAZA },
   };
 }
@@ -321,7 +334,8 @@ export function buatTata() {
 // sudutnya dibulatkan jari-jari 5 m, searah jarum jam dari atas (lajur kanan). Tabel waktu
 // memperlambat mobil di tikungan (45 persen di tengah busur, kembali penuh 20 m sesudahnya).
 function buatLoop(xa, xb, za, zb, id) {
-  const [l, rc] = [3, 5];
+  // dua lajur menurut nomor lingkaran: lingkaran yang berbagi ruas jalan tidak menumpuk di lajur yang sama
+  const [l, rc] = [id % 2 ? 4 : 2.6, 5];
   const [x0, x1, z0, z1] = [xa + l, xb - l, za + l, zb - l];
   const titik = [];
   const tengahBusur = [];
@@ -345,5 +359,5 @@ function buatLoop(xa, xb, za, zb, id) {
     const lambat = Math.max(...sTikung.map((c) => Math.max(0, 1 - Math.min(Math.abs(s - c), panjang - Math.abs(s - c)) / 20)));
     waktu[k + 1] = waktu[k] + panjang / N / (1 - 0.55 * lambat);
   }
-  return { id, titik, kum, panjang, waktu, kecepatan: 22 + 10 * hash(id, 41) };
+  return { id, titik, kum, panjang, waktu, kecepatan: 22 + 10 * hash(id, 41), rect: { xa, xb, za, zb, l, rc }, sTikung };
 }

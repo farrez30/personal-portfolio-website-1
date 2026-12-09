@@ -126,10 +126,11 @@ test("tol layang: jalan terlebar, tiang tidak di sungai, jalan, atau gedung", ()
 });
 
 test("mobil: badan tetap di pita jalan, tidak menembus gedung, melambat di tikungan, dan bergerak", () => {
-  assert.ok(MOBIL.jumlah >= 40 && MOBIL.jumlah <= 80);
-  const [p, , l] = MOBIL.ukuran.map((v) => v / 2);
+  assert.ok(MOBIL.jumlah >= 80 && MOBIL.jumlah <= 160);
   for (let j = 0; j < MOBIL.jumlah; j++) for (let t = 0; t < 90; t += 1.3) {
     const q = posisiMobil(dataMobil(j), t);
+    // badan menurut jenis kendaraan (bus 2,1 x 1,2 kali hatchback)
+    const [p, , l] = MOBIL.ukuran.map((v, i) => (v / 2) * dataMobil(j).skala[i]);
     assert.ok(A.diJalan(T, [q.posisi[0], q.posisi[2]]), `mobil ${j} t=${t} di luar jalan`);
     for (const [a, b] of [[p, l], [p, -l], [-p, l], [-p, -l]]) {
       const [x, z] = [q.posisi[0] + a * Math.cos(q.ry) + b * Math.sin(q.ry), q.posisi[2] - a * Math.sin(q.ry) + b * Math.cos(q.ry)];
