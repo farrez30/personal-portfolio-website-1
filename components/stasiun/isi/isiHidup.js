@@ -209,6 +209,8 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
   const buatSiluet = (papan0) => {
     const c = document.createElement("canvas"); gambarSiluet(c);
     const tex = new THREE.CanvasTexture(c); tex.flipY = false;
+    // tanpa mipmap: dari jauh rata-rata alfa mip turun di bawah ambang 0,5 dan siluet berlubang (tokoh jauh tidak tertutup di pass normal)
+    tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
     const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, geserKedalaman: { value: G_SILUET } }, vertexShader: VERT_SILUET, fragmentShader: FRAG_SILUET, blending: THREE.NoBlending, transparent: false });
     siluet = new THREE.InstancedMesh(papan0.geometry, mat, MAKS_SILUET);
     siluet.name = "isi:siluet"; siluet.count = 0; siluet.frustumCulled = false; siluet.visible = false; siluet.layers.set(LAPIS_PAPAN);

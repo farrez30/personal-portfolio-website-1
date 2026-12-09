@@ -33,11 +33,14 @@ export function perabot(G) {
 }
 // skenario dijalankan 20 detik tanpa GPU: tokoh, jejaknya, dan kotak benda (setempat gedung)
 const _sk = new Map();
-function skenario(G) {
-  if (!_sk.has(G.id)) _sk.set(G.id, skenarioBaru(G));
-  return _sk.get(G.id);
+function skenario(G, langkah = 400) {
+  const k = G.id + ":" + langkah;
+  if (!_sk.has(k)) _sk.set(k, skenarioBaru(G, langkah));
+  return _sk.get(k);
 }
-function skenarioBaru(G) {
+// skenario yang dijalankan `detik` lama (bukan 20 detik): jejak tiap 0,2 detik, untuk uji tembus tokoh (tests/tokoh-tembus.test.mjs)
+export const skenarioLama = (G, detik) => skenario(G, Math.round(detik / 0.05));
+function skenarioBaru(G, langkah = 400) {
   const P = PANGGUNG[G.id];
   const hasil = { tokoh: [], jejak: [], kotak: [] };
   if (!P.skenario) return hasil;
@@ -47,7 +50,7 @@ function skenarioBaru(G) {
     objek(j, x, z, ry = 0) { const ob = buatObjek(j); ob.position.set(x, 0, z); ob.rotation.y = ry; grup.add(ob); ob.userData.ctx = null; ob.userData.jenis ??= j; return ob; } };
   const sk = SKENARIO[P.skenario].buat(api);
   const jejak = tokoh.map(() => []);
-  for (let i = 0; i < 400; i++) { sk.perbarui(i * 0.05, 0.05); sk.sesudah?.(i * 0.05, 0.05); tokoh.forEach((x, k) => i % 4 === 0 && jejak[k].push([x.o.pos[0] + P.x, x.o.pos[1] + P.z])); }
+  for (let i = 0; i < langkah; i++) { sk.perbarui(i * 0.05, 0.05); sk.sesudah?.(i * 0.05, 0.05); tokoh.forEach((x, k) => i % 4 === 0 && jejak[k].push([x.o.pos[0] + P.x, x.o.pos[1] + P.z])); }
   grup.updateMatrixWorld(true);
   for (const ob of grup.children) { const bx = new THREE.Box3().setFromObject(ob); if (bx.max.y > 0.3) hasil.kotak.push({ nama: "skenario:" + (ob.userData.jenis ?? "?"), x0: bx.min.x + P.x, x1: bx.max.x + P.x, z0: bx.min.z + P.z, z1: bx.max.z + P.z, y0: bx.min.y, y1: bx.max.y }); }
   hasil.tokoh = tokoh; hasil.jejak = jejak;

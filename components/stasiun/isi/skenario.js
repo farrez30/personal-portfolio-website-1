@@ -71,7 +71,7 @@ function kafe(api) {
   const ANTRE = [[-2.13, -0.45], [-1.43, 0.47], [-0.73, 1.39], [-0.03, 2.31], [0.67, 3.23]];
   const TUNGGU = [[1.55, 0.4], [2.1, 0.8], [1.05, 0.65]];
   const AMBIL = [2.38, -0.3];
-  const MASUK = [-4.6, 2.6], KELUAR = [4.6, 2.8];
+  const MASUK = [-4.6, 2.6], KELUAR = [4.2, 2.8]; // KELUAR 4,6 -> 4,2: pelanggan keluar berdiri 0,25 m dari dinding timur dan papannya memotongnya (tests/tokoh-tembus.test.mjs)
   const titikQris = new THREE.Vector3(...kasirOb.userData.titikQris); kasirOb.localToWorld(titikQris);
   // gelas di meja saji: tiga tempat (x dunia), diisi barista, diambil pelanggan
   const SLOT_GELAS = [-0.3, -0.12, -0.48];
