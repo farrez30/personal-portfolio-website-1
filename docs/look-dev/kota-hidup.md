@@ -92,3 +92,16 @@ Dikerjakan: tiga jenis kendaraan baru (taksi kuning, ambulans putih, motor kecil
 Putaran ketiga (sisa putaran kedua): mobil parkir di lajur tepi (116 buah, satu InstancedMesh statis, dibuang bila dekat lintasan mobil bergerak, gedung, pad blok lain, atau kampus), papan nama toko (kotak tipis berwarna di lantai dasar toko dalam 200 m dari pusat), lampu depan dan lampu rem sebagai bidang 2 segitiga di tiap kendaraan, dan kaki pejalan (dua kaki gelap). Anggaran: verteks statis kota 93.262 (batas 94.195), segitiga render sekitar 225 rb di desktop (master 208 rb, naik sekitar 8%), draw call kota sama (88).
 
 Masih belum, dengan alasan: tekstur lukis (gambar Flow belum ada; bahan `lukis` masih abu-abu polos) dan lampu yang berganti saat senja (bahan toon tidak punya kanal emisif; lampu depan dan rem tampil tetap, tidak menyala).
+
+## Putaran rujukan ketiga (10 Des 2026, Chrome PC; hasil pencarian dan kisi Shorts, bukan video diputar)
+
+| Rujukan | Yang terlihat | Dipinjam |
+|---|---|---|
+| Ricks Clips, "The Spike Effect" (890 rb tayang) | jalan dengan taksi kuning besar sebagai aksen warna tunggal, mobil lain beragam di latar | taksi kuning dinaikkan dari 8% ke 12% armada supaya aksen kuning terbaca dari jauh |
+| Ricks Clips, kisi Shorts lain (vault, terowongan, tenda) | tiap adegan satu warna dominan hangat dan satu aksen kontras, tokoh kecil di ruang besar | prinsip satu aksen per pandangan; sudah dipakai di palet kota |
+| Two Point Hospital | diorama miring, ruang dan tokoh gemuk dengan siluet jelas, warna datar bersih | siluet pejalan dan kendaraan tetap besar dan sederhana, tidak ditambah detail kecil |
+| Mini Metro | garis berkode warna di latar polos | kode warna lampu lalu lintas dan marka tetap bersih; tidak ditambah ornamen |
+| Islanders | pulau low-poly, laut pastel, bangunan kecil bervariasi | variasi atap dan warna per gedung (sudah ada) |
+| SimCity (2013) | hasil pencarian gagal dimuat (layar kosong); tidak dinilai | tidak ada |
+
+Batas: ini pembacaan kartu dan miniatur, bukan gerak.

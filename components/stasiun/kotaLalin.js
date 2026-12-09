@@ -33,12 +33,12 @@ export function bolehSeberang(offset, t, sumbu) {
 // ---- Jenis kendaraan -----------------------------------------------------------------------------
 // Skala relatif terhadap MOBIL.ukuran (panjang, tinggi, lebar) di kota.js; bobot = peluang.
 export const JENIS = [
-  { nama: "hatchback", s: [1, 1, 1], bobot: 0.34 },
+  { nama: "hatchback", s: [1, 1, 1], bobot: 0.3 },
   { nama: "suv", s: [1.05, 1.28, 1.1], bobot: 0.17 },
   { nama: "van", s: [1.25, 1.6, 1.12], bobot: 0.1 },
   { nama: "truk", s: [1.7, 1.85, 1.15], bobot: 0.08 },
   { nama: "bus", s: [2.1, 2.0, 1.2], bobot: 0.15 },
-  { nama: "taksi", s: [1, 1.02, 1.02], bobot: 0.08, warna: 0xf5c518 },
+  { nama: "taksi", s: [1, 1.02, 1.02], bobot: 0.12, warna: 0xf5c518 },
   { nama: "ambulans", s: [1.3, 1.5, 1.12], bobot: 0.04, warna: 0xfffaf0 },
   { nama: "motor", s: [0.5, 0.62, 0.34], bobot: 0.08 },
 ];
