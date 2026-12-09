@@ -329,10 +329,6 @@ export function buatKota({ bahanToon, hp }) {
   tambah([pj * 0.56, tg * 0.37, lb * 0.88], [-pj * 0.04, tg * 0.32, 0], [1, 1, 1]); // kabin
   tambah([pj * 0.575, tg * 0.23, lb * 0.9], [-pj * 0.04, tg * 0.32, 0], [0.33, 0.4, 0.52]); // kaca
   tambah([pj * 0.78, tg * 0.3, lb * 1.02], [0, -tg * 0.33, 0], [0.2, 0.2, 0.24]); // roda dan kolong
-  // lampu depan dan lampu rem: satu bidang tegak (2 segitiga) di tiap ujung, menghadap sepanjang as
-  const lampuKend = (x, ry, c) => bagianKend.push(warnaBagian(new THREE.PlaneGeometry(lb * 0.8, tg * 0.1).rotateY(ry).translate(x, -tg * 0.08, 0), c));
-  lampuKend(pj * 0.502, Math.PI / 2, [1, 0.95, 0.7]);
-  lampuKend(-pj * 0.502, -Math.PI / 2, [0.8, 0.18, 0.18]);
   const gMobil = mergeGeometries(bagianKend);
   const mobil = new THREE.InstancedMesh(gMobil, bahanToon, nMobil);
   mobil.name = "mobil";
@@ -340,6 +336,16 @@ export function buatKota({ bahanToon, hp }) {
   mobil.frustumCulled = false;
   const dMobil = Array.from({ length: nMobil }, (_, j) => dataMobil(j));
   dMobil.forEach((m, j) => mobil.setColorAt(j, w.set(m.warna)));
+
+  // Lampu depan dan lampu rem: bidang tegak (2 segitiga) di tiap ujung, mesh sendiri yang memakai matriks instance mobil
+  // (tanpa salinan per bingkai). Bahan tak berbayang, jadi lampu tetap berwarna dan lebih terang saat senja (aturSenja).
+  const bidangLampu = (x, ry, c) => warnaBagian(new THREE.PlaneGeometry(lb * 0.8, tg * 0.1).rotateY(ry).translate(x, -tg * 0.08, 0), c);
+  const bahanLampuKend = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const lampuMobil = new THREE.InstancedMesh(mergeGeometries([bidangLampu(pj * 0.502, Math.PI / 2, [1, 0.95, 0.7]), bidangLampu(-pj * 0.502, -Math.PI / 2, [0.9, 0.15, 0.15])]), bahanLampuKend, nMobil);
+  lampuMobil.name = "lampu-mobil";
+  lampuMobil.frustumCulled = false;
+  lampuMobil.instanceMatrix = mobil.instanceMatrix;
+  bahanLampuKend.color.setScalar(0.5);
 
   // Mobil parkir di lajur tepi (kotaRinci.js `parkir`): diam, satu draw call, matriks diisi sekali.
   const parkir = new THREE.InstancedMesh(gMobil, bahanToon, Math.max(1, k.parkir.length));
@@ -501,6 +507,7 @@ export function buatKota({ bahanToon, hp }) {
     });
     // hanya kendaraan yang tampak digambar (instance di luar `count` tidak diproses GPU); urutan sudah tersebar antar-lingkaran
     mobil.count = tampak;
+    lampuMobil.count = tampak;
     mobil.instanceMatrix.needsUpdate = true;
     aturLampu(t);
     // pejalan kaki: jumlah ikut kepadatan; turun ke aspal di zebra
@@ -553,12 +560,13 @@ export function buatKota({ bahanToon, hp }) {
   const aturSenja = (senja) => {
     bahanJendela.color.copy(siang).lerp(malam, senja);
     bahanJendela.userData.malam.value = senja;
+    bahanLampuKend.color.setScalar(0.5 + 0.5 * senja);
     bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
   atur(0, 0.35);
   // awan serah terima ke peta (awan.js): gumpal berlapis dan kabut tipis di jalur kamera
   const awan = buatAwan({ satuan: 1000, pusat: ATAP_KLIEN.pusat, kabut: true });
-  return { mesh: [diam, kulitAtas, mobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang], diam, kulitAtas, mobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang, awan, tanpaTepi: [jendela, marka, lensa, benang], atur, aturSenja, halte, jumlahOrang: ow.orang.length };
+  return { mesh: [diam, kulitAtas, mobil, lampuMobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang], diam, kulitAtas, mobil, lampuMobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang, awan, tanpaTepi: [lampuMobil, jendela, marka, lensa, benang], atur, aturSenja, halte, jumlahOrang: ow.orang.length };
 }
 
 function pelanaGeo(sumbu) {

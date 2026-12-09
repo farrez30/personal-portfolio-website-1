@@ -91,7 +91,7 @@ Dikerjakan: tiga jenis kendaraan baru (taksi kuning, ambulans putih, motor kecil
 
 Putaran ketiga (sisa putaran kedua): mobil parkir di lajur tepi (116 buah, satu InstancedMesh statis, dibuang bila dekat lintasan mobil bergerak, gedung, pad blok lain, atau kampus), papan nama toko (kotak tipis berwarna di lantai dasar toko dalam 200 m dari pusat), lampu depan dan lampu rem sebagai bidang 2 segitiga di tiap kendaraan, dan kaki pejalan (dua kaki gelap). Anggaran: verteks statis kota 93.262 (batas 94.195), segitiga render sekitar 225 rb di desktop (master 208 rb, naik sekitar 8%), draw call kota sama (88).
 
-Masih belum, dengan alasan: tekstur lukis (gambar Flow belum ada; bahan `lukis` masih abu-abu polos) dan lampu yang berganti saat senja (bahan toon tidak punya kanal emisif; lampu depan dan rem tampil tetap, tidak menyala).
+Masih belum, dengan alasan: tekstur lukis (gambar Flow belum ada; bahan `lukis` masih abu-abu polos) 
 
 ## Putaran rujukan ketiga (10 Des 2026, Chrome PC; hasil pencarian dan kisi Shorts, bukan video diputar)
 
@@ -105,3 +105,7 @@ Masih belum, dengan alasan: tekstur lukis (gambar Flow belum ada; bahan `lukis` 
 | SimCity (2013) | hasil pencarian gagal dimuat (layar kosong); tidak dinilai | tidak ada |
 
 Batas: ini pembacaan kartu dan miniatur, bukan gerak.
+
+## Lampu kendaraan senja (10 Des 2026)
+
+Lampu depan dan rem pindah dari geometri mobil ke mesh sendiri `lampu-mobil` (bahan tanpa bayangan, 2 segitiga per kendaraan) yang memakai buffer matriks mobil yang sama, jadi tanpa salinan per bingkai. Terangnya 0,5 siang sampai 1,0 senja lewat `aturSenja`. Ongkos terukur: draw call kota 88 jadi 89, segitiga sama (224 rb), waktu per bingkai desktop 18,1 ms (sebelumnya 16,4 sampai 18,8, di kisaran derau). Belum ada yang menyala seperti lampu sungguhan (tanpa pendar); hanya lebih terang.

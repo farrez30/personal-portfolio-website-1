@@ -269,3 +269,17 @@ test("mobil parkir: ada, jauh dari lintasan mobil bergerak, tidak di dalam gedun
     for (const b of k.tata.bangunan) assert.ok(!(c.x > b.x0 && c.x < b.x1 && c.z > b.z0 && c.z < b.z1), "parkir tidak di dalam gedung");
   }
 });
+
+test("lampu mobil: memakai matriks mobil, jumlahnya ikut mobil, dan lebih terang saat senja", () => {
+  const kota = buatKota({ bahanToon: new THREE.MeshBasicMaterial(), hp: false });
+  assert.equal(kota.lampuMobil.instanceMatrix, kota.mobil.instanceMatrix, "satu buffer matriks, tanpa salinan");
+  kota.atur(10, 1);
+  assert.equal(kota.lampuMobil.count, kota.mobil.count);
+  kota.atur(10, 0.4);
+  assert.equal(kota.lampuMobil.count, kota.mobil.count);
+  kota.aturSenja(0);
+  const siang = kota.lampuMobil.material.color.r;
+  kota.aturSenja(1);
+  assert.ok(kota.lampuMobil.material.color.r > siang + 0.3, "senja menaikkan terang lampu");
+  assert.ok(kota.tanpaTepi.includes(kota.lampuMobil), "lampu tidak ikut garis tinta");
+});
