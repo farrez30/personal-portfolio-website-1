@@ -345,7 +345,7 @@ export function buatKota({ bahanToon, hp }) {
   bilah.frustumCulled = false;
   // Drone: badan, empat baling, dan parsel tergantung. Sebagian mengorbit tinggi di atas kota, sebagian kurir antar-atap dekat kampus.
   const nOrbit = hp ? 3 : 6;
-  const kurir = susunDrone(k.tata, hp ? 4 : 8);
+  const kurir = susunDrone(k.tata, hp ? 6 : 14);
   const nDrone = nOrbit + kurir.length;
   const bagianDrone = [new THREE.BoxGeometry(3, 1.4, 3), ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.BoxGeometry(2.4, 0.3, 2.4).translate(sx * 2.6, 0.7, sz * 2.6)))].map((g) => warnaBagian(g, [1, 1, 1]));
   bagianDrone.push(warnaBagian(new THREE.BoxGeometry(2, 1.8, 2).translate(0, -2, 0), [0.95, 0.8, 0.55]));

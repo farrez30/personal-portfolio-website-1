@@ -75,3 +75,18 @@ kerucut dan limas tanpa alas, trotoar dan bibir hanya dalam 400 m dari kampus.
 - Kendaraan dari lingkaran berbeda yang berbagi jalan tidak saling menghindar di tikungan; lampu memisahkan arus lurus saja.
 - Sumber Indonesia untuk marka dan trotoar tidak terbaca; angkanya standar AS yang diskalakan.
 - Kendaraan tidak punya lampu rem dan lampu depan malam; pejalan hanya berayun naik-turun, tanpa animasi kaki.
+
+## Putaran rujukan kedua (9 Des 2026, dilihat di Chrome PC lewat hasil pencarian YouTube)
+
+Yang dilihat: kartu hasil dan miniatur Ricks Clips (kanal @RicksClips3000, 236 rb pelanggan: "The Town Built Around a Button", "They Literally Lifted an Entire City"), hasil pencarian Townscaper (First Look, Tips and Tricks, Shorts), dan hasil pencarian Cities: Skylines (parkir tepi jalan, lajur parkir, interchange). Video penuh tidak diputar, jadi ini pembacaan miniatur dan judul, label: dari melihat gambar, bukan dari gerak.
+
+| Rujukan | Yang terlihat | Dipinjam |
+|---|---|---|
+| Ricks Clips, kota diangkat | fasad bata dengan kanopi hijau, jendela emas, langit senja ungu, ukuran tokoh kecil terhadap gedung | fasad bata dan kanopi sudah ada (atlas); palet senja |
+| Ricks Clips, kota di sekitar tombol | lantai ubin, lentera di tiang, warna jenuh | tiang lampu jalan (ada) |
+| Townscaper | rumah warna-warni beda rona per gedung, atap beda warna, ukuran tidak seragam | variasi warna gedung dan atap (ada) |
+| Cities: Skylines | mobil parkir di tepi jalan, lajur parkir, armada campuran | armada campuran (dikerjakan sekarang); parkir tepi jalan (belum) |
+
+Dikerjakan: tiga jenis kendaraan baru (taksi kuning, ambulans putih, motor kecil) tetap dalam satu InstancedMesh (draw call tidak naik), drone kurir 8 jadi 14 di desktop dan 4 jadi 6 di HP.
+
+Belum dikerjakan, dan alasannya jujur: tekstur lukis dinding/tanah/jalan (ADR 0041: gambar Flow belum terunduh, bahan `lukis` masih abu-abu polos sehingga memasangnya belum mengubah apa pun yang terlihat); mobil terparkir, papan nama toko, lampu rem dan lampu depan senja, kaki pejalan.

@@ -244,3 +244,18 @@ test("mutasi: fase lampu yang disamakan membuat uji kebersamaan hijau gagal", ()
   for (const t of langkah(0, SIKLUS, 0.1)) if (rusak(0, t, "x") === 0 && rusak(0, t, "z") === 0) kembar++;
   assert.ok(kembar > 0, "pemeriksa tidak menangkap dua sumbu hijau bersamaan");
 });
+
+test("armada beragam: taksi kuning, ambulans putih, motor kecil; jenis baru tetap satu InstancedMesh", async () => {
+  const { dataMobil } = await import("../components/stasiun/kota.js");
+  const { JUMLAH } = await import("../components/stasiun/kotaLalin.js");
+  const nama = new Set();
+  for (let j = 0; j < JUMLAH.mobil; j++) {
+    const m = dataMobil(j);
+    nama.add(JENIS[m.jenis].nama);
+    if (JENIS[m.jenis].nama === "taksi") assert.equal(m.warna, 0xf5c518);
+    if (JENIS[m.jenis].nama === "ambulans") assert.equal(m.warna, 0xfffaf0);
+  }
+  for (const n of ["taksi", "ambulans", "motor"]) assert.ok(nama.has(n), `jenis ${n} muncul di armada`);
+  const motor = JENIS.find((x) => x.nama === "motor").s;
+  assert.ok(motor[2] < 0.5 && motor[0] < 0.6, "motor lebih kecil dari mobil");
+});

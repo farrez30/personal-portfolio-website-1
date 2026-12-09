@@ -178,7 +178,7 @@ export const MOBIL = { jumlah: JUMLAH.mobil, ukuran: [7.5, 3, 3.4], lajur: 3, y:
 const lalin = () => susunLalin(susunKota().tata);
 export function dataMobil(j) {
   const kd = lalin().kendaraan[j];
-  return { ...kd, j, warna: kd.bus ? WARNA_BUS[j % 2] : WARNA_MOBIL[j % 6], skala: JENIS[kd.jenis].s };
+  return { ...kd, j, warna: kd.bus ? WARNA_BUS[j % 2] : JENIS[kd.jenis].warna ?? WARNA_MOBIL[j % 6], skala: JENIS[kd.jenis].s };
 }
 export function posisiMobil(m, t) {
   const { x, z, ry } = posisiKendaraan(lalin(), m.j, t);
