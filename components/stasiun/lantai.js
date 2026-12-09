@@ -1097,12 +1097,11 @@ function cangkang(b, G, g, p) {
 }
 
 // ---- Hiasan cangkang: jendela, pintu, jam, kornis, tapak, lampu gantung, AC -----------------------------------
-// Paket gaya "kampus modern hangat" (docs/look-dev/kampus.md): kotak toon bevel dengan kusen putih, kaca langit pucat
-// dengan dua garis kilau, pintu kayu, kornis dan tapak yang menebalkan siluet dari kamera atas. Semua menempel di
+// Paket gaya "kampus modern hangat" (docs/look-dev/kampus.md): kotak toon bevel dengan kusen putih, kaca langit pucat, pintu kayu, kornis dan tapak yang menebalkan siluet dari kamera atas. Semua menempel di
 // dinding (menonjol 4 sampai 6 cm dari kedua muka) dan masuk zona kulit, jadi tidak menambah draw call.
 // Letak calon jendela dihitung dari ukuran gedung; yang bertabrakan dengan poster, rak, atau papan di dinding dicatat
 // di TOLAK (hasil tests/stasiun-ukuran.test.mjs) dan dilewati.
-const LANGIT = 0xc5dcef, KILAU = 0xeef6fc, KAYU_PINTU = 0xb98a5c;
+const LANGIT = 0xc5dcef, KAYU_PINTU = 0xb98a5c;
 const TOLAK = new Set(["biaya-b0", "biaya-t0", "data-t0", "dorongan-b0", "dorongan-b2", "harga-diam-b0", "harga-diam-b1", "harga-diam-b2", "kebiasaan-b1", "kebiasaan-k1", "kelangsungan-b2", "kelangsungan-b3", "tarikan-b0", "tarikan-b1", "tarikan-b2", "kelangsungan-jam"].map((i) => `${i}`));
 // Di dalam kelompok "gedung" (cangkang): bagian dinding boleh bersinggungan dengan dinding. Mode diagnosis (tes) memberi tiap
 // hiasan kelompok sendiri supaya tabrakan dengan poster, rak, dan papan terbaca per nama.
@@ -1114,9 +1113,8 @@ function jendela(b, par, id, x, y, z, ry, w = 1.2, h = 1.25) {
     b.kotak(w, h, DINDING + 0.04, LANGIT, 0, 0, 0, n, undefined, pol);
     for (const k of [-1, 1]) b.kotak(w + 0.14, 0.07, T, W.putih, 0, k * (h / 2 + 0.035), 0, n, undefined, { bevel: 0 });
     for (const k of [-1, 1]) b.kotak(0.07, h, T, W.putih, k * (w / 2 + 0.035), 0, 0, n, undefined, { bevel: 0 });
-    b.kotak(0.04, h - 0.01, T - 0.04, W.putih, 0, 0, 0, n, undefined, pol);
-    b.kotak(w - 0.01, 0.04, T - 0.04, W.putih, 0, 0.1, 0, n, undefined, pol);
-    for (const k of [-1, 1]) b.kotak(0.06, h * 0.7, DINDING + 0.046, KILAU, k * w * 0.22, 0, 0, n, [0, 0, 0.5], pol);
+    b.kotak(0.06, h - 0.01, T - 0.04, W.putih, 0, 0, 0, n, undefined, pol);
+    b.kotak(w - 0.01, 0.06, T - 0.04, W.putih, 0, 0.1, 0, n, undefined, pol);
     b.kotak(w + 0.3, 0.05, T + 0.1, W.putih, 0, -h / 2 - 0.095, 0, n, undefined, { bevel: 0 });
   });
 }
