@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { buatTata } from "../components/stasiun/kotaTata.js";
-import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, dataMobil, posisiMobil } from "../components/stasiun/kota.js";
+import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, dataMobil, posisiMobil, jumlahTampak } from "../components/stasiun/kota.js";
 import { buatKota } from "../components/stasiun/kota3d.js";
 import { selisihRona } from "../components/stasiun/kotaGeo.js";
 import { W } from "../components/stasiun/lantai.js";
@@ -126,10 +126,11 @@ test("tol layang: jalan terlebar, tiang tidak di sungai, jalan, atau gedung", ()
 });
 
 test("mobil: badan tetap di pita jalan, tidak menembus gedung, melambat di tikungan, dan bergerak", () => {
-  assert.ok(MOBIL.jumlah >= 40 && MOBIL.jumlah <= 80);
-  const [p, , l] = MOBIL.ukuran.map((v) => v / 2);
+  assert.ok(MOBIL.jumlah >= 80 && MOBIL.jumlah <= 160);
   for (let j = 0; j < MOBIL.jumlah; j++) for (let t = 0; t < 90; t += 1.3) {
     const q = posisiMobil(dataMobil(j), t);
+    // badan menurut jenis kendaraan (bus 2,1 x 1,2 kali hatchback)
+    const [p, , l] = MOBIL.ukuran.map((v, i) => (v / 2) * dataMobil(j).skala[i]);
     assert.ok(A.diJalan(T, [q.posisi[0], q.posisi[2]]), `mobil ${j} t=${t} di luar jalan`);
     for (const [a, b] of [[p, l], [p, -l], [-p, l], [-p, -l]]) {
       const [x, z] = [q.posisi[0] + a * Math.cos(q.ry) + b * Math.sin(q.ry), q.posisi[2] - a * Math.sin(q.ry) + b * Math.cos(q.ry)];
@@ -169,9 +170,14 @@ test("anggaran: kota di bawah 30 draw call dan 100 ribu verteks; mobil dan benan
   assert.ok(kota.mesh.length <= 30, `${kota.mesh.length} draw call`);
   const verteks = kota.diam.geometry.attributes.position.count + kota.kulitAtas.geometry.attributes.position.count;
   assert.ok(verteks < 100000, `${verteks} verteks`);
-  assert.equal(kota.mobil.count, MOBIL.jumlah);
+  kota.atur(0, 1);
+  assert.equal(kota.mobil.count, MOBIL.jumlah, "kepadatan penuh menggambar semua kendaraan");
+  kota.atur(0, 0);
+  assert.equal(kota.mobil.count, jumlahTampak(MOBIL.jumlah, 0), "kepadatan nol hanya menggambar yang tampak");
   assert.ok(kota.benang.isLineSegments, "benang sinyal satu LineSegments");
-  assert.equal(buatKota({ bahanToon: bahan, hp: true }).mobil.count, MOBIL.jumlah / 2);
+  const kotaHp = buatKota({ bahanToon: bahan, hp: true });
+  kotaHp.atur(0, 1);
+  assert.equal(kotaHp.mobil.count, MOBIL.jumlah / 2);
 });
 
 test("kepadatan babak: tanpa jaring benang sinyal tersembunyi, dengan jaring benang tampak dan titiknya terhingga", () => {

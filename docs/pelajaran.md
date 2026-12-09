@@ -3,6 +3,26 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 9 Des 2026, kota hidup (lampu, antrean, fasad, marka)
+
+Rancangan dan angka di `docs/look-dev/kota-hidup.md`. Temuan cara kerjanya:
+
+- **Simulasi lalu lintas dibuat sekali, dibaca dari tabel.** `kotaLalin.js` menjalankan model pengemudi cerdas (IDM) dengan garis henti
+  di tiap lampu, 600 detik per 0,5 detik, saat kota dibangun (sekitar 0,2 detik di Node); `atur(t)` hanya membaca dan
+  menginterpolasi. Kendaraan berhenti karena lampu yang sama dengan yang digambar. Batas: tabel berulang tiap 10 menit.
+- **Gerbang (garis henti) harus urut menurut panjang busur.** Penunjuk gerbang berikutnya mengandalkan urutan; halte yang
+  ditambahkan di ujung larik membuat bus melewati halte tanpa berhenti. Tes bus-berhenti-6-detik menangkapnya.
+- **Pejalan menunggu di tepi jalan, bukan di sudut.** Gerbang di sudut cincin membuat antrean menumpuk di atas aspal dan pejalan
+  masih di jalan saat kendaraan hijau. Kecepatan jalan di kota berskala 1,7 kali: 1,9 sampai 2,4 m/s; boleh mulai menyeberang
+  hanya 2,5 detik pertama fase merah.
+- **Dekal berbasis atlas, bukan geometri mikro.** Fasad (4 dekal per gedung) dan marka (2.700 verteks) masing-masing satu draw call
+  dan satu `DataTexture` yang dibuat dari larik piksel (tanpa canvas, jadi bisa dibangun di Node untuk tes). Bahan dasar
+  `MeshBasicMaterial` dengan `onBeforeCompile`, supaya kabut, warna siang-senja (`material.color`), dan ambang alfa bawaan three.js tetap jalan.
+- **Anggaran verteks dibayar dengan membuang yang tak terlihat**: kotak tanpa muka bawah (24 ke 20), batang dan tiang prisma
+  segitiga tanpa tutup (24 ke 12), kerucut dan limas tanpa alas. Mesh statis kota turun dari 94.195 ke sekitar 90 ribu walau memuat banyak benda baru.
+- **Pane tersembunyi saat sesi tidak terbuka di jendela** (`show_pane` menjawab "sesi tidak terbuka"): potret pane time-out.
+  Chrome PC ini juga membeku di YouTube (`Script injection timed out`). Rujukan visual dilihat sebelum itu terjadi.
+
 ## 9 Des 2026, uji gulir (scripts/uji-gulir.mjs)
 
 `node scripts/uji-gulir.mjs <url /en> 1192x760 --gpu --foto --keluar <folder>` menggulir dunia dengan banyak cara (lambat
