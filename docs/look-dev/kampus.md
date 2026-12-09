@@ -55,10 +55,23 @@ per piksel lewat `gl_FragDepth`, digeser 0,2 m ke kamera). "Transparan" yang ter
 | (d) tokoh memudar karena fade `tembus.js` | tokoh pucat dekat benda | `atasiTokoh` tidak dipanggil di situs, `g` selalu 0,2 | gugur (dibaca dari kode, bukan dijalankan) |
 | (e) tokoh tergambar dobel | dua tokoh di titik yang sama | `bangunGedung` terpanggil dua kali | diperbaiki PR #248, `tests/isi-tanpa-kembar.test.mjs` merah tanpa penjaga |
 
-Sisa yang belum terjelaskan: 3 sampai 5% tokoh jauh belum tertutup siluet di titik dada (mencoba mematikan mipmap
-justru menurunkan penutupan ke 80%, jadi dibatalkan), dan satu potret gedung harga-diam sekali menampilkan kotak
-persegi di sekeliling tokoh jauh serta dinding dekat yang tembus pandang; dua potret ulang tidak menunjukkannya.
-Penyebabnya belum terbukti.
+Sisa yang tadinya belum terjelaskan, putaran 4 (9 Des 2026 malam):
+
+- **3 sampai 5% tokoh jauh "belum tertutup siluet" ternyata bukan kegagalan siluet.** Daftar tokoh yang gagal dicetak
+  dengan jarak dan nilai alfa normal di sekitarnya (semua 255, bukan 128), lalu satu sinar dari kamera ke titik dada
+  ditembakkan ke tiap tokoh itu. Hasilnya 22 dari 22: ada benda padat (`kulit:lukis`, `kulit:toon`, `kulit:papan`,
+  `data:lampu`) 1,5 sampai 5 m di depan tokoh. Dadanya tertutup dinding, jadi tidak tampak di pass warna maupun pass
+  normal dan tidak ada yang perlu ditutup. Uji `scripts/uji-tokoh-normal.mjs` sekarang membuang tokoh yang dadanya
+  tertutup (sinar) dan mensyaratkan 95%: desktop 72 dari 72, HP tegak 16 dari 16; dengan `--tanpa-siluet` turun ke 11
+  dari 72 (15%) dan skrip keluar 1, jadi ukurannya tetap menggigit.
+- **Kotak persegi di sekeliling tokoh jauh: tidak berhasil direproduksi.** Enam muat ulang halaman di bidikan
+  harga-diam, dibandingkan piksel demi piksel, memberi lima gambar identik dan satu yang beda hanya karena pejalan kota
+  yang kebetulan muncul (bukan kotak). Kanvas semua 105 tokoh dicek: tepi 3 piksel tidak ada yang buram, jadi isi papan
+  tidak bisa membuat kotak. Mekanisme yang masuk akal dan terbaca di kode (belum terbukti terjadi): siluet pass normal
+  membuang piksel dari alfa tekstur kanvas, dan tekstur yang belum selesai diunggah terbaca (0, 0, 0, 1) oleh WebGL,
+  sehingga seluruh papan 1,1 x 2,7 m tergambar di pass normal dan garis tinta membingkainya. Cakupan siluet kini
+  dihitung di shader dari `PROFIL_SILUET` (tanpa tekstur), jadi kegagalan jenis itu tidak mungkin lagi, dan penutupan
+  tetap 100% di pengukuran di atas. Label: dugaan penyebab, perbaikan defensif; kunci "tidak ada kotak lagi" tidak diklaim.
 
 ## Tokoh menembus dinding, perabot, dan tokoh lain
 

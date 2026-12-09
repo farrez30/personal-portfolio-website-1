@@ -1,7 +1,7 @@
 // Uji garis tinta tidak menembus tokoh jauh (9 Des 2026). Papan tokoh di atas JARAK_TINTA hanya digambar di pass warna;
 // tanpa siluet di pass normal, garis dinding dan lantai tergambar melintasi badannya. Skrip mengambil bidikan tiap gedung
 // (lebar dan tegak lewat ukuran layar), lalu untuk tiap tokoh jauh yang tampak membaca target normal (alfa 128 = papan tokoh)
-// di titik dada dan empat titik di sekitarnya. Gagal bila kurang dari 80% tokoh jauh tertutup, dan harus gagal bila siluet
+// di titik dada dan empat titik di sekitarnya. Tokoh yang dadanya tertutup benda padat tidak dihitung. Gagal bila kurang dari 95% tokoh jauh yang tampak tertutup, dan harus gagal bila siluet
 // dimatikan (`--tanpa-siluet`, pembuktian bahwa ukurannya menggigit).
 //   node scripts/uji-tokoh-normal.mjs <url> <lebarxtinggi> <berkas-json bidikan> [--tanpa-siluet]
 // Potret kanvas dunia dari kamera bebas (window.__stasiunUji.paksa), untuk menyusun bidikan tanpa menggulir.
@@ -86,9 +86,14 @@ for (const p of poses) {
     for (const g of U.isi().gedung()) for (const x of g.tokoh) {
       const pp = x.w.g.children[0];
       if (x.o.tersembunyi || !pp.visible || pp.layers.mask !== 1 << 3) continue;
-      const v = new T.Vector3(); x.w.g.getWorldPosition(v); v.y += 0.9;
+      const v = new T.Vector3(); x.w.g.getWorldPosition(v); v.y += 0.9; const v0 = v.clone();
       const s = v.project(cam), px = (s.x * 0.5 + 0.5) * rw, py = (-s.y * 0.5 + 0.5) * rh;
       if (px < 30 || py < 30 || px > rw - 30 || py > rh - 30) continue;
+      // dada tertutup dinding atau perabot di depannya tidak tampak di pass warna maupun normal: bukan sasaran uji
+      // (22 dari 101 titik pada 9 Des 2026, semuanya dengan benda padat 1,5 sampai 5 m di depan tokoh)
+      const jarak = cam.position.distanceTo(v0);
+      const rc = new T.Raycaster(cam.position.clone(), v0.clone().sub(cam.position).normalize(), 0, jarak); rc.layers.enableAll();
+      if (rc.intersectObjects(U.scene.children, true).some((h) => h.object.isMesh && !h.object.isInstancedMesh && h.object.visible && !h.object.material?.transparent && h.distance < jarak - 0.5)) continue;
       n++;
       if ([[0, 0], [-6, 0], [6, 0], [0, -20], [0, 20]].some(([dx, dy]) => Math.abs(U.normalPiksel(px + dx, py + dy)[3] - 128) <= 3)) ok++;
     }
@@ -99,4 +104,4 @@ for (const p of poses) {
 }
 const rasio = jauh ? tertutup / jauh : 0;
 console.log(JSON.stringify({ jauh, tertutup, rasio: +rasio.toFixed(2), tanpaSiluet }));
-process.exit(rasio >= 0.8 ? 0 : 1);
+process.exit(rasio >= 0.95 ? 0 : 1);

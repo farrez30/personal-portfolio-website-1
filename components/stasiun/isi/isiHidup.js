@@ -95,11 +95,9 @@ function bahanNormalPapan(papan) {
 // persentil yang menyusutkannya (min kiri persentil 75, maks kanan persentil 25), jadi siluet selalu di dalam badan.
 const PROFIL_SILUET = [[162, 265], [146, 279], [135, 287], [130, 292], [126, 295], [128, 292], [134, 285], [146, 275], [158, 257], [164, 256], [163, 257], [163, 256], [162, 258], [164, 255], [166, 256], [167, 255], [169, 250], [174, 248], [176, 244], [176, 243], [176, 243], [176, 243], [177, 242], [177, 242], [173, 245], [165, 254], [166, 253]];
 const PITA_PERTAMA = 13, TINGGI_PITA = 16, PAPAN_LEBAR = 420, PAPAN_TINGGI = 640, MAKS_SILUET = 160;
-export function gambarSiluet(c) {
-  c.width = PAPAN_LEBAR; c.height = PAPAN_TINGGI;
-  const g = c.getContext("2d"); g.fillStyle = "#fff";
-  PROFIL_SILUET.forEach(([x0, x1], i) => g.fillRect(x0, (PITA_PERTAMA + i) * TINGGI_PITA, x1 - x0, TINGGI_PITA));
-}
+// Cakupan siluet dihitung di shader dari PROFIL_SILUET, bukan dibaca dari tekstur kanvas: tekstur yang belum selesai diunggah
+// terbaca (0,0,0,1) oleh WebGL, tidak ada piksel yang dibuang, dan seluruh papan tergambar sebagai kotak persegi di pass normal
+// (garis tinta mengelilinginya). Tanpa tekstur, kegagalan jenis itu tidak mungkin terjadi.
 const VERT_SILUET = `
   uniform float geserKedalaman;
   varying vec2 vUv; varying vec3 vMvAsli;
@@ -112,10 +110,12 @@ const VERT_SILUET = `
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG_SILUET = `
-  uniform sampler2D map; uniform float geserKedalaman; uniform mat4 projectionMatrix;
+  uniform vec2 profil[${PROFIL_SILUET.length}]; uniform float geserKedalaman; uniform mat4 projectionMatrix;
   varying vec2 vUv; varying vec3 vMvAsli;
   void main() {
-    if (texture2D(map, vUv).a < 0.5) discard;
+    int pita = int(floor(vUv.y * ${PAPAN_TINGGI / TINGGI_PITA}.0)) - ${PITA_PERTAMA};
+    float x = vUv.x * ${PAPAN_LEBAR}.0;
+    if (pita < 0 || pita >= ${PROFIL_SILUET.length} || x < profil[pita].x || x >= profil[pita].y) discard;
     float l = length(vMvAsli);
     vec4 c = projectionMatrix * vec4(vMvAsli * max(0.05, (l - geserKedalaman) / l), 1.0);
     gl_FragDepth = clamp(c.z / c.w * 0.5 + 0.5, 0.0, 1.0);
@@ -207,9 +207,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
   // siluet papan jauh untuk pass normal (lihat PROFIL_SILUET): hanya tampak selama pakaiNormal(true)
   let siluet = null;
   const buatSiluet = (papan0) => {
-    const c = document.createElement("canvas"); gambarSiluet(c);
-    const tex = new THREE.CanvasTexture(c); tex.flipY = false;
-    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: tex }, geserKedalaman: { value: G_SILUET } }, vertexShader: VERT_SILUET, fragmentShader: FRAG_SILUET, blending: THREE.NoBlending, transparent: false });
+    const mat = new THREE.ShaderMaterial({ uniforms: { profil: { value: PROFIL_SILUET.map(([x0, x1]) => new THREE.Vector2(x0, x1)) }, geserKedalaman: { value: G_SILUET } }, vertexShader: VERT_SILUET, fragmentShader: FRAG_SILUET, blending: THREE.NoBlending, transparent: false });
     siluet = new THREE.InstancedMesh(papan0.geometry, mat, MAKS_SILUET);
     siluet.name = "isi:siluet"; siluet.count = 0; siluet.frustumCulled = false; siluet.visible = false; siluet.layers.set(LAPIS_PAPAN);
     scene.add(siluet);
