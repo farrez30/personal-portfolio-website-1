@@ -329,6 +329,10 @@ export function buatKota({ bahanToon, hp }) {
   tambah([pj * 0.56, tg * 0.37, lb * 0.88], [-pj * 0.04, tg * 0.32, 0], [1, 1, 1]); // kabin
   tambah([pj * 0.575, tg * 0.23, lb * 0.9], [-pj * 0.04, tg * 0.32, 0], [0.33, 0.4, 0.52]); // kaca
   tambah([pj * 0.78, tg * 0.3, lb * 1.02], [0, -tg * 0.33, 0], [0.2, 0.2, 0.24]); // roda dan kolong
+  // lampu depan dan lampu rem: satu bidang tegak (2 segitiga) di tiap ujung, menghadap sepanjang as
+  const lampuKend = (x, ry, c) => bagianKend.push(warnaBagian(new THREE.PlaneGeometry(lb * 0.8, tg * 0.1).rotateY(ry).translate(x, -tg * 0.08, 0), c));
+  lampuKend(pj * 0.502, Math.PI / 2, [1, 0.95, 0.7]);
+  lampuKend(-pj * 0.502, -Math.PI / 2, [0.8, 0.18, 0.18]);
   const gMobil = mergeGeometries(bagianKend);
   const mobil = new THREE.InstancedMesh(gMobil, bahanToon, nMobil);
   mobil.name = "mobil";
@@ -336,6 +340,16 @@ export function buatKota({ bahanToon, hp }) {
   mobil.frustumCulled = false;
   const dMobil = Array.from({ length: nMobil }, (_, j) => dataMobil(j));
   dMobil.forEach((m, j) => mobil.setColorAt(j, w.set(m.warna)));
+
+  // Mobil parkir di lajur tepi (kotaRinci.js `parkir`): diam, satu draw call, matriks diisi sekali.
+  const parkir = new THREE.InstancedMesh(gMobil, bahanToon, Math.max(1, k.parkir.length));
+  parkir.name = "parkir";
+  parkir.count = k.parkir.length;
+  k.parkir.forEach((c, j) => {
+    parkir.setMatrixAt(j, new THREE.Matrix4().compose(new THREE.Vector3(c.x, MOBIL.y, c.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), c.ry), new THREE.Vector3(1, 1, 1)));
+    parkir.setColorAt(j, w.set(c.warna));
+  });
+  parkir.instanceMatrix.needsUpdate = true;
 
   // Bilah turbin angin: tiga bilah per rotor, berputar di bidang menghadap kota (sumbu z).
   const gBilah = new THREE.BoxGeometry(TURBIN.lebarBilah, TURBIN.bilah, 0.8).translate(0, TURBIN.bilah / 2 + 1.2, 0);
@@ -357,7 +371,7 @@ export function buatKota({ bahanToon, hp }) {
 
   // Pejalan kaki: badan dan kepala, bergoyang kecil saat berjalan, diam saat menunggu lampu.
   const ow = susunOrang(k.tata, hp);
-  const bagianOrang = [warnaBagian(new THREE.BoxGeometry(1, 1.9, 0.7).translate(0, 0.95, 0), [1, 1, 1]), warnaBagian(new THREE.BoxGeometry(0.75, 0.75, 0.75).translate(0, 2.3, 0), [1, 0.86, 0.76])];
+  const bagianOrang = [warnaBagian(new THREE.BoxGeometry(1, 1.0, 0.7).translate(0, 1.4, 0), [1, 1, 1]), warnaBagian(new THREE.BoxGeometry(0.42, 0.9, 0.5).translate(-0.26, 0.45, 0), [0.28, 0.3, 0.38]), warnaBagian(new THREE.BoxGeometry(0.42, 0.9, 0.5).translate(0.26, 0.45, 0), [0.28, 0.3, 0.38]), warnaBagian(new THREE.BoxGeometry(0.75, 0.75, 0.75).translate(0, 2.3, 0), [1, 0.86, 0.76])];
   const orang = new THREE.InstancedMesh(mergeGeometries(bagianOrang), bahanToon, ow.orang.length);
   orang.name = "orang";
   orang.frustumCulled = false;
@@ -544,7 +558,7 @@ export function buatKota({ bahanToon, hp }) {
   atur(0, 0.35);
   // awan serah terima ke peta (awan.js): gumpal berlapis dan kabut tipis di jalur kamera
   const awan = buatAwan({ satuan: 1000, pusat: ATAP_KLIEN.pusat, kabut: true });
-  return { mesh: [diam, kulitAtas, mobil, bilah, drone, orang, jendela, marka, lensa, benang], diam, kulitAtas, mobil, bilah, drone, orang, jendela, marka, lensa, benang, awan, tanpaTepi: [jendela, marka, lensa, benang], atur, aturSenja, halte, jumlahOrang: ow.orang.length };
+  return { mesh: [diam, kulitAtas, mobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang], diam, kulitAtas, mobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang, awan, tanpaTepi: [jendela, marka, lensa, benang], atur, aturSenja, halte, jumlahOrang: ow.orang.length };
 }
 
 function pelanaGeo(sumbu) {

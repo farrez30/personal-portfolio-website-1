@@ -80,7 +80,7 @@ let cache = null;
 export function susunKota() {
   if (cache) return cache;
   const tata = buatTata();
-  const k = { kotak: [], batang: [], atap: [], pohon: [], petak: [], pita: [], tata };
+  const k = { parkir: [], kotak: [], batang: [], atap: [], pohon: [], petak: [], pita: [], tata };
   const kot = (x, y, z, sx, sy, sz, w) => k.kotak.push([x, y, z, sx, sy, sz, w]);
   const y0 = TANAH;
   // jenis dan warna pohon dari posisinya (kotaRinci.js): bola, kerucut, tinggi, atau semak tanpa batang
@@ -119,6 +119,7 @@ export function susunKota() {
   });
   k.kotak.push(...rinci.kotak);
   k.batang.push(...rinci.batang);
+  k.parkir = rinci.parkir;
   k.atap.push(...rinci.atap);
   Object.assign(k, { prisma: rinci.prisma, datar: rinci.datar, marka: rinci.marka, fasad: rinci.fasad, kepala: rinci.kepala });
   const diJalur = (x, z) => rinci.jalurTaman.some(([a, b, c, d]) => x > a - 3 && x < c + 3 && z > b - 3 && z < d + 3);

@@ -37,11 +37,13 @@ export function variasiWarna(w, h) {
 }
 
 // Pelataran kampus studio (podium sampai tepi blok depan): tidak ada tiang, pohon jalan, atau bangku di sana.
+const PAPAN = [0xc97b6b, 0x2f5d62, 0xf0d58c, 0x7a8a6f, 0xfffaf0];
+export const PARKIR = [0xe8e0d0, 0x9fb4c7, 0xc97b6b, 0x7a8a6f, 0x4b4a5c, 0xf0d58c];
 const diKampus = (x, z, m = 0) => x > -26 - m && x < 51 + m && z > -27 - m && z < 7 + m;
 const kelasDari = (lebar) => Object.values(KELAS).find((k) => k.lebar === lebar) ?? KELAS.K;
 
 export function susunRinci(tata, { sektor, diTapakSektor }) {
-  const r = { kotak: [], batang: [], atap: [], prisma: [], pohon: [], datar: [], marka: [], fasad: [], halte: [], jalurTaman: [] };
+  const r = { parkir: [], kotak: [], batang: [], atap: [], prisma: [], pohon: [], datar: [], marka: [], fasad: [], halte: [], jalurTaman: [] };
   const kot = (x, y, z, sx, sy, sz, w) => r.kotak.push([x, y, z, sx, sy, sz, w]);
   const batang = (x, y, z, sx, sy, sz, w) => r.batang.push([x, y, z, sx, sy, sz, w]);
   const flat = (x0, z0, x1, z1, y, w) => r.datar.push([x0, z0, x1, z1, y, w]);
@@ -50,6 +52,9 @@ export function susunRinci(tata, { sektor, diTapakSektor }) {
   const yJalan = (lebar) => kelasDari(lebar).y - TINGGI_LANTAI + 0.06;
 
   // ---- Trotoar dan bibir jalan: cincin di tepi tiap pad blok --------------------------------------------
+  const lintasanJalan = tata.loop.map((l) => l.titik);
+  const jalanBergerak = (x, z) => lintasanJalan.some((t) => { for (let i = 0; i < t.length; i += 2) if (Math.hypot(t[i][0] - x, t[i][1] - z) < 4.2) return true; return false; });
+  const diBenda = (x, z) => tata.bangunan.some((b) => x > b.x0 - 3 && x < b.x1 + 3 && z > b.z0 - 3 && z < b.z1 + 3) || tata.pad.some((q) => x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1);
   const pads = tata.pad.filter((p) => p.warna === "putih");
   for (const p of pads) {
     const [w, h] = [p.x1 - p.x0, p.z1 - p.z0];
@@ -67,6 +72,16 @@ export function susunRinci(tata, { sektor, diTapakSektor }) {
     flat(p.x0, p.z1 - c, p.x1, p.z1, y2, WARNA.bibir);
     flat(p.x0, p.z0 + c, p.x0 + c, p.z1 - c, y2, WARNA.bibir);
     flat(p.x1 - c, p.z0 + c, p.x1, p.z1 - c, y2, WARNA.bibir);
+    // mobil parkir di lajur tepi: tiap 13 m ada kemungkinan satu; dibuang bila terlalu dekat lintasan mobil yang bergerak
+    const sisi = [[p.x0, p.z0 - 2.2, true, w], [p.x0, p.z1 + 2.2, true, w], [p.x0 - 2.2, p.z0, false, h], [p.x1 + 2.2, p.z0, false, h]];
+    sisi.forEach(([x, z, alongX, pj], si) => {
+      for (let u = 8, n = 0; u < pj - 8; u += 13, n++) {
+        if (hash(p.x0 * 3 + p.z0 + si * 17 + n, 61) > 0.2) continue;
+        const px = alongX ? x + u : x, pz = alongX ? z : z + u;
+        if (jalanBergerak(px, pz) || diKampus(px, pz, 6) || diBenda(px, pz)) continue;
+        r.parkir.push({ x: px, z: pz, ry: alongX ? 0 : Math.PI / 2, warna: PARKIR[Math.floor(hash(n + si * 5 + p.z0, 62) * PARKIR.length)] });
+      }
+    });
   }
 
   // halaman dalam blok: sebagian rumput, sebagian paving (pad dasarnya putih polos)
@@ -164,6 +179,13 @@ export function susunRinci(tata, { sektor, diTapakSektor }) {
         const ulangV = lantai - 1;
         r.fasad.push([sumbu === "x" ? tengah : tetap, y0 + fh + (b.badan - fh) / 2, sumbu === "x" ? tetap : tengah, lebar * 0.96, (b.badan - fh) * 0.98, sumbu, arah, ulangU, ulangV, atas, seed]);
       } else r.fasad.push([sumbu === "x" ? tengah : tetap, y0 + b.badan / 2, sumbu === "x" ? tetap : tengah, lebar * 0.96, b.badan * 0.98, sumbu, arah, ulangU, lantai, adaBawah ? bawah : atas, seed]);
+      // papan nama toko di atas pintu: kotak tipis berwarna yang menjorok 0,4 m, hanya di lantai dasar toko dekat pusat
+      if (adaBawah && bawah !== SEL.kantor && lebar > 8 && dekat(cx, cz, 200) && hash(bi * 4 + si, 46) < 0.25) {
+        const pj = Math.min(lebar * 0.45, 6.5), tp = tetap + arah * 0.3;
+        const w = PAPAN[Math.floor(hash(bi * 4 + si, 47) * PAPAN.length)];
+        if (sumbu === "x") kot(tengah + (hash(bi, 48) - 0.5) * lebar * 0.3, y0 + fh * 0.86, tp, pj, 0.9, 0.5, w);
+        else kot(tp, y0 + fh * 0.86, tengah + (hash(bi, 48) - 0.5) * lebar * 0.3, 0.5, 0.9, pj, w);
+      }
     });
     // atap: rumah kadang berpelana (bubungan sepanjang sisi terpanjang), ruko dan gedung berperangkat atap
     if (b.atap) {
