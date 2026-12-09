@@ -22,6 +22,39 @@ yang tersisa, babak salah, benda hilang, dan macet. `--nyata` memakai roda dan t
   `PORT=5391 HOST=127.0.0.1 node build`). `vite dev` di worktree sering gagal "Failed to fetch dynamically imported module".
   Server lama yang belum mati menyajikan HTML build lama: matikan lewat port (`netstat -ano | grep :5391`).
 
+## 9 Des 2026, artefak sungai dan uji gulir
+
+Rancangan keputusan di `docs/decisions/0068-ink-lines-supersampled-from-a-larger-normal-target.md`. Temuan cara kerjanya:
+
+- **Garis tinta bergerigi karena targetnya, bukan warnanya.** Warna dunia MSAA 4x, tetapi target normal + kedalaman
+  (`rtNormal`) seukuran layar tanpa anti-alias, dan tinta digambar dari situ: tiap garis jadi tangga 3 px. Potret zoom 4x
+  dengan pembesaran tetangga-terdekat (Pillow) yang menunjukkannya, bukan `clip.scale` di `captureScreenshot` (itu
+  menggambar ulang kanvas WebGL pada ukuran lain). Lain kali, bandingkan selalu potret zoom 4x sebelum dan sesudah, dan
+  jalankan `node scripts/uji-artefak.mjs <url>` (kehalusan garis dan noda di air).
+- **Kotak yang diputar per segmen meninggalkan bintik tinta.** Air kanal kampus dulu kotak 2 m yang diputar mengikuti
+  kelokan; sudutnya menjorok di tiap sambungan dan terbaca sebagai bintik dan garis hitam di air. Tepian kotak 1 m yang
+  melangkah membuat tepi bergerigi. Sejak 9 Des keduanya pita menerus (`b.pita`, `geometriPita` di `adegan.js`) dengan
+  simpul bersama. Lain kali, permukaan yang mengikuti kurva dibuat sebagai pita, bukan deret kotak.
+- **Pita jalan atau sungai tanpa sambungan miter meninggalkan celah baji.** `kota3d.js` `pita()` memakai tegak lurus tiap
+  ruas, jadi di belokan sungai ada celah di sisi luar (tepi putih menyembul sebagai garis tipis di air tiap 20 m).
+  `tepiPita()` sekarang memberi tiap titik dua tepi bersama (miter, dijepit 3x). Sungai kota juga berhenti lurus di
+  z -700 dan 1000; gambarnya sekarang menerus sampai kabut (`sungaiLuas`), data tata kota tidak berubah.
+- **Air kanal berhenti di tepi podium diberi tanggul batu**, bukan dibiarkan terpotong (kanal di atas podium, jadi tidak
+  ada tempat ia mengalir keluar).
+- **Server uji: build produksi, bukan `vite dev`.** `vite dev` di worktree sering gagal "Failed to fetch dynamically
+  imported module" dan memuat lambat. `ADAPTER=node npm run build` di `web/` lalu `PORT=5391 HOST=127.0.0.1 node build`
+  stabil. Server lama yang belum mati menyajikan HTML build lama (hash berkas tidak ada lagi): matikan lewat port
+  (`netstat -ano | grep :5391`), bukan lewat pola nama.
+- **Chrome headless `--gpu` (d3d11) jauh lebih cepat daripada SwiftShader** di PC ini (dunia siap 14 detik, bingkai
+  puluhan milidetik; SwiftShader dengan sesi lain memakai CPU 100% butuh menit per bingkai). Semua skrip uji memakai
+  `scripts/lib/cdp.mjs` dan `--gpu`.
+- **Rekam bingkai dengan membungkus `renderer.render`**, bukan rAF: isi penyangga WebGL hanya sah selama tugas yang
+  menggambar, dan urutan rAF tidak terjamin. `scripts/uji-gulir.mjs` mengukur potret 16x10 di render ke layar yang
+  terakhir. Dunia yang diam tidak digambar ulang: kerusakan yang disuntikkan harus memaksa gambar (`paksa(null)`).
+- **Detektor yang tidak diuji bisa buta.** Putaran pertama `--uji-alat` meloloskan 2 dari 8 kerusakan (roll dan benda
+  hilang) dan sebuah kerusakan "kartu" yang tidak dibersihkan mencemari skenario bersih berikutnya (48 temuan palsu).
+  Skenario bersih sekarang dijalankan lebih dulu dan tiap kerusakan dicabut tuntas.
+
 ## 8 Des 2026, isi hidup kampus (tokoh 2D, objek, skenario dari previs)
 
 Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:

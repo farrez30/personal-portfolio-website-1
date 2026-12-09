@@ -173,6 +173,12 @@ function penyusun() {
     karpet: (x0, x1, z0, z1, warna, y = 0.007, bahan = "karpet") =>
       tambahkan(akar, { bentuk: "bidang", ukuran: [x1 - x0, z1 - z0], isi: bahan, bahan, bayang: false, warna }, [(x0 + x1) / 2, y, (z0 + z1) / 2], [-Math.PI / 2, 0, 0]),
     tabung: (titik, r, warna, par = akar) => tambahkan(par, { bentuk: "tabung", titik, ukuran: [r], warna, bayang: true, bahan: "toon" }, [0, 0, 0]),
+    // Pita: permukaan menerus dari lajur pasangan titik tepi (koordinat dunia), mis. air dan tepian kanal. Segi empat
+    // berdekatan berbagi simpul, jadi tidak ada sudut kotak yang menjorok atau tumpang tindih sebidang di belokan
+    // (kotak yang diputar per segmen meninggalkan titik dan garis tinta di air, adegan.js geometri "pita").
+    // lajur: [{ titik: [[kiri, kanan], ...], hadap: [x, y, z] }], hadap = arah sisi depan.
+    pita: (lajur, warna, o = {}) =>
+      tambahkan(akar, { bentuk: "pita", lajur, titik: lajur.flatMap((l) => l.titik.flat()), ukuran: [1, 1], warna, bayang: o.bayang ?? false, bahan: o.bahan ?? "toon", ...(o.isi ? { isi: o.isi } : {}) }, [0, 0, 0]),
     tempel: (data, m) => {
       benda.push({ ...data, m, zona: zonaDari(null), ...(aktif ? { kel: aktif } : {}) });
     },
@@ -887,16 +893,29 @@ export function batas(o) {
 // selalu digambar, karena tugasnya menarik mata ke gedung berikutnya dari gedung sebelumnya.
 const WARNA_TERAS = 0xe6ddcc;
 const WARNA_AIR = 0x9cc7e6;
-// Segmen kanal per 2 m: pusat, panjang, dan putaran y supaya pita air dan tepiannya mengikuti kelokan.
-const SEGMEN_KANAL = (() => {
-  const hasil = [];
-  for (let x = PODIUM.x0; x < PODIUM.x1 - 0.01; x += 2) {
-    const x1 = Math.min(PODIUM.x1, x + 2);
-    const [za, zb] = [kanalZ(x), kanalZ(x1)];
-    hasil.push({ x: (x + x1) / 2, z: (za + zb) / 2, pjg: Math.hypot(x1 - x, zb - za), ry: -Math.atan2(zb - za, x1 - x) });
+// Kanal sebagai dua pita menerus (air dan tepian batu), langkah 0,5 m mengikuti kelokan kanalZ. Ujung barat dan timurnya
+// ditutup tanggul batu setinggi 0,5 m selebar kanal, jadi air berhenti pada dinding, bukan terpotong di tepi podium.
+export const KANAL = { langkah: 0.5, tepi: 0.3, tinggiTepi: 0.22, tanggul: { tebal: 0.8, tinggi: 0.5 } };
+export function kanalLajur() {
+  const { x0, x1 } = PODIUM;
+  const [a, b] = [x0 + KANAL.tanggul.tebal, x1 - KANAL.tanggul.tebal];
+  const xs = [];
+  for (let x = a; x < b - 1e-6; x += KANAL.langkah) xs.push(x);
+  xs.push(b);
+  const lebar = AIR.lebar / 2;
+  const air = [{ titik: xs.map((x) => [[x, AIR.y + 0.02, kanalZ(x) - lebar], [x, AIR.y + 0.02, kanalZ(x) + lebar]]), hadap: [0, 1, 0] }];
+  const tepi = [];
+  for (const sz of [-1, 1]) {
+    const [d0, d1, y0, y1] = [lebar, lebar + KANAL.tepi, 0.003, KANAL.tinggiTepi];
+    const di = (x, d, y) => [x, y, kanalZ(x) + sz * d];
+    tepi.push(
+      { titik: xs.map((x) => [di(x, d0, y1), di(x, d1, y1)]), hadap: [0, 1, 0] },
+      { titik: xs.map((x) => [di(x, d0, y0), di(x, d0, y1)]), hadap: [0, 0, -sz] },
+      { titik: xs.map((x) => [di(x, d1, y0), di(x, d1, y1)]), hadap: [0, 0, sz] },
+    );
   }
-  return hasil;
-})();
+  return { air, tepi, xs };
+}
 const POHON_KAMPUS = [[-23.5, 3.4], [-14.5, 3.6], [0.5, 3.6], [23.5, 3.6], [15, -16.2], [36.2, -16.2]];
 const LAMPU_KANAL = [[-21, LEMBAH.utara + 0.45], [9.5, LEMBAH.utara + 0.45], [21, LEMBAH.selatan - 0.45], [41, LEMBAH.selatan - 0.45]];
 function susunKampus(b, p) {
@@ -916,15 +935,17 @@ function susunKampus(b, p) {
     if (l.h > 0) b.kelompok("teras", () => b.kotak(l.x1 - l.x0, l.h - 0.006, l.z1 - l.z0, WARNA_TERAS, (l.x0 + l.x1) / 2, (l.h - 0.006) / 2, (l.z0 + l.z1) / 2, b.akar, undefined, { ...LUKIS, bayang: false }));
     b.karpet(l.x0, l.x1, l.z0, l.z1, W.karpetLounge, l.h + 0.004, "rumput");
   }
-  // air dan tepian batu rendah
-  for (const s of SEGMEN_KANAL) {
-    const g = b.grup(b.akar, [s.x, 0, s.z], [0, s.ry, 0]);
-    b.kotak(s.pjg + 0.05, 0.05, AIR.lebar, WARNA_AIR, 0, AIR.y, 0, g, undefined, { bevel: 0, bayang: false, bahan: "lampu" });
+  // air dan tepian batu rendah: pita menerus (kanalLajur), tanggul di kedua ujung
+  {
+    const { air, tepi } = kanalLajur();
+    b.pita(air, WARNA_AIR, { bahan: "lampu" });
+    for (const l of tepi) b.kelompok("tepi-kanal", () => b.pita([l], W.pasir, { bahan: LUKIS.bahan, isi: LUKIS.isi }));
+    const { tebal, tinggi } = KANAL.tanggul;
+    for (const sx of [-1, 1]) {
+      const xc = sx < 0 ? x0 + tebal / 2 : x1 - tebal / 2;
+      b.kelompok("tanggul-kanal", () => b.kotak(tebal, tinggi, AIR.lebar + 2 * KANAL.tepi + 0.4, W.pasir, xc, tinggi / 2, kanalZ(xc), b.akar, undefined, LUKIS));
+    }
   }
-  // tepian batu: kotak sejajar sumbu selebar satu meter yang mengikuti kelokan kanal (kotak yang diputar mengikuti
-  // garis air saling menimpa di sambungannya menurut kotak batas sejajar sumbu)
-  for (let x = x0 + 0.5; x < x1; x += 1)
-    for (const sz of [-1, 1]) b.kelompok("tepi-kanal", () => b.kotak(1, 0.22, 0.3, W.pasir, x, 0.11, kanalZ(x) + sz * (AIR.lebar / 2 + 0.15), b.akar, undefined, LUKIS));
   // jembatan dari teras selatan ke teras utara, bertangga satu meter per undakan (naik sama rata dari lantai
   // teras selatan ke lantai teras utara): kotaknya sejajar sumbu, jadi tes tembus dan melayang membacanya tepat
   for (const J of JEMBATAN) {
@@ -935,11 +956,13 @@ function susunKampus(b, p) {
         const atas = J.ySelatan + ((i + 0.5) * (J.yUtara - J.ySelatan)) / N + 0.1;
         const z = LEMBAH.selatan - (i + 0.5) * panjang;
         b.kotak(J.lebar, 0.2, panjang, W.kayu, J.x, atas - 0.1, z, b.akar, undefined, { bevel: 0 });
-        for (const sx of [-1, 1]) {
-          b.kotak(0.08, 0.9, 0.08, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), atas + 0.45, z, b.akar, undefined, { bevel: 0 });
-          b.kotak(0.06, 0.06, panjang, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), atas + 0.92, z, b.akar, undefined, { bevel: 0 });
-        }
+        for (const sx of [-1, 1]) b.kotak(0.08, 0.9, 0.08, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), atas + 0.45, z, b.akar, undefined, { bevel: 0 });
       }
+      // pegangan: satu balok miring menerus per sisi yang menyentuh ujung semua tiang, bukan balok sejajar sumbu per
+      // undakan (itu membuat pegangan bertangga dan bergerigi dari jauh)
+      const [ru, dy] = [LEMBAH.selatan - LEMBAH.utara, J.yUtara - J.ySelatan];
+      const [pjg, sudut] = [Math.hypot(ru, dy), Math.atan2(dy, ru)];
+      for (const sx of [-1, 1]) b.kotak(0.06, 0.06, pjg, W.kayu, J.x + sx * (J.lebar / 2 - 0.04), (J.ySelatan + J.yUtara) / 2 + 1.02, (LEMBAH.selatan + LEMBAH.utara) / 2, b.akar, [sudut, 0, 0], { bevel: 0 });
     });
   }
   for (const [x, z] of POHON_KAMPUS)

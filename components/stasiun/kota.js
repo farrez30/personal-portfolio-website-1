@@ -130,8 +130,8 @@ export function susunKota() {
 
   // jalan, sungai, jembatan
   const pita = (titik, lebar, y, warna) => k.pita.push({ titik, lebar, y: y - TINGGI_LANTAI, warna });
-  pita(tata.sungai.titik, SUNGAI.lebar + 8, 0.12, P.putih);
-  pita(tata.sungai.titik, SUNGAI.lebar, 0.25, WARNA_AIR);
+  pita(tata.sungaiLuas, SUNGAI.lebar + 8, 0.12, P.putih);
+  pita(tata.sungaiLuas, SUNGAI.lebar, 0.25, WARNA_AIR);
   for (const r of tata.jalan) {
     pita([r.a, r.b], r.lebar, KELAS[r.kelas].y, WARNA_JALAN[r.kelas]);
     if (!r.jembatan) continue;

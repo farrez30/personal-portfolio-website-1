@@ -121,7 +121,7 @@ test("awan: dipasang di kota dan peta, kabut tipis di luar pass normal, awan lay
   assert.match(peta3d, /scene\.userData\.awan = awan\.adegan/);
   // pass normal: awan menulis depth dengan normal nol, pass akhir tidak menggaris antardua piksel awan
   assert.match(adegan, /\[o\.material, o\.userData\.normal\] = \[o\.userData\.normal, o\.material\]/);
-  assert.match(adegan, /if \(awan0 && texture2D\(tNormal, vUv \+ arah\[i\]\)\.b < \.1\) continue;/);
+  assert.match(adegan, /if \(awan0 && w\.b < \.1\) continue;/);
   assert.match(peta3d, /buatAwan\(\{ satuan: SERAH_PETA\.kelipatan \/ KM_PETA, pusat: JAKARTA_PETA \}\)/);
   // kabut tipis pekat dan ikut pass normal, jadi garis benda di bawahnya tidak tembus
   assert.match(awan3d, /k\.userData\.normal = new THREE\.ShaderMaterial/);

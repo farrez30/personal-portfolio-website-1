@@ -239,7 +239,7 @@ test("pass tinta: papan tokoh menulis alfa 0,5 di target normal dan adegan.js me
   const adegan = readFileSync(new URL("../components/stasiun/adegan.js", import.meta.url), "utf8");
   assert.match(isi, /gl_FragColor = vec4\(0\.0, 0\.0, 0\.0, 0\.5\)/);
   assert.match(isi, /gl_FragDepth/);
-  assert.match(adegan, /abs\(texture2D\(tNormal, vUv\)\.a - \.5\) < \.2/);
+  assert.match(adegan, /bool pudar0 = abs\(w0\.a - \.5\) < \.2;/);
   assert.notEqual(LAPIS_PAPAN, LAPIS_EFEK);
   assert.ok(LAPIS_PAPAN > 0 && LAPIS_EFEK > 0, "lapis 0 dipakai gedung");
   assert.match(adegan, /isiLapis\(sc, true\)/);
