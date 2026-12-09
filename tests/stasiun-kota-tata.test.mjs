@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { buatTata } from "../components/stasiun/kotaTata.js";
-import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, dataMobil, posisiMobil } from "../components/stasiun/kota.js";
+import { susunKota, WARNA_JALAN, WARNA_AIR, MOBIL, dataMobil, posisiMobil, jumlahTampak } from "../components/stasiun/kota.js";
 import { buatKota } from "../components/stasiun/kota3d.js";
 import { selisihRona } from "../components/stasiun/kotaGeo.js";
 import { W } from "../components/stasiun/lantai.js";
@@ -170,9 +170,14 @@ test("anggaran: kota di bawah 30 draw call dan 100 ribu verteks; mobil dan benan
   assert.ok(kota.mesh.length <= 30, `${kota.mesh.length} draw call`);
   const verteks = kota.diam.geometry.attributes.position.count + kota.kulitAtas.geometry.attributes.position.count;
   assert.ok(verteks < 100000, `${verteks} verteks`);
-  assert.equal(kota.mobil.count, MOBIL.jumlah);
+  kota.atur(0, 1);
+  assert.equal(kota.mobil.count, MOBIL.jumlah, "kepadatan penuh menggambar semua kendaraan");
+  kota.atur(0, 0);
+  assert.equal(kota.mobil.count, jumlahTampak(MOBIL.jumlah, 0), "kepadatan nol hanya menggambar yang tampak");
   assert.ok(kota.benang.isLineSegments, "benang sinyal satu LineSegments");
-  assert.equal(buatKota({ bahanToon: bahan, hp: true }).mobil.count, MOBIL.jumlah / 2);
+  const kotaHp = buatKota({ bahanToon: bahan, hp: true });
+  kotaHp.atur(0, 1);
+  assert.equal(kotaHp.mobil.count, MOBIL.jumlah / 2);
 });
 
 test("kepadatan babak: tanpa jaring benang sinyal tersembunyi, dengan jaring benang tampak dan titiknya terhingga", () => {

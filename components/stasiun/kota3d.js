@@ -253,7 +253,7 @@ function bahanMarka() {
 }
 
 const WARNA_LENSA = { merah: 0xff6a55, kuning: 0xffd45a, hijau: 0x62e08a, mati: 0x4b4a5c };
-const dariFase = [[WARNA_LENSA.mati, WARNA_LENSA.mati, WARNA_LENSA.hijau], [WARNA_LENSA.mati, WARNA_LENSA.kuning, WARNA_LENSA.mati], [WARNA_LENSA.merah, WARNA_LENSA.mati, WARNA_LENSA.mati]];
+const WARNA_LENSA_AKTIF = [WARNA_LENSA.hijau, WARNA_LENSA.kuning, WARNA_LENSA.merah];
 
 export function buatKota({ bahanToon, hp }) {
   const k = susunKota();
@@ -324,11 +324,11 @@ export function buatKota({ bahanToon, hp }) {
     return g.index ? g.toNonIndexed() : g;
   };
   const tambah = (ukur, pos, c) => bagianKend.push(warnaBagian(new THREE.BoxGeometry(...ukur).translate(...pos), c));
+  // empat bagian saja (48 segitiga per kendaraan): badan, kabin, pita kaca, dan balok roda gelap sepanjang as
   tambah([pj, tg * 0.47, lb], [0, -tg * 0.1, 0], [1, 1, 1]); // badan
   tambah([pj * 0.56, tg * 0.37, lb * 0.88], [-pj * 0.04, tg * 0.32, 0], [1, 1, 1]); // kabin
   tambah([pj * 0.575, tg * 0.23, lb * 0.9], [-pj * 0.04, tg * 0.32, 0], [0.33, 0.4, 0.52]); // kaca
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) tambah([pj * 0.16, tg * 0.4, lb * 0.14], [sx * pj * 0.31, -tg * 0.3, sz * lb * 0.45], [0.2, 0.2, 0.24]); // roda
-  for (const sz of [-1, 1]) tambah([pj * 0.015, tg * 0.1, lb * 0.17], [pj * 0.5, -tg * 0.07, sz * lb * 0.3], [1, 0.95, 0.7]); // lampu depan
+  tambah([pj * 0.78, tg * 0.3, lb * 1.02], [0, -tg * 0.33, 0], [0.2, 0.2, 0.24]); // roda dan kolong
   const gMobil = mergeGeometries(bagianKend);
   const mobil = new THREE.InstancedMesh(gMobil, bahanToon, nMobil);
   mobil.name = "mobil";
@@ -399,7 +399,7 @@ export function buatKota({ bahanToon, hp }) {
 
   // Lampu lalu lintas: tiga lensa per rumah sinyal, satu InstancedMesh; warna menyala mengikuti faseLampu().
   const kepala = k.kepala;
-  const lensa = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: true }), Math.max(1, kepala.length * 3));
+  const lensa = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: true }), Math.max(1, kepala.length));
   lensa.name = "lampu-lalu-lintas";
   lensa.frustumCulled = false;
   const stateLampu = new Int8Array(kepala.length).fill(-1);
@@ -411,24 +411,27 @@ export function buatKota({ bahanToon, hp }) {
   const satu = new THREE.Vector3(1, 1, 1);
   const nol = new THREE.Vector3(0, 0, 0);
   const sk = new THREE.Vector3();
-  kepala.forEach((h, i) => {
+  // satu lensa menyala per kepala (hijau di bawah, kuning di tengah, merah di atas); tiga lensa mati sudah tergambar di rumah sinyal
+  const letakLensa = (i, f) => {
+    const h = kepala[i];
     const mx = h.hadap[0] !== 0;
-    for (let l = 0; l < 3; l++) {
-      m4.compose(v.set(h.tiang[0] + h.hadap[0] * 1.12, TANAH + 8.2 + (1 - l) * 1.1, h.tiang[1] + h.hadap[1] * 1.12), q.identity(), sk.set(mx ? 0.3 : 0.8, 0.8, mx ? 0.8 : 0.3));
-      lensa.setMatrixAt(i * 3 + l, m4);
-      lensa.setColorAt(i * 3 + l, w.set(WARNA_LENSA.mati));
-    }
-  });
+    m4.compose(v.set(h.tiang[0] + h.hadap[0] * 1.12, TANAH + 8.2 + (f === 2 ? 1.1 : f === 1 ? 0 : -1.1), h.tiang[1] + h.hadap[1] * 1.12), q.identity(), sk.set(mx ? 0.3 : 0.8, 0.8, mx ? 0.8 : 0.3));
+    lensa.setMatrixAt(i, m4);
+  };
   const aturLampu = (t) => {
     let berubah = false;
     kepala.forEach((h, i) => {
       const f = faseLampu(h.simp.offset, t, h.sumbu);
       if (f === stateLampu[i]) return;
       stateLampu[i] = f;
-      for (let l = 0; l < 3; l++) lensa.setColorAt(i * 3 + l, w.set(dariFase[f][l]));
+      letakLensa(i, f);
+      lensa.setColorAt(i, w.set(WARNA_LENSA_AKTIF[f]));
       berubah = true;
     });
-    if (berubah && lensa.instanceColor) lensa.instanceColor.needsUpdate = true;
+    if (berubah) {
+      lensa.instanceMatrix.needsUpdate = true;
+      lensa.instanceColor.needsUpdate = true;
+    }
   };
 
   // Benang sinyal: satu LineSegments. Bagian depan diam (antena ke suar klien dalam tiga helai,
@@ -482,6 +485,8 @@ export function buatKota({ bahanToon, hp }) {
       m4.compose(v.set(p.posisi[0], p.posisi[1] + (m.skala[1] - 1) * (MOBIL.ukuran[1] / 2), p.posisi[2]), q, j < tampak ? sk.set(...m.skala) : nol);
       mobil.setMatrixAt(j, m4);
     });
+    // hanya kendaraan yang tampak digambar (instance di luar `count` tidak diproses GPU); urutan sudah tersebar antar-lingkaran
+    mobil.count = tampak;
     mobil.instanceMatrix.needsUpdate = true;
     aturLampu(t);
     // pejalan kaki: jumlah ikut kepadatan; turun ke aspal di zebra
@@ -493,6 +498,7 @@ export function buatKota({ bahanToon, hp }) {
       m4.compose(v.set(p.x, TANAH - p.turun * 0.95 + ayun, p.z), q, j < nOrang ? sk.set(o.tinggi, o.tinggi, o.tinggi) : nol);
       orang.setMatrixAt(j, m4);
     });
+    orang.count = nOrang;
     orang.instanceMatrix.needsUpdate = true;
     // bilah turbin
     for (let i = 0; i < TURBIN.jumlah; i++)

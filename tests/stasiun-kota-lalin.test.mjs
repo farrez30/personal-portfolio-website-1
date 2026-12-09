@@ -212,16 +212,16 @@ test("kota3d: lensa lampu mengikuti faseLampu, kendaraan beragam, pejalan dan dr
   assert.ok(verteks <= 94195, `${verteks} verteks statis`);
   assert.ok(kota.mesh.length <= 12, `${kota.mesh.length} draw call`);
   const warna = (i) => new THREE.Color().fromBufferAttribute(kota.lensa.instanceColor, i).getHex();
-  const HIJAU = 0x62e08a;
-  const MERAH = 0xff6a55;
-  const KUNING = 0xffd45a;
+  const AKTIF = [0x62e08a, 0xffd45a, 0xff6a55];
+  const y = (i) => new THREE.Matrix4().fromArray(kota.lensa.instanceMatrix.array, i * 16).elements[13];
   for (const t of [3, 15, 20, 33.5]) {
     kota.atur(t, 1);
     for (const idx of [0, 7, 40, 100, K.kepala.length - 1]) {
       const h = K.kepala[idx];
       const f = faseLampu(h.simp.offset, t, h.sumbu);
-      const harap = [[0x4b4a5c, 0x4b4a5c, HIJAU], [0x4b4a5c, KUNING, 0x4b4a5c], [MERAH, 0x4b4a5c, 0x4b4a5c]][f];
-      assert.deepEqual([0, 1, 2].map((l) => warna(idx * 3 + l)), harap.map((c) => new THREE.Color(c).getHex()), `lampu ${idx} t=${t}`);
+      assert.equal(warna(idx), new THREE.Color(AKTIF[f]).getHex(), `lampu ${idx} t=${t}`);
+      // lensa merah di atas, kuning di tengah, hijau di bawah
+      assert.ok(Math.abs(y(idx) - (TANAH + 8.2 + [-1.1, 0, 1.1][f])) < 1e-4, `posisi lensa ${idx} t=${t}`);
     }
   }
   // lima jenis kendaraan ada, dan bus berskala panjang
