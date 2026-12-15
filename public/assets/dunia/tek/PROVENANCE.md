@@ -10,6 +10,10 @@ dari warna titik di `components/stasiun/adegan.js`, jadi satu tekstur melayani s
 | `rumput-*` | tanah di atas teras (periode 2,5 m) | Sama, benih 22: helai rumput tegak berkerumun di atas bercak warna. Bukan buatan AI. |
 | `batu-*` | jalan setapak kanal (periode 3 m) | Sama, benih 33: paving berbaris dengan siar gelap. Bukan buatan AI. |
 
+Revisi 16 Des 2026: `lukis-*`, `rumput-*`, dan `batu-*` dibuat ulang dengan skrip yang sama tanpa bercak frekuensi rendah
+(lukis: dasar 0,93, derau halus, goresan, butir; batu: nilai 222 sampai 246). Bercak lama terbaca kotor dan berbintik dari
+jarak bidikan (keluhan Farrez, bab Company ERP). Tetap bukan buatan AI dan tanpa kuota Flow.
+
 Dibuat kode, bukan Flow, supaya tidak memakai kuota Flow tanpa persetujuan Farrez dan bisa dibuat ulang persis
 (`python scripts/tekstur-lukis.py`). Bila Farrez ingin versi Flow, gambar dari Flow menggantikan berkas dengan nama sama
 dan blok gayanya masuk lembar look-dev.

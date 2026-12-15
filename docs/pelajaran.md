@@ -3,6 +3,35 @@
 Temuan cara kerja di repo ini yang perlu dibaca sesi lain. Format: apa yang terjadi, buktinya, lalu
 "lain kali".
 
+## 16 Des 2026, kampus berat dan gedung setengah jadi (keluhan Farrez, bab Company ERP)
+
+- **Laporan "selesai" dari detektor dan lembar kontak jarak jauh tidak membuktikan tampilan dekat.** Sesi sebelumnya lolos
+  uji gulir, padahal potret dekat bab ERP langsung memperlihatkan atap separuh, tiang tangki air yang terpotong bingkai jadi
+  pipa menembus atap, dan kepala tokoh di atas dinding. Lain kali, sebelum melapor kampus selesai, potret tiap bab dari
+  pose babaknya (desktop dan HP 375) dan lihat gambarnya.
+- **"Karakter transparan" bisa berarti fisika yang benar tetapi terbaca salah.** Tokoh 2 m di dalam dinding barat setinggi
+  3,3 m: sinar kamera ke kepalanya lewat di atas dinding, sinar ke badannya tertutup (dihitung, bukan ditebak). Yang
+  diperbaiki bukan renderer, tetapi dindingnya: semua kamera babak ada di barat gedung, jadi dinding barat dipotong 1 m.
+  Tes `kepalaMenyembul` (tests/ramai-ukur.mjs) menjaganya dan merah dengan dinding lama.
+- **Menyembunyikan benda satu per satu tidak menurunkan waktu bingkai bab pertama (22 ms), dan timer query GPU hanya 3,8
+  ms.** Bebannya di CPU: `texSubImage2D` kanvas tokoh 63% profil. Unggahan itu juga tempat kanvas 2D dirasterisasi, jadi
+  "unggah" 6 ms per tokoh sebagian besar adalah melukis. Lain kali, pisahkan dulu CPU dan GPU (profil CPU dan timer query per
+  draw call, skrip di laporan PR) sebelum memangkas geometri.
+- **Memperbaiki satu antrean bisa menaikkan biaya di tempat lain.** Melewati tokoh di luar bingkai membuat jatah tiga lukisan
+  per bingkai jatuh ke tokoh yang tampak, jadi bab ERP naik dari 8,6 ke 14,9 ms: di rilis lama jatah itu habis untuk tokoh
+  tak tampak yang unggahannya tidak pernah terjadi, dan tokoh yang tampak jarang bergerak. Yang menurunkannya: kanvas tokoh
+  di GPU (`KANVAS_CPU = false`, unggahan GPU ke GPU sekitar 0,3 ms). Lain kali, ukur ulang semua bab sesudah mengubah
+  penjadwalan, bukan hanya bab yang diperbaiki.
+- **Jangan mencampur vektor arah atas kamera dengan y dunia selagi arah pandang berayun.** Serah terima peta ke globe
+  memakai `naik` + `naikBobot`; arah atas campuran itu menggulingkan cakrawala sampai 12 derajat lalu kembali, padahal
+  ujungnya hanya 1,5 derajat. Gulir pelan tidak tertangkap detektor, gulir sangat cepat (rantai 0,7 detik) tertangkap
+  sebagai roll-lompat. Membatasi laju arah atas justru memperburuk (cakrawala sampai 40 derajat), karena arah atasnya
+  memang harus ikut berayun. Yang benar: bawa gulingan sebagai sudut layar (`guling`, naskah.js) yang turun lurus ke 0.
+  `tests/kamera-guling.test.mjs` mengukur laju gulingan tiap jalur. Lain kali, baca deret bingkai (`uji-gulir.mjs
+  --simpan-bingkai`) dan hitung kurva jalurnya di node sebelum memasang perbaikan.
+- **Rujukan uji gulir diambil di posisi gulir bingkai akhir.** Modul lab menggerakkan kamera di dalam babaknya, jadi rujukan
+  di awal babak membuat bingkai akhir yang benar terbaca "kamera tersangkut" dan "gambar beda".
+
 ## 9 Des 2026, kota hidup (lampu, antrean, fasad, marka)
 
 Rancangan dan angka di `docs/look-dev/kota-hidup.md`. Temuan cara kerjanya:

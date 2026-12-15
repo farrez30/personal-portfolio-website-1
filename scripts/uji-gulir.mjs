@@ -308,6 +308,8 @@ for (const [nama, def] of Object.entries(daftar)) {
     if (jenisRusak) await c.js(`window.__uji.cabut(); true`);
   }
   if (foto) kontak(r.map, `${nama} (${hasil.mesin})`, bingkai, temuan, r.fotoMap);
+  // --simpan-bingkai: semua bingkai terekam ke berkas sendiri, supaya sebab temuan bisa dibaca dari datanya
+  if (ada("--simpan-bingkai")) writeFileSync(join(keluar, `bingkai-${nama}.json`), JSON.stringify(bingkai.map(({ gb, ...f }) => f)));
   hasil.skenario.push({ nama, bingkai: bingkai.length, selesaiMs: bingkai.at(-1)?.t, temuan, ringkas: ringkas(temuan), akhir: akhir && { a: akhir.a, y: akhir.y, tahap: akhir.tahap, tri: akhir.tri } });
   console.log(`${nama}: ${bingkai.length} bingkai, ${temuan.length ? JSON.stringify(ringkas(temuan)) : "bersih"}`);
   // contoh temuan pertama per jenis (waktu, posisi gulir, anchor) dan hasil sementara ke berkas, supaya terlihat sebelum semua skenario selesai
