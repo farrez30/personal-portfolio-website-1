@@ -5,7 +5,7 @@
 // sumbu z hijau 14 s sesudah merah semua 2 s. Kendaraan dan pejalan kaki disimulasikan SEKALI saat kota dibangun
 // (model pengemudi cerdas, IDM, dengan garis henti di tiap lampu) dan hasilnya jadi tabel posisi per 0,5 detik,
 // jadi tiap bingkai hanya membaca tabel, dan jumlah kendaraan yang menunggu di lampu merah ikut aturan lampu
-// yang sama dengan yang digambar. Tabel berulang tiap DURASI detik (10 menit; kendaraan melompat ke awal di sana).
+// yang sama dengan yang digambar. Tabel berulang tiap DURASI detik (10 menit); sambungannya disembunyikan oleh skalaBatasTabel.
 import { hash } from "./kotaGeo.js";
 import { KELAS, TINGGI_LANTAI } from "./kotaTata.js";
 
@@ -187,6 +187,14 @@ export function jalankan({ panjang, gerbang, batas = () => 1, agen, a = 2.2, b =
     }
   }
   return { tabel: hasil, K };
+}
+
+/** Kendaraan dan pejalan melompat ke awal tiap DURASI (keadaan akhir simulasi tidak sama dengan keadaan awalnya), jadi
+ *  mereka mengecil ke nol PUDAR detik sebelum dan sesudah sambungan; pemakai mengalikan skala instance dengan nilai ini (0..1). */
+const PUDAR = 1;
+export function skalaBatasTabel(t) {
+  const d = Math.min(1, Math.min(mod(t, DURASI), DURASI - mod(t, DURASI)) / PUDAR);
+  return d * d * (3 - 2 * d);
 }
 
 /** Panjang busur agen i pada waktu t dari tabel hasil jalankan (interpolasi, berulang tiap DURASI). */
