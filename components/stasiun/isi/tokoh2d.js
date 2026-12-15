@@ -55,6 +55,19 @@ export const aturTinggiLayar = (px) => { if (px > 0) TINGGI_LAYAR = px; };
 // ukuran (seperempat data, unggahan sekitar 5 kali lebih cepat), dan kembali penuh di atas SKALA_PENUH (jeda supaya tidak
 // berganti-ganti). Tokoh yang memegang benda berkanvas lengan sendiri (gitar) selalu penuh: kanvas lengannya tetap 420 x 640.
 export const SKALA_KECIL = 240, SKALA_PENUH = 300;
+// Tokoh di luar bingkai kamera tidak dilukis ulang (16 Des 2026): di bab kampus pertama hanya 19 dari 32 tokoh yang tampak
+// ada di bingkai, di bab ERP 20 dari 59, tetapi semuanya berebut jatah tiga lukisan per bingkai. Frustum dihitung sekali per
+// bingkai (kunci: waktu dunia dan kamera). Bola 1,6 m di sekitar dada papan, jadi tokoh di tepi bingkai tetap dilukis.
+const frustum = { waktu: NaN, kamera: null, f: new THREE.Frustum(), m: new THREE.Matrix4(), bola: new THREE.Sphere(new THREE.Vector3(), 1.6) };
+export function diBingkai(kamera, benda, waktu) {
+  if (frustum.waktu !== waktu || frustum.kamera !== kamera) {
+    frustum.waktu = waktu; frustum.kamera = kamera;
+    kamera.updateMatrixWorld();
+    frustum.f.setFromProjectionMatrix(frustum.m.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
+  }
+  benda.getWorldPosition(frustum.bola.center).y += 1;
+  return frustum.f.intersectsSphere(frustum.bola);
+}
 export function skalaKanvas(tinggiPx, kini = 1) {
   if (tinggiPx < SKALA_KECIL) return 0.5;
   if (tinggiPx > SKALA_PENUH) return 1;
@@ -1576,6 +1589,8 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
       // arah pandang atau cermin berganti: dilukis bingkai ini juga, di luar jatah hz dan anggaran. Dulu ikut antre, jadi
       // saat kamera diputar wajah lama bertahan sampai 0,1 s lebih sesudah batas sudut terlewati.
       const gantiArah = !!jangkar && (jangkar.pandang !== pandang || !!jangkar.balik !== !!balik);
+      // di luar bingkai: tidak dilukis dan tidak memakai jatah; lukisan pertama tetap dibuat supaya kanvas tidak kosong
+      if (gambarLalu >= 0 && kamera.isCamera && !diBingkai(kamera, papan, waktu)) return; // kembaran layar HP (objek3d.js) memakai kamera palsu
       if (!gantiArah && gambarLalu >= 0 && waktu - gambarLalu < 1 / hz - 1e-4) return;
       // anggaran per bingkai: paling banyak 3 tokoh dilukis ulang dalam satu bingkai, sisanya menunggu bingkai berikut
       if (anggaran.waktu !== waktu) { anggaran.waktu = waktu; anggaran.sisa = 3; }
@@ -1585,7 +1600,7 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
       // tinggi papan di layar: tinggi papan dibagi tinggi bingkai yang terlihat pada jarak papan
       const jarakKam = Math.max(0.1, kamera.position.distanceTo(papan.getWorldPosition(vKam)));
       const px = (tinggi * TINGGI_LAYAR) / (2 * jarakKam * Math.tan(((kamera.fov ?? 40) * Math.PI) / 360));
-      const skalaBaru = BENDA[p.benda]?.kanvasLengan ? 1 : skalaKanvas(px, skala);
+      const skalaBaru = BENDA[p.benda]?.kanvasLengan || !kamera.isCamera ? 1 : skalaKanvas(px, skala);
       if (skalaBaru !== skala) {
         skala = skalaBaru;
         kanvas.width = Math.round(CW * skala); kanvas.height = Math.round(CH * skala);
