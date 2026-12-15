@@ -446,6 +446,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       isi = buatIsiHidup({ scene, bahan, ramp, hp, tanpaTepi, saatBangun: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
       isi.LAPIS = { papan: LAPIS_PAPAN, efek: LAPIS_EFEK, papanJauh: LAPIS_PAPAN_JAUH };
       isi.pasangLama(benda.tokoh ?? []);
+      isi.aturLayar(rtWarna.height);
       scene.userData.isi = isi;
       return isi;
     });
@@ -993,6 +994,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const pw = Math.max(1, Math.floor(w * rasio));
     const ph = Math.max(1, Math.floor(h * rasio));
     rtWarna.setSize(pw, ph);
+    isi?.aturLayar(ph);
     rtNormal.setSize(Math.round(pw * SS_TINTA), Math.round(ph * SS_TINTA));
     rtLapis?.setSize(pw, ph);
     quad.material.uniforms.res.value.set(pw, ph);

@@ -80,7 +80,7 @@ await c.js(`(() => {
     }).filter(Boolean);
     return { t: Math.round(t), y: Math.round(scrollY), a: st.dataset.anchor, tahap: x.tahap, silang: +x.silang || 0, blend: x.blend ? 1 : 0,
       p: u.camera.position.toArray(), l: x.lihat, dir: d.toArray(), roll: Math.asin(Math.max(-1, Math.min(1, e[1]))) * 57.2958,
-      tri: r.info.render.triangles, kosong: st.hasAttribute("data-kosong"), lewat: st.hasAttribute("data-lewat"), op: +getComputedStyle(st).opacity,
+      tri: r.info.render.triangles, prog: r.info.programs?.length ?? null, tex: r.info.memory.textures, geo: r.info.memory.geometries, kosong: st.hasAttribute("data-kosong"), lewat: st.hasAttribute("data-lewat"), op: +getComputedStyle(st).opacity,
       lum: S.thumb.lum, sd: S.thumb.sd, gb: S.thumb.gb, kartu, pembuka: !!tirai && +getComputedStyle(tirai).opacity > 0.1 };
   };
   const asli = r.render.bind(r);

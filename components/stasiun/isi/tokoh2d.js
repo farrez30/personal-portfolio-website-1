@@ -46,6 +46,20 @@ export const aturKanvas = (cpu) => { KANVAS_CPU = cpu; };
 const anggaran = { waktu: -1, sisa: 3 };
 export const aturUnggah = (cepat) => { UNGGAH_CEPAT = cepat; };
 export const aturHz = (n) => { if (n > 0) HZ_TOKOH = n; };
+// Tinggi target warna dalam piksel (adegan.js, saat ukuran berubah): dipakai memilih resolusi kanvas tokoh.
+let TINGGI_LAYAR = 900;
+export const aturTinggiLayar = (px) => { if (px > 0) TINGGI_LAYAR = px; };
+// Resolusi kanvas tokoh mengikuti tinggi papan di layar (16 Des 2026). Mengunggah kanvas 420 x 640 menghabiskan sekitar
+// 6 ms CPU tiap unggahan di Chrome (texSubImage2D, profil bab kampus pertama): tiga unggahan per bingkai = 18 ms, jadi
+// bab itu turun ke sekitar 40 fps. Papan yang di layar lebih pendek dari SKALA_KECIL piksel digambar di kanvas setengah
+// ukuran (seperempat data, unggahan sekitar 5 kali lebih cepat), dan kembali penuh di atas SKALA_PENUH (jeda supaya tidak
+// berganti-ganti). Tokoh yang memegang benda berkanvas lengan sendiri (gitar) selalu penuh: kanvas lengannya tetap 420 x 640.
+export const SKALA_KECIL = 240, SKALA_PENUH = 300;
+export function skalaKanvas(tinggiPx, kini = 1) {
+  if (tinggiPx < SKALA_KECIL) return 0.5;
+  if (tinggiPx > SKALA_PENUH) return 1;
+  return kini;
+}
 const LAMA = { kaus: "kaus", kemeja: "kemeja", hoodie: "hoodie", jaket: "kaus", rok: "kaus" };
 export function bangkitTokoh(benih, paksa = {}) {
   let a = (benih * 7919 + 104729) % 2147483647; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
@@ -1358,7 +1372,8 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
     durasi = ((cepat ?? 0.15) / watak.tempo) * (0.85 + rnd() * 0.3);
     if (BESAR.has(nama)) panggung.besar.set(benih, waktu + 2.5);
   };
-  const v = new THREE.Vector3(), qInduk = new THREE.Quaternion();
+  const v = new THREE.Vector3(), qInduk = new THREE.Quaternion(), vKam = new THREE.Vector3();
+  let skala = 1;
   return {
     // KONTRAK untuk modul lain (objek 3D di tangan, efek di atas kepala). Koordinat dunia three.js.
     // titik(): { kepala, atasKepala, tanganKanan, tanganKiri, tanganBelakang, tanganKiriBelakang, leher, pandang } atau null sebelum bingkai pertama.
@@ -1567,6 +1582,16 @@ export function buatTokoh2d(tokoh, benih = 1, peran = null) {
       if (!gantiArah && gambarLalu >= 0 && anggaran.sisa <= 0) return;
       anggaran.sisa--;
       gambarLalu = gambarLalu < 0 ? waktu - Math.random() / hz : waktu; // fase acak: unggahan tersebar ke bingkai berbeda
+      // tinggi papan di layar: tinggi papan dibagi tinggi bingkai yang terlihat pada jarak papan
+      const jarakKam = Math.max(0.1, kamera.position.distanceTo(papan.getWorldPosition(vKam)));
+      const px = (tinggi * TINGGI_LAYAR) / (2 * jarakKam * Math.tan(((kamera.fov ?? 40) * Math.PI) / 360));
+      const skalaBaru = BENDA[p.benda]?.kanvasLengan ? 1 : skalaKanvas(px, skala);
+      if (skalaBaru !== skala) {
+        skala = skalaBaru;
+        kanvas.width = Math.round(CW * skala); kanvas.height = Math.round(CH * skala);
+        tex.dispose(); // ukuran berubah: penyimpanan GPU lama tidak bisa dipakai ulang
+      }
+      kx.setTransform(skala, 0, 0, skala, 0, 0);
       jangkar = lukisBadan(kx, t, p, pandang, balik, kk, 1 + Math.sin((waktu * Math.PI * 2) / watak.napas) * 0.012, waktu + benih, kb);
       tex.needsUpdate = true;
     },

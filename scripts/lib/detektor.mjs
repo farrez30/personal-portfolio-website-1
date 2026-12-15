@@ -71,7 +71,9 @@ export function deteksi(frames, opsi = {}) {
       }
     if (!lalu) continue;
     const dt = Math.max(1, opsi.nyata ? f.t - lalu.t : langkah);
-    if (opsi.nyata && dt > B.hitch) catat("macet", f, { dt: Math.round(dt) });
+    // macet: sertakan yang baru muncul sejak bingkai sebelumnya (program shader dikompilasi, tekstur atau geometri diunggah),
+    // supaya sebab macet terbaca dari data, bukan ditebak
+    if (opsi.nyata && dt > B.hitch) catat("macet", f, { dt: Math.round(dt), ...(f.prog != null && lalu.prog != null ? { prog: f.prog - lalu.prog, tex: f.tex - lalu.tex, geo: f.geo - lalu.geo } : {}) });
     const skala = Bf.satuan / dt; // ke "per 50 ms" supaya ambang sama untuk langkah uji 50 sampai 150 ms dan jam nyata
     const gantiTahap = f.tahap !== lalu.tahap;
     if (gantiTahap && !(f.silang > 0 || lalu.silang > 0) && !f.blend) catat("tahap-potong", f, { dari: lalu.tahap, ke: f.tahap });
