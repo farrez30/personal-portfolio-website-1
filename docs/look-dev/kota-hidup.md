@@ -109,3 +109,22 @@ Batas: ini pembacaan kartu dan miniatur, bukan gerak.
 ## Lampu kendaraan senja (10 Des 2026)
 
 Lampu depan dan rem pindah dari geometri mobil ke mesh sendiri `lampu-mobil` (bahan tanpa bayangan, 2 segitiga per kendaraan) yang memakai buffer matriks mobil yang sama, jadi tanpa salinan per bingkai. Terangnya 0,5 siang sampai 1,0 senja lewat `aturSenja`. Ongkos terukur: draw call kota 88 jadi 89, segitiga sama (224 rb), waktu per bingkai desktop 18,1 ms (sebelumnya 16,4 sampai 18,8, di kisaran derau). Belum ada yang menyala seperti lampu sungguhan (tanpa pendar); hanya lebih terang.
+
+## Variasi bangunan (15 Des 2026)
+
+Gedung kota sebelumnya hanya berbeda warna dan tinggi: 122 menara berbentuk sama (badan dan satu mahkota 0,6) dan tiap jenis gedung
+memakai satu kolom fasad. Putaran ini tidak memakai rujukan visual baru; rujukan yang dipakai tetap tabel di atas (Townscaper dan Islanders:
+bangunan kecil bervariasi; Cities: Skylines 2: atap beragam). Label: terbukti dari baca kode dan pengukuran, bukan dari menonton ulang rujukan.
+
+| Hal | Isi | Tempat |
+|---|---|---|
+| Mahkota menara | 40% satu kotak 0,6; 25% bertingkat (0,82 setengah bawah, 0,5 setengah atas); 20% lebar 0,88; 15% ramping 0,45 dengan antena 6 m | `susunMahkota` |
+| Kolom fasad baru | kantor jendela pita (26% dekal kantor), apartemen balkon (34%), menara dinding kaca berkisi (35%), rumah berpintu (45%); atlas 8 jadi 12 kolom | `SEL`, `gambarAtlasFasad` |
+| Dipilih per gedung | satu hash per gedung, jadi lantai atas satu gedung tidak mencampur dua rupa | `susunRinci` |
+
+Aturan yang dikunci tes (`tests/stasiun-kota-variasi.test.mjs`): puncak mahkota di tengah jejak tetap setinggi `badan + mahkota` (hub sinyal
+dan drone membaca titik itu), semua kotak mahkota di dalam jejak dan menumpu badan, antena di tengah dan menumpu puncak, tiap bentuk muncul
+lebih dari 8% menara, tiap rupa fasad 20 sampai 60% dari pasangannya, dan atlas tidak punya dua kolom yang sama.
+
+Ongkos terukur: verteks statis 93.262 jadi 94.106 (batas 94.195, sisa 89), draw call sama (12 mesh), atlas 512 x 128 jadi 768 x 128.
+Kolom baru hanya terlihat dari jarak jauh karena kamera tidak pernah turun ke jalan; yang terbaca dari udara adalah siluet mahkota.

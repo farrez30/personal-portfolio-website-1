@@ -17,7 +17,7 @@ import { W } from "./lantai.js";
 import { buatTata, KELAS, KANTOR_TAPAK, SUNGAI, sungaiX, jarakTol, TINGGI_LANTAI } from "./kotaTata.js";
 import { hash } from "./kotaGeo.js";
 import { susunSektor, diTapakSektor, susunHub, BENANG } from "./kotaHidup.js";
-import { susunRinci, warnaPohon, jenisPohon, JENIS_POHON, ukuranPohon, variasiWarna } from "./kotaRinci.js";
+import { susunRinci, susunMahkota, warnaPohon, jenisPohon, JENIS_POHON, ukuranPohon, variasiWarna } from "./kotaRinci.js";
 import { susunLalin, posisiKendaraan, JENIS, JUMLAH, WARNA_BUS } from "./kotaLalin.js";
 
 export { TINGGI_LANTAI };
@@ -115,7 +115,11 @@ export function susunKota() {
     const warna = hash(bi, 29) < 0.16 && !b.mahkota ? variasiWarna(0xe0a38c, hash(bi, 30)) : variasiWarna(WARNA_GEDUNG[b.w], hash(bi, 30));
     kot(cx, y0 + b.badan / 2, cz, sx, b.badan, sz, warna);
     // atap limas atau pelana digambar kotaRinci.js (rinci.atap, rinci.prisma)
-    if (b.mahkota) kot(cx, y0 + b.badan + b.mahkota / 2, cz, sx * 0.6, b.mahkota, sz * 0.6, warna);
+    if (b.mahkota) {
+      const m = susunMahkota(b, bi, warna);
+      k.kotak.push(...m.kotak);
+      k.batang.push(...m.batang);
+    }
   });
   k.kotak.push(...rinci.kotak);
   k.batang.push(...rinci.batang);

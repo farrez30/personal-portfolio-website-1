@@ -45,9 +45,9 @@ export function gambarAtlasFasad() {
   };
 
   // pelat lantai: garis terang di puncak tiap petak kantor, apartemen, dan menara (lantai terbaca sebagai tumpukan, bukan kotak polos)
-  for (const kol of [SEL.kantor, SEL.apartemen, SEL.menara]) kotak(kol, 1, 0, 61, 64, 64, PUTIH);
+  for (const kol of [SEL.kantor, SEL.apartemen, SEL.menara, SEL.kantorPita, SEL.apartemenBalkon, SEL.menaraKisi]) kotak(kol, 1, 0, 61, 64, 64, PUTIH);
   // papan sambung: garis tipis di dinding rumah
-  for (let y = 4; y < 60; y += 8) kotak(SEL.rumah, 1, 0, y, 64, y + 1, rgb(0xb7ab94));
+  for (const kol of [SEL.rumah, SEL.rumahPintu]) for (let y = 4; y < 60; y += 8) kotak(kol, 1, 0, y, 64, y + 1, rgb(0xb7ab94));
   // 0 kantor: satu jendela lebar dengan satu tiang tengah
   jendela(SEL.kantor, 7, 14, 57, 50, 3);
   kotak(SEL.kantor, 1, 30, 14, 34, 50, GELAP);
@@ -67,6 +67,30 @@ export function gambarAtlasFasad() {
   // 3 menara: dua jendela tinggi per petak dengan tiang beton di antaranya; dinding tetap terlihat berwarna
   jendela(SEL.menara, 6, 10, 27, 54, 2);
   jendela(SEL.menara, 37, 10, 58, 54, 2);
+  // 8 kantor pita: satu pita kaca penuh selebar petak dengan tiga tiang tipis, pelat putih di bawahnya, dinding terang di atasnya
+  kotak(SEL.kantorPita, 1, 1, 16, 63, 46, GELAP);
+  kotak(SEL.kantorPita, 1, 3, 18, 61, 44, GELAP, 0);
+  kaca(SEL.kantorPita, 3, 18, 61, 44);
+  for (const x of [19, 35, 50]) kotak(SEL.kantorPita, 1, x, 18, x + 2, 44, GELAP);
+  kotak(SEL.kantorPita, 1, 0, 12, 64, 15, PUTIH);
+  kotak(SEL.kantorPita, 1, 0, 47, 64, 57, rgb(0xe6e1d6));
+  // 9 apartemen balkon: tiga jendela sempit, pelat balkon putih dan pagar tiang di bawahnya
+  for (const x of [7, 27, 47]) jendela(SEL.apartemenBalkon, x, 26, x + 10, 52, 2);
+  kotak(SEL.apartemenBalkon, 1, 0, 17, 64, 21, PUTIH);
+  kotak(SEL.apartemenBalkon, 1, 0, 9, 64, 11, GELAP);
+  for (let x = 2; x < 64; x += 5) kotak(SEL.apartemenBalkon, 1, x, 11, x + 1, 17, GELAP);
+  // 10 menara kisi: dinding kaca penuh, dibagi kisi tiang (tiap 16 piksel) dan balok (tiap 12 piksel)
+  kaca(SEL.menaraKisi, 0, 2, 64, 59);
+  for (let x = 0; x < 64; x += 16) kotak(SEL.menaraKisi, 1, x, 2, x + 2, 59, GELAP);
+  for (let y = 2; y < 59; y += 12) kotak(SEL.menaraKisi, 1, 0, y, 64, y + 2, GELAP);
+  // 11 rumah pintu: pintu hijau berundak di kiri, satu jendela dengan kotak bunga di kanan
+  kotak(SEL.rumahPintu, 1, 6, 2, 28, 4, rgb(0xe6e1d6));
+  kotak(SEL.rumahPintu, 1, 8, 4, 26, 40, GELAP);
+  kotak(SEL.rumahPintu, 1, 10, 6, 24, 38, rgb(0x93b88e));
+  kotak(SEL.rumahPintu, 1, 14, 28, 20, 35, GELAP);
+  jendela(SEL.rumahPintu, 36, 22, 56, 46, 2);
+  kotak(SEL.rumahPintu, 1, 36, 15, 56, 20, rgb(0xf2b6c1));
+  for (let x = 38; x < 55; x += 5) kotak(SEL.rumahPintu, 1, x, 20, x + 3, 23, rgb(0x93b88e));
   // 4..7 toko: kanopi bergaris dua warna bergerigi, etalase, papan nama
   const kanopi = [[0xe3957d, 0xfffaf0], [0x7fc4ae, 0xfffaf0], [0xf6c76b, 0xfffaf0], [0x9db8e8, 0xfffaf0]];
   const papan = [0x9a93a8, 0x4b4a5c, 0x8fb48a, 0xcdb8e8];
