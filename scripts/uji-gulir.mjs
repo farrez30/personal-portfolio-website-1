@@ -65,7 +65,10 @@ await c.js(`(() => {
   document.head.append(s);
   const kv = document.createElement("canvas"); kv.width = 16; kv.height = 10;
   const cx = kv.getContext("2d", { willReadFrequently: true });
-  const S = (window.__uji = { f: [], rekam: false, thumb: { gb: new Array(160).fill(0), lum: 0, sd: 0 }, rusak: null });
+  const S = (window.__uji = { f: [], rekam: false, thumb: { gb: new Array(160).fill(0), lum: 0, sd: 0 }, rusak: null, loaf: 0 });
+  // Bingkai animasi panjang (Long Animation Frame) sejak bingkai terekam sebelumnya: jeda antar render karena dunia diam
+  // (tidak digambar ulang) bukan macet; macet sungguhan selalu meninggalkan bingkai animasi yang panjang.
+  try { new PerformanceObserver((d) => { for (const e of d.getEntries()) S.loaf = Math.max(S.loaf, e.duration); }).observe({ type: "long-animation-frame" }); S.adaLoaf = true; } catch { S.adaLoaf = false; }
   const bingkai = (t, x) => {
     x = x || u.keadaan();
     u.camera.updateMatrixWorld(true);
@@ -81,7 +84,8 @@ await c.js(`(() => {
     return { t: Math.round(t), y: Math.round(scrollY), a: st.dataset.anchor, tahap: x.tahap, silang: +x.silang || 0, blend: x.blend ? 1 : 0,
       p: u.camera.position.toArray(), l: x.lihat, dir: d.toArray(), roll: Math.asin(Math.max(-1, Math.min(1, e[1]))) * 57.2958,
       tri: r.info.render.triangles, prog: r.info.programs?.length ?? null, tex: r.info.memory.textures, geo: r.info.memory.geometries, kosong: st.hasAttribute("data-kosong"), lewat: st.hasAttribute("data-lewat"), op: +getComputedStyle(st).opacity,
-      lum: S.thumb.lum, sd: S.thumb.sd, gb: S.thumb.gb, kartu, pembuka: !!tirai && +getComputedStyle(tirai).opacity > 0.1 };
+      lum: S.thumb.lum, sd: S.thumb.sd, gb: S.thumb.gb, kartu, pembuka: !!tirai && +getComputedStyle(tirai).opacity > 0.1,
+      loaf: S.adaLoaf ? Math.round((() => { const l = S.loaf; S.loaf = 0; return l; })()) : null };
   };
   const asli = r.render.bind(r);
   r.render = (sc, cam) => {

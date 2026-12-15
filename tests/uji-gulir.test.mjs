@@ -105,6 +105,17 @@ test("macet hanya dihitung di jam nyata", () => {
   assert.ok(!jenis(deteksi(f, { nyata: false })).has("macet"));
 });
 
+test("jeda render karena dunia diam bukan macet bila peramban tidak melaporkan bingkai animasi panjang", () => {
+  const jeda = (loaf) => bersih(30).map((b, k) => ({ ...b, t: k * 16 + (k > 10 ? 400 : 0), loaf: k === 11 ? loaf : 0 }));
+  assert.ok(!jenis(deteksi(jeda(0), { nyata: true })).has("macet"), "dunia diam terbaca macet");
+  assert.ok(jenis(deteksi(jeda(390), { nyata: true })).has("macet"), "macet sungguhan tidak ketahuan");
+  // laporan bingkai panjang yang tiba di bingkai terekam sesudahnya tetap dihitung
+  const telat = bersih(30).map((b, k) => ({ ...b, t: k * 16 + (k > 10 ? 400 : 0), loaf: k === 12 ? 390 : 0 }));
+  assert.ok(jenis(deteksi(telat, { nyata: true })).has("macet"), "laporan yang telat satu bingkai terlewat");
+  // peramban tanpa Long Animation Frame: tetap memakai jeda render saja
+  assert.ok(jenis(deteksi(jeda(null), { nyata: true })).has("macet"));
+});
+
 test("bandingkan dengan rujukan: babak salah, kamera tersangkut, benda hilang, gambar beda", () => {
   const rj = bersih(1)[0];
   const akhir = (u) => ({ ...rj, ...u });

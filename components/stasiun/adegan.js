@@ -104,6 +104,8 @@ export function geometri(o) {
 // jadi dinding, atap, dan sisi lempeng tidak melar.
 const PERIODE = { karpet: 1, papan: 1, lukis: 3, rumput: 2.5, batu: 3 };
 const ULANG = new Set(Object.keys(PERIODE));
+// ms: callback pemanas (isi, kota, peta, globe, lab) paling lambat dijalankan sesudah ini walau peramban tidak senggang
+const BATAS_SENGGANG = 400;
 
 // Ubin karpet 50 cm dipasang quarter-turn (tiap ubin diputar 90 derajat, Interface dan Forbo):
 // garis serat halus yang arahnya berganti per ubin, nat tipis di tepi ubin. Abu-abu terang, karena
@@ -489,7 +491,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       const t0 = performance.now();
       const potong = [];
       let mulai = t0;
-      const senggang = window.requestIdleCallback ?? ((f) => setTimeout(f, 50));
+      const senggang = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: BATAS_SENGGANG }) : setTimeout(f, 50));
       const lab = await bangunLabBertahap({ ramp: ramps.lab, daftar, kontak, arsip, hp }, () => {
         potong.push(performance.now() - mulai);
         return new Promise((r) => senggang(() => ((mulai = performance.now()), r())));
@@ -1289,8 +1291,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       renderer.shadowMap.needsUpdate = true;
       kotor = true;
       raf = requestAnimationFrame(bingkai);
-      // Sisanya satu per satu saat senggang: kota, peta, globe.
-      const senggang = window.requestIdleCallback ?? ((f) => setTimeout(f, 1500));
+      // Sisanya satu per satu saat senggang: kota, peta, globe. Senggang diberi batas waktu: selama halaman digulir terus,
+      // peramban jarang senggang, jadi tanpa batas pemanasan tertunda sampai pengunjung tiba di babaknya dan program kota
+      // dan lab dikompilasi di tengah gulir (uji gulir roda cepat 16 Des 2026: macet 576 ms di kebiasaan, 879 ms di lab).
+      const senggang = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: BATAS_SENGGANG }) : setTimeout(f, 1500));
       const lanjut = (sisa) =>
         senggang(async () => {
           if (dibuang || !sisa.length) return;

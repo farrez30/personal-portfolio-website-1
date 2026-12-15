@@ -39,9 +39,12 @@ const SEPATU = ["sneakerPutih", "sneakerPutih", "sneakerChunky", "boots", "loafe
 let GAYA = "b";
 export const aturGaya = (g) => { if (["a", "b", "c"].includes(g)) GAYA = g; };
 export const gayaKini = () => GAYA;
-let HZ_TOKOH = 24, UNGGAH_CEPAT = true, KANVAS_CPU = true;
-// kanvas 2D di memori CPU: unggah ke WebGL cukup salin memori; kanvas 2D di GPU harus disinkronkan dulu dan
-// memunculkan bingkai macet sekitar 90 ms
+let HZ_TOKOH = 24, UNGGAH_CEPAT = true, KANVAS_CPU = false;
+// Kanvas tokoh di GPU (16 Des 2026). Kanvas 2D di memori CPU (willReadFrequently) dirasterisasi perangkat lunak saat
+// diunggah: profil bab kampus pertama 63% di texSubImage2D, sekitar 6 ms per tokoh (2,7 ms di kanvas setengah). Kanvas
+// di GPU dilukis GPU dan diunggah GPU ke GPU (premultiplied, tanpa flipY: UNGGAH_CEPAT): kerja per bingkai bab kampus
+// turun dari 13 sampai 15 ms ke 6,6 sampai 9,8 ms. Catatan lama menyebut macet sekitar 90 ms di jalur GPU; dengan unggah
+// cepat itu tidak muncul di uji gulir nyata (scripts/uji-gulir.mjs, temuan macet mencatat program dan tekstur baru).
 export const aturKanvas = (cpu) => { KANVAS_CPU = cpu; };
 const anggaran = { waktu: -1, sisa: 3 };
 export const aturUnggah = (cepat) => { UNGGAH_CEPAT = cepat; };
