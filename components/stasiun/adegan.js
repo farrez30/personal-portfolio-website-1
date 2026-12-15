@@ -18,7 +18,7 @@ import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kota
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
-import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK } from "./lab.js";
+import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK, susunLab } from "./lab.js";
 import { rangkaStasiun, ZOOM_GLOBE } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota } from "./kota3d.js";
@@ -810,7 +810,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let nyalaLab = 0;
   let buka = null; // { i, arah, u0, t0 }
   const uBuka = (t) => (buka ? Math.min(1, Math.max(0, buka.u0 + (buka.arah * (t - buka.t0)) / (BUKA.total * 1000))) : 0);
-  const relLab = () => buatRel(tahap.lab?.susunan.rak.length ?? 7, tegak);
+  // Jumlah rak dihitung dari daftar proyek sejak awal, bukan dari lab yang sudah dibangun: dulu rel memakai 7 rak sampai lab
+  // selesai dibangun lalu pindah ke jumlah sebenarnya (8), dan kamera di ujung lorong melompat 1,2 m (uji gulir roda-cepat).
+  const jumlahRak = susunLab(daftar).rak.length;
+  const relLab = () => buatRel(tahap.lab?.susunan.rak.length ?? jumlahRak, tegak);
   // Pose sasaran babak kini: dorongan pelan, atau di modul lab posisi rel ditambah dekat loker.
   const sasaranDari = (tj, t) => {
     if (!tj.rel) return zoomPose(poseDalam(tj, geser));
