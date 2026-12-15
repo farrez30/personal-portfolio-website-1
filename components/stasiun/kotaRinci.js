@@ -8,8 +8,9 @@ import { KELAS, TINGGI_LANTAI } from "./kotaTata.js";
 import { titikDiTrek, susunKepala } from "./kotaLalin.js";
 
 export const TANAH = 1.4 - TINGGI_LANTAI;
-// Kolom atlas fasad (kota3d.js menggambarnya): kantor kaca, apartemen, rumah, menara, empat toko beratap kanopi.
-export const SEL = { kantor: 0, apartemen: 1, rumah: 2, menara: 3, toko: [4, 5, 6, 7], jumlah: 8 };
+// Kolom atlas fasad (kota3d.js menggambarnya): kantor kaca, apartemen, rumah, menara, empat toko beratap kanopi, lalu satu rupa
+// kedua untuk kantor (jendela pita), apartemen (balkon), menara (dinding kaca berkisi), dan rumah (pintu).
+export const SEL = { kantor: 0, apartemen: 1, rumah: 2, menara: 3, toko: [4, 5, 6, 7], kantorPita: 8, apartemenBalkon: 9, menaraKisi: 10, rumahPintu: 11, jumlah: 12 };
 // Baris atlas marka: putus-putus 5 m dari 12 m, zebra (batang 0,6 m dengan celah 0,6 m), garis penuh.
 export const BARIS_MARKA = { putus: 0, zebra: 1, penuh: 2, jumlah: 4 };
 export const PERIODE_PUTUS = 12;
@@ -161,8 +162,12 @@ export function susunRinci(tata, { sektor, diTapakSektor }) {
     const hh = hash(bi, 31);
     const lantai = Math.max(1, Math.round(b.badan / fh));
     const toko = SEL.toko[Math.floor(hash(bi, 32) * 4)];
-    const atas = b.tipe === "menara" ? SEL.menara : b.tipe === "gedung" ? (hh < 0.5 ? SEL.kantor : SEL.apartemen) : SEL.rumah;
-    const bawah = b.tipe === "rumah" ? SEL.rumah : b.tipe === "ruko" || hash(bi, 33) < 0.6 ? toko : SEL.kantor;
+    // rupa kedua per gedung (bukan per muka): satu gedung tidak mencampur dua rupa di lantai atasnya
+    const rupa = hash(bi, 51);
+    const atas = b.tipe === "menara" ? (rupa < 0.4 ? SEL.menaraKisi : SEL.menara)
+      : b.tipe === "gedung" ? (hh < 0.5 ? (rupa < 0.6 ? SEL.kantorPita : SEL.kantor) : rupa < 0.3 ? SEL.apartemenBalkon : SEL.apartemen)
+      : rupa < 0.4 ? SEL.rumahPintu : SEL.rumah;
+    const bawah = b.tipe === "rumah" ? atas : b.tipe === "ruko" || hash(bi, 33) < 0.6 ? toko : SEL.kantor;
     const adaBawah = b.tipe !== "rumah";
     const sisiFasad = [
       ["x", 1, sx, cz + sz / 2 + 0.1, cx],
@@ -262,6 +267,19 @@ export function susunRinci(tata, { sektor, diTapakSektor }) {
   }
 
   return r;
+}
+
+/** Mahkota menara dalam empat bentuk (40% satu kotak 0,6, 25% bertingkat, 20% lebar 0,88, 15% ramping dengan antena). Puncaknya selalu
+ *  di tengah jejak setinggi `b.mahkota`: hub sinyal dan drone membaca titik itu. Mengembalikan { kotak, batang } di koordinat dunia. */
+export function susunMahkota(b, bi, warna) {
+  const [cx, cz, sx, sz] = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, b.x1 - b.x0, b.z1 - b.z0];
+  const [dasar, m] = [TANAH + b.badan, b.mahkota];
+  const tumpuk = (f, y0, tinggi) => [cx, dasar + y0 + tinggi / 2, cz, sx * f, tinggi, sz * f, warna];
+  const h = hash(bi, 52);
+  if (h < 0.4) return { kotak: [tumpuk(0.6, 0, m)], batang: [] };
+  if (h < 0.65) return { kotak: [tumpuk(0.82, 0, m * 0.45), tumpuk(0.5, m * 0.45, m * 0.55)], batang: [] };
+  if (h < 0.85) return { kotak: [tumpuk(0.88, 0, m)], batang: [] };
+  return { kotak: [tumpuk(0.45, 0, m)], batang: [[cx, dasar + m + 3, cz, 0.4, 6, 0.4, WARNA.abu]] };
 }
 
 export const ukuranPohon = (jenis, d) => [[d, d, d], [0.9 * d, 1.5 * d, 0.9 * d], [0.7 * d, 1.45 * d, 0.7 * d], [0.9 * d, 0.55 * d, 0.9 * d]][jenis];
