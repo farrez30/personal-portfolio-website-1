@@ -140,11 +140,14 @@ const tunggu = async (fn, ms = 20000) => {
   return false;
 };
 // Rujukan: bingkai diam di anchor i sesudah digulir langsung dan dibiarkan menetap (kamera sudah selesai berpindah).
+// Rujukan diambil di posisi gulir yang sama dengan bingkai akhir (y), bukan di awal babak: modul lab dan babak lain yang
+// kameranya ikut gulir di dalam babak berbeda antara awal dan ujung babak, jadi rujukan di awal babak membuat bingkai akhir
+// yang benar terbaca "kamera tersangkut" dan "gambar beda" (16 Des 2026).
 const rujukan = {};
-const rujukanDi = async (nama) => {
-  if (rujukan[nama]) return rujukan[nama];
-  const i = titik.findIndex((x) => x.nama === nama);
-  await keBawah(yAnchor(i));
+const rujukanDi = async (nama, y) => {
+  const kunci = `${nama}@${y}`;
+  if (rujukan[kunci]) return rujukan[kunci];
+  await keBawah(y);
   let f;
   if (nyata) {
     await tidur(3500);
@@ -154,12 +157,12 @@ const rujukanDi = async (nama) => {
   } else {
     T0 += 1e6;
     for (let k = 0; k < 120; k++) {
-      f = await c.js(`window.__uji.langkah(${T0 + k * 200}, ${yAnchor(i)}, ${k * 200})`);
+      f = await c.js(`window.__uji.langkah(${T0 + k * 200}, ${y}, ${k * 200})`);
       if (k > 3 && !f.blend) break;
     }
     await c.js(`window.__stasiunUji.waktu(null); true`);
   }
-  return (rujukan[nama] = f);
+  return (rujukan[kunci] = f);
 };
 const potret = async (map, t) => {
   const berkas = `t${String(Math.round(t)).padStart(6, "0")}.jpg`;
@@ -266,7 +269,7 @@ if (ada("--uji-alat")) {
       const awal = r.bingkai.at(-1);
       await c.js(`window.__uji.pasang(${JSON.stringify(jenis)}); true`);
       const akhir = await gambarRusak(awal);
-      const rj = await rujukanDi(harap(akhir.y));
+      const rj = await rujukanDi(harap(akhir.y), akhir.y);
       temuan = temuan.concat(bandingkanRujukan(akhir, rj, harap(akhir.y)));
       await c.js(`window.__uji.cabut(); true`);
     }
@@ -297,7 +300,7 @@ for (const [nama, def] of Object.entries(daftar)) {
       Object.assign(akhir, nyata ? await c.js(`window.__uji.ambil(${akhir.t})`) : await gambarRusak(akhir));
     }
     const h = harap(akhir.y);
-    temuan = temuan.concat(bandingkanRujukan(akhir, await rujukanDi(h), h));
+    temuan = temuan.concat(bandingkanRujukan(akhir, await rujukanDi(h, akhir.y), h));
     if (jenisRusak) await c.js(`window.__uji.cabut(); true`);
   }
   if (foto) kontak(r.map, `${nama} (${hasil.mesin})`, bingkai, temuan, r.fotoMap);
