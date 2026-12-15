@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { susunKota, TANAH, MOBIL, dataMobil, posisiMobil } from "../components/stasiun/kota.js";
 import { buatKota } from "../components/stasiun/kota3d.js";
-import { faseLampu, bolehSeberang, SIKLUS, susunLalin, susunOrang, posisiOrang, gerbangLoop, sampel, titikDiTrek, DT_TABEL, jalankan, JENIS } from "../components/stasiun/kotaLalin.js";
+import { faseLampu, bolehSeberang, SIKLUS, susunLalin, susunOrang, posisiOrang, gerbangLoop, sampel, titikDiTrek, DT_TABEL, jalankan, JENIS, DURASI, skalaBatasTabel } from "../components/stasiun/kotaLalin.js";
 import { SEL, susunHalte } from "../components/stasiun/kotaRinci.js";
 import { diJalan } from "./kota-aturan.mjs";
 
@@ -282,4 +282,42 @@ test("lampu mobil: memakai matriks mobil, jumlahnya ikut mobil, dan lebih terang
   kota.aturSenja(1);
   assert.ok(kota.lampuMobil.material.color.r > siang + 0.3, "senja menaikkan terang lampu");
   assert.ok(kota.tanpaTepi.includes(kota.lampuMobil), "lampu tidak ikut garis tinta");
+});
+
+// Tabel simulasi berulang tiap DURASI detik dan kendaraan serta pejalan melompat ke awal di sana (pengukuran 15 Des 2026:
+// 144 dari 150 kendaraan pindah median 126 m dalam satu bingkai). Sambungannya disembunyikan dengan mengecilkan ke nol.
+test("batas tabel: skala nol tepat di sambungan, penuh di tengah, mulus, dan berulang", () => {
+  assert.equal(skalaBatasTabel(0), 0);
+  assert.equal(skalaBatasTabel(DURASI), 0);
+  assert.equal(skalaBatasTabel(DURASI * 3), 0);
+  assert.equal(skalaBatasTabel(DURASI / 2), 1);
+  assert.equal(skalaBatasTabel(DURASI + 300), 1, "berulang");
+  assert.ok(Math.abs(skalaBatasTabel(0.4) - skalaBatasTabel(DURASI - 0.4)) < 1e-9, "setangkup di dua sisi sambungan");
+  let lalu = skalaBatasTabel(0);
+  for (const t of langkah(0, 4, 1 / 60)) {
+    const f = skalaBatasTabel(t);
+    assert.ok(f >= lalu - 1e-12, "naik terus menjauhi sambungan");
+    assert.ok(f - lalu < 0.06, `tidak melonjak antarbingkai di ${t}`);
+    lalu = f;
+  }
+});
+
+test("batas tabel: semua kendaraan dan pejalan tak terlihat di sambungan, dan terlihat di tengah", () => {
+  const kota = buatKota({ bahanToon: new THREE.MeshBasicMaterial(), hp: false });
+  const m4 = new THREE.Matrix4();
+  const terlihat = (mesh) => {
+    let n = 0;
+    for (let i = 0; i < mesh.count; i++) n += Math.abs(m4.fromArray(mesh.instanceMatrix.array, i * 16).determinant()) > 1e-6;
+    return n;
+  };
+  for (const t of [DURASI - 0.02, DURASI, DURASI + 0.02]) {
+    kota.atur(t, 1);
+    assert.equal(terlihat(kota.mobil), 0, `mobil masih terlihat di ${t}`);
+    assert.equal(terlihat(kota.orang), 0, `pejalan masih terlihat di ${t}`);
+  }
+  const pos = kota.benang.geometry.attributes.position.array;
+  assert.ok(pos.every(Number.isFinite), "benang tetap terhingga di sambungan");
+  kota.atur(DURASI / 2, 1);
+  assert.equal(terlihat(kota.mobil), kota.mobil.count);
+  assert.equal(terlihat(kota.orang), kota.orang.count);
 });

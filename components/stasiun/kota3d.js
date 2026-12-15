@@ -9,7 +9,7 @@ import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometr
 import { susunKota, kulitGedung, dataMobil, posisiMobil, jumlahTampak, MOBIL, ATAP_KLIEN, TANAH } from "./kota.js";
 import { TURBIN, pusatRotor, sumberDiam, hubTerdekat, titikBenang, SUAR_KLIEN, BENANG, SENJA } from "./kotaHidup.js";
 import { ukuranPohon, SEL, susunHalte, kotakHalte } from "./kotaRinci.js";
-import { susunLalin, susunOrang, susunDrone, posisiOrang, posisiDrone, faseLampu } from "./kotaLalin.js";
+import { susunLalin, susunOrang, susunDrone, posisiOrang, posisiDrone, faseLampu, skalaBatasTabel } from "./kotaLalin.js";
 import { gambarAtlasFasad, gambarAtlasMarka, LEBAR_ATLAS, TINGGI_ATLAS } from "./kotaAtlas.js";
 import { buatAwan } from "./awan3d.js";
 
@@ -498,11 +498,12 @@ export function buatKota({ bahanToon, hp }) {
   // Lalu lintas, lampu, pejalan kaki, turbin, drone, dan benang sinyal pada waktu t detik dengan kepadatan 0..1.
   const atur = (t, padat, jaring = padat) => {
     const tampak = jumlahTampak(nMobil, padat);
+    const pudar = skalaBatasTabel(t);
     dMobil.forEach((m, j) => {
       const p = posisiMobil(m, t);
       q.setFromAxisAngle(sumbuY, p.ry);
       // pusat kendaraan naik mengikuti tingginya: roda tetap di atas aspal untuk semua jenis
-      m4.compose(v.set(p.posisi[0], p.posisi[1] + (m.skala[1] - 1) * (MOBIL.ukuran[1] / 2), p.posisi[2]), q, j < tampak ? sk.set(...m.skala) : nol);
+      m4.compose(v.set(p.posisi[0], p.posisi[1] + (m.skala[1] - 1) * (MOBIL.ukuran[1] / 2), p.posisi[2]), q, j < tampak ? sk.set(...m.skala).multiplyScalar(pudar) : nol);
       mobil.setMatrixAt(j, m4);
     });
     // hanya kendaraan yang tampak digambar (instance di luar `count` tidak diproses GPU); urutan sudah tersebar antar-lingkaran
@@ -516,7 +517,7 @@ export function buatKota({ bahanToon, hp }) {
       const p = posisiOrang(ow, j, t);
       q.setFromAxisAngle(sumbuY, p.ry);
       const ayun = p.bergerak ? Math.abs(Math.sin(t * 7 + j)) * 0.18 : 0;
-      m4.compose(v.set(p.x, TANAH - p.turun * 0.95 + ayun, p.z), q, j < nOrang ? sk.set(o.tinggi, o.tinggi, o.tinggi) : nol);
+      m4.compose(v.set(p.x, TANAH - p.turun * 0.95 + ayun, p.z), q, j < nOrang ? sk.set(o.tinggi, o.tinggi, o.tinggi).multiplyScalar(pudar) : nol);
       orang.setMatrixAt(j, m4);
     });
     orang.count = nOrang;
@@ -549,7 +550,9 @@ export function buatKota({ bahanToon, hp }) {
       dMobil.forEach((m, j) => {
         const p = posisiMobil(m, t).posisi;
         const a2 = [p[0], p[1] + 2.5, p[2]];
-        if (j < tampak) tulis(nHelai + j, a2, k.hub[hubTerdekat(k.hub, a2)].ujung, 0, 0.5, 0.3);
+        const ujung = k.hub[hubTerdekat(k.hub, a2)].ujung;
+        // di sambungan tabel mobil mengecil; benangnya ikut menyusut ke hub, bukan melompat bersama mobil
+        if (j < tampak) tulis(nHelai + j, a2.map((x, i) => ujung[i] + (x - ujung[i]) * pudar), ujung, 0, 0.5, 0.3);
       });
       gBenang.attributes.position.needsUpdate = true;
       gBenang.setDrawRange(0, (nHelai + tampak) * S * 2);

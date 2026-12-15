@@ -71,7 +71,7 @@ kerucut dan limas tanpa alas, trotoar dan bibir hanya dalam 400 m dari kampus.
 
 ## Batas yang diketahui
 
-- Tabel simulasi berulang tiap 600 detik; kendaraan melompat ke awal di sana (sesi yang dibuka lebih dari 10 menit).
+- Tabel simulasi berulang tiap 600 detik dan keadaan akhirnya tidak sama dengan awalnya (diukur 15 Des 2026: 144 dari 150 kendaraan pindah median 126 m dalam satu bingkai). Sambungannya disembunyikan: kendaraan, pejalan, dan benangnya mengecil ke nol 1 detik sebelum dan sesudah sambungan (`skalaBatasTabel`). Ini menyamarkan lompatan, bukan membuat putarannya mulus; satu "napas" kota tiap 10 menit tetap terlihat.
 - Kendaraan dari lingkaran berbeda yang berbagi jalan tidak saling menghindar di tikungan; lampu memisahkan arus lurus saja.
 - Sumber Indonesia untuk marka dan trotoar tidak terbaca; angkanya standar AS yang diskalakan.
 - Kendaraan tidak punya lampu rem dan lampu depan malam; pejalan hanya berayun naik-turun, tanpa animasi kaki.
