@@ -48,21 +48,23 @@ def simpan(nama, arr):
 
 
 def lukis(rng):
+    # Revisi 16 Des 2026 (keluhan Farrez "tekstur berbercak, jelek"): bercak frekuensi rendah dibuang, karena lembar
+    # look-dev kampus meminta tiga nada per bahan tanpa gradasi baru. Yang tersisa plester halus: butir cat dan sapuan
+    # kuas samar yang hanya terbaca dari dekat. Simpangan sekitar 0,02 (dulu 0,05 dengan bercak selebar 1 m).
     n = UKURAN
-    dasar = 0.88 + 0.22 * (derau_periodik(rng, n, 2, 6) - 0.5)
-    dasar += 0.12 * (derau_periodik(rng, n, 10, 40) - 0.5)
-    dasar += 0.34 * goresan(rng, n, 380, 70, 7, 0.0, 70)  # kuas lebar mendatar
-    dasar += 0.16 * goresan(rng, n, 500, 24, 3, 1.2, 80)  # sapuan pendek menyilang
-    dasar += 0.05 * (rng.random((n, n)) - 0.5)  # bintik cat
+    dasar = 0.93 + 0.025 * (derau_periodik(rng, n, 24, 80) - 0.5)
+    dasar += 0.07 * goresan(rng, n, 380, 70, 7, 0.0, 70)  # kuas lebar mendatar, samar
+    dasar += 0.02 * (rng.random((n, n)) - 0.5)  # butir cat
     return dasar
 
 
 def rumput(rng):
+    # Revisi 16 Des 2026: tanpa bercak awan (dulu 0,26 frekuensi 2 sampai 7 per ubin, terbaca noda di layar). Helai rumput
+    # pendek yang rapat dan samar, jadi tanah tetap satu nada dari jauh.
     n = UKURAN
-    dasar = 0.84 + 0.26 * (derau_periodik(rng, n, 2, 7) - 0.5)
-    dasar += 0.07 * (derau_periodik(rng, n, 14, 60) - 0.5)
-    dasar += 0.40 * goresan(rng, n, 2600, 16, 2, -np.pi / 2, 90)  # helai rumput tegak (dilukis berkerumun)
-    dasar += 0.04 * (rng.random((n, n)) - 0.5)
+    dasar = 0.92 + 0.02 * (derau_periodik(rng, n, 20, 80) - 0.5)
+    dasar += 0.14 * goresan(rng, n, 2600, 16, 2, -np.pi / 2, 90)  # helai rumput tegak
+    dasar += 0.02 * (rng.random((n, n)) - 0.5)
     return dasar
 
 
@@ -85,13 +87,13 @@ def batu(rng):
             sisa -= w
         x = rng.uniform(0, 60)
         for w in lebar_batu:
-            nilai = int(rng.uniform(200, 250))
+            nilai = int(rng.uniform(222, 246))
             for ox in (-n, 0, n):
                 d.rectangle([x + ox + 3, y + 3, x + ox + w - 3, y + tinggi - 3], fill=nilai)
             x += w
     a = np.asarray(img, dtype=float) / 255
     a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.6)), dtype=float) / 255
-    a += 0.09 * (derau_periodik(rng, n, 3, 12) - 0.5) + 0.12 * goresan(rng, n, 500, 50, 4, 0.2, 60) + 0.04 * (rng.random((n, n)) - 0.5)
+    a += 0.03 * goresan(rng, n, 500, 50, 4, 0.2, 60) + 0.02 * (rng.random((n, n)) - 0.5)
     return a
 
 

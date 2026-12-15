@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { readFileSync } from "node:fs";
-import { susunLantai, susun, batas, TABLET, RADAR, notaTerbang, GEDUNG, TINGGI, ATAP, DINDING, PODIUM, LEMBAH, LAPANGAN, JEMBATAN, kanalZ, gedungBabak, keSetempat, keDuniaGedung } from "../components/stasiun/lantai.js";
+import { susunLantai, susun, batas, TABLET, RADAR, notaTerbang, GEDUNG, TINGGI, DINDING, PODIUM, LEMBAH, LAPANGAN, JEMBATAN, kanalZ, gedungBabak, keSetempat, keDuniaGedung } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, naikPose as naikPoseDi, poseAnchor, poseJalur, poseAntara, poseDalam, GESER, TINGGI_CRANE, TERBANG, PUSAT_KAMPUS, gedungDi, titikTerbang } from "../components/stasiun/naskah.js";
 import { kulitGedung, batasKota, ATAP_KLIEN } from "../components/stasiun/kota.js";
 import { BIDANG_PETA, JAKARTA_PETA, TITIK_PETA, JAKARTA_BOLA, R_BUMI, rangkaStasiun, titikJendela, lajuOrbit, ORBIT_STASIUN, JENDELA_STASIUN } from "../components/stasiun/peta.js";
@@ -147,18 +147,11 @@ function kenaRuas(p, q, b) {
   return true;
 }
 
-// ---- Kampus (ADR 0040): terbang di atas atap, masuk lewat sisi terbuka, tidak menempel dinding ----
-// Cangkang gedung (dinding dan atap) dan tapak atapnya (separuh belakang, dengan jorok dan sela).
+// ---- Kampus (ADR 0040): masuk lewat sisi terbuka, tidak menempel dinding ----
+// Cangkang gedung (dinding dan tutup puncaknya; gedung tidak beratap sejak 16 Des 2026).
 const CANGKANG = BENDA.filter((o) => o.kel?.startsWith("gedung#") && o.bentuk === "kotak").map(batas);
-const tapakAtap = (G, sela = 0) => {
-  const p = [[-1, -G.d / 2 - ATAP.jorok - sela], [1, -G.d / 2 - ATAP.jorok - sela], [-1, ATAP.sampai + sela], [1, ATAP.sampai + sela]].map(([sx, z]) => keDuniaGedung(G, [sx * (G.w / 2 + ATAP.jorok + sela), 0, z]));
-  return { min: [Math.min(...p.map((q) => q[0])), 0, Math.min(...p.map((q) => q[2]))], max: [Math.max(...p.map((q) => q[0])), 0, Math.max(...p.map((q) => q[2]))] };
-};
-const diTapak = (p, t) => p[0] > t.min[0] && p[0] < t.max[0] && p[2] > t.min[2] && p[2] < t.max[2];
 const jarakKotak = (b, p) => Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k])));
-// Jarak aman: kamera tidak lebih dekat dari 0,15 m ke dinding atau atap (bidang dekat 0,05 m dan sela),
-// dan bila di atas tapak gedung tetapi di atas puncak dinding, sedikitnya 2 m di atas atap.
-const ATAP_AMAN = 2;
+// Jarak aman: kamera tidak lebih dekat dari 0,15 m ke dinding (bidang dekat 0,05 m dan sela).
 // `posisi(e)` = posisi kamera pada e; `nama` untuk pesan.
 function periksaCangkang(nama, posisi) {
   const salah = [];
@@ -166,9 +159,7 @@ function periksaCangkang(nama, posisi) {
     const p = posisi(e);
     if (!p || p[1] > 60) continue;
     const dekat = CANGKANG.find((b) => jarakKotak(b, p) < 0.15);
-    if (dekat) salah.push(`${nama} e=${e}: ${jarakKotak(dekat, p).toFixed(2)} m dari dinding atau atap di ${dekat.min.map((v) => v.toFixed(1))}`);
-    // tinggi diukur dari lantai gedung (teras 0 sampai 5,2 m)
-    for (const G of GEDUNG) if (diTapak(p, tapakAtap(G, 0.3)) && p[1] - G.h > TINGGI - 0.2 && p[1] - G.h < TINGGI + ATAP.tebal + ATAP_AMAN) salah.push(`${nama} e=${e}: ${(p[1] - G.h - TINGGI - ATAP.tebal).toFixed(2)} m di atas atap ${G.id}`);
+    if (dekat) salah.push(`${nama} e=${e}: ${jarakKotak(dekat, p).toFixed(2)} m dari dinding di ${dekat.min.map((v) => v.toFixed(1))}`);
   }
   return salah;
 }
@@ -181,11 +172,11 @@ test("kampus: kamera tidak pernah menempel dinding atau atap, dan di atas atap s
   for (const j of JALUR.filter((x) => !["serah-peta", "serah-globe", "zoom-satelit"].includes(x.jenis))) assert.deepEqual(periksaCangkang(j.nama, posisiJalur(j)), [], j.nama);
 });
 
-test("pemeriksa cangkang merah bila jalur melintas setinggi atap di atas gedung, atau menyerempet dinding", () => {
-  // garis lurus setinggi 0,8 m di atas puncak dinding, melintang di atas atap gedung ERP
+test("pemeriksa cangkang merah bila jalur menyeret puncak dinding, atau menyerempet dinding", () => {
+  // garis lurus 10 cm di atas tutup dinding belakang gedung ERP, sepanjang dinding itu
   const G = gedungBabak("kelangsungan");
-  const [p, q] = [keDuniaGedung(G, [-G.w, TINGGI + 0.8, -G.d / 4]), keDuniaGedung(G, [G.w, TINGGI + 0.8, -G.d / 4])];
-  assert.ok(periksaCangkang("rusak", (e) => p.map((v, k) => v + (q[k] - v) * e)).length > 0, "jalur yang menyeret atap tidak ketahuan");
+  const [p, q] = [keDuniaGedung(G, [-G.w / 2, TINGGI + 0.18, -G.d / 2 + 0.07]), keDuniaGedung(G, [G.w / 2, TINGGI + 0.18, -G.d / 2 + 0.07])];
+  assert.ok(periksaCangkang("rusak", (e) => p.map((v, k) => v + (q[k] - v) * e)).length > 0, "jalur yang menyeret puncak dinding tidak ketahuan");
   // menyusuri dinding samping 10 cm di dalamnya
   const [r, s] = [keDuniaGedung(G, [G.w / 2 - DINDING - 0.1, 1.5, -G.d / 2 + 1]), keDuniaGedung(G, [G.w / 2 - DINDING - 0.1, 1.5, G.d / 2])];
   assert.ok(periksaCangkang("rusak", (e) => r.map((v, k) => v + (s[k] - v) * e)).length > 0, "jalur yang menyerempet dinding tidak ketahuan");

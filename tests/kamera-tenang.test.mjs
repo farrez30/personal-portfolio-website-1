@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { ANCHOR_V5, JENIS, BATAS_SUDUT, BIDIKAN, bidikanGedung, ruangBidikan, sudutGedung, keNdc, poseAnchor, poseAntara, durasiAntara } from "../components/stasiun/naskah.js";
-import { GEDUNG, TINGGI, DINDING, ATAP, keSetempat } from "../components/stasiun/lantai.js";
+import { GEDUNG, keSetempat, dindingGedung } from "../components/stasiun/lantai.js";
 import { ukurSemua, BINGKAI, kuat } from "./ukur-kamera.mjs";
 
 const KAMPUS = new Set(["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus"]);
@@ -74,15 +74,9 @@ test("dua bidikan berurutan hanya berbeda yaw sebesar selisih utara dan selatan,
 });
 
 // Segmen kamera ke titik di dalam gedung, dihitung di koordinat setempat gedung (sisi terbuka di +z), terhadap dinding
-// belakang, dua dinding samping, dan atap merah separuh belakang.
+// belakang dan dua dinding samping (yang di sisi kamera dipotong; gedung tidak beratap).
 function terhalang(G, dari, ke) {
-  const { w, d } = G;
-  const kotak = [
-    [[-w / 2, 0, -d / 2], [w / 2, TINGGI, -d / 2 + DINDING]],
-    [[-w / 2, 0, -d / 2], [-w / 2 + DINDING, TINGGI, d / 2]],
-    [[w / 2 - DINDING, 0, -d / 2], [w / 2, TINGGI, d / 2]],
-    [[-w / 2 - ATAP.jorok, TINGGI, -d / 2 - ATAP.jorok], [w / 2 + ATAP.jorok, TINGGI + ATAP.tebal, 0]],
-  ];
+  const kotak = dindingGedung(G).map(({ kotak: [x0, x1, y0, y1, z0, z1] }) => [[x0, y0, z0], [x1, y1, z1]]);
   const a = keSetempat(G, dari);
   const b = keSetempat(G, ke);
   return kotak.some(([lo, hi]) => {
@@ -109,7 +103,7 @@ function titikIsi(G) {
   return hasil;
 }
 
-test("dari tiap bidikan sedikitnya 60% lantai isi terlihat, tidak tertutup atap atau dinding", () => {
+test("dari tiap bidikan sedikitnya 60% lantai isi terlihat, tidak tertutup dinding", () => {
   const ringkas = [];
   for (const [nama, bingkai] of BINGKAI) for (const G of GEDUNG) {
     const p = poseAnchor(ANCHOR_V5.findIndex((x) => x.id === G.id), bingkai.tegak);

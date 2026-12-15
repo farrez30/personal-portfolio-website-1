@@ -121,9 +121,9 @@ test("menara gerbang: suar amber di titik temu benang sinyal kota, tidak menabra
   const suar = BENDA.find((o) => o.kel?.startsWith("menara") && o.bahan === "lampu");
   const b = batas(suar);
   assert.ok(Math.abs(b.max[1] - SUAR_KLIEN[1]) < 1e-6 && Math.abs(suar.m[12] - SUAR_KLIEN[0]) < 1e-6 && Math.abs(suar.m[14] - SUAR_KLIEN[2]) < 1e-6, `suar di ${suar.m.slice(12, 15)}`);
-  // menara berdiri di atap gedung studio konten (penanda tinggi babak 4): lantai gedung di bawahnya, puncaknya di udara
+  // menara berdiri di teras belakang studio konten (penanda tinggi babak 4), di luar dinding belakangnya
   assert.equal(gedungDi([MENARA.x, MENARA.tiang, MENARA.z]), null, "puncak menara di udara di atas atap");
-  assert.equal(gedungDi([MENARA.x, gedungBabak("biaya").h + 1, MENARA.z]), gedungBabak("biaya"), "kaki menara di atas gedung studio konten");
+  assert.equal(gedungDi([MENARA.x, gedungBabak("biaya").h + 1, MENARA.z]), null, "kaki menara di teras belakang studio konten, di luar ruangan");
 });
 
 test("hero di atas kampus (5 sampai 16 m), di dalam tapak podium, menatap kanal di antara gedung pertama dan kedua", () => {
