@@ -479,3 +479,22 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 
 - `scripts/uji-tokoh-normal.mjs` melaporkan 3 sampai 5% tokoh jauh tanpa siluet. Penyebabnya bukan siluet: dada tokoh itu tertutup dinding 1,5 sampai 5 m di depannya (22 dari 22, dibuktikan sinar dari kamera ke titik dada). Lain kali, sebelum mengubah renderer karena sebuah ukuran meleset, cetak nilai mentah di titik yang gagal (di sini alfa normal 255, bukan 128) dan tembakkan sinar untuk melihat apa yang menutupnya; ukuran yang menghitung benda tak tampak harus membuangnya, bukan memaksa renderer menutupnya.
 - Siluet pass normal tidak lagi memakai tekstur kanvas: cakupannya dihitung di shader dari `PROFIL_SILUET`. Tekstur yang belum selesai diunggah terbaca (0, 0, 0, 1) dan akan menggambar seluruh papan sebagai kotak. Ini perbaikan defensif untuk "kotak persegi" yang sekali terlihat dan tidak bisa direproduksi dalam enam muat ulang.
+
+## 16 Des 2026, macet saat gulir: draw pertama, kota bertahap, AudioContext
+
+- **`compileAsync` tidak cukup.** ANGLE menautkan program dan menyusun `getUniforms` di draw pertama (100-300 ms per program). Tiap tahap
+  dibangun, dikompilasi, lalu dilatih: satu `gambarTahap` per benda dengan benda lain disembunyikan (`latih` di `adegan.js`), gedung di
+  balik loader, sisanya dicicil per callback senggang (~30 ms). `shadowMap.needsUpdate` dikembalikan sesudah latihan.
+- **Pemanasan lama bukan karena kerjanya berat, tapi karena menunggu.** `requestIdleCallback` dengan timeout 400 ms membuat tiap langkah
+  menunggu 400 ms selagi dunia dirender terus: kota 17 s, lab 35 s (gulir cepat tiba di 12 s). Timeout 24 ms: lab siap di ~11 s. Ukur
+  `info().panas.selesai` sebelum mengubah angka.
+- **Kota dibangun bertahap** (`buatKotaBertahap`, generator): satu `next()` per callback senggang (maks ~90 ms), `buatKota` tetap menjalankannya
+  sekaligus untuk jalur sinkron. Tes `tests/kota-bertahap.test.mjs`.
+- **AudioContext dibuat di gestur pertama menahan 90-240 ms** tepat saat pengunjung mulai menggulir (tombol End). Konteks dibuat dini saat
+  senggang (`praSiapkan`), tetap `suspended` sampai `buka()`.
+- **Detektor macet harus diuji dengan kasus rusak di jam nyata.** Laporan LoAF tiba beberapa bingkai telat dan `--rusak` tidak pernah
+  terpasang di jam nyata: detektor lama buta. Kini LoAF dicocokkan lewat waktunya, kerusakan dipasang 1,2 s sesudah gulir mulai.
+- **Menunda pemanasan selama gulir memperburuk.** Dicoba (tunda selama ada gulir <150 ms): langkah menumpuk dan macet pindah ke modul lab.
+  Dibuang.
+- Sisa yang diketahui: tombol End ditekan kurang dari ~6 s sesudah dunia siap masih bisa menahan satu bingkai ~400 ms (draw pertama
+  satu program atau unggah satu tekstur dari pemanasan yang masih jalan).

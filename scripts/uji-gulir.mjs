@@ -65,10 +65,10 @@ await c.js(`(() => {
   document.head.append(s);
   const kv = document.createElement("canvas"); kv.width = 16; kv.height = 10;
   const cx = kv.getContext("2d", { willReadFrequently: true });
-  const S = (window.__uji = { f: [], rekam: false, thumb: { gb: new Array(160).fill(0), lum: 0, sd: 0 }, rusak: null, loaf: 0 });
+  const S = (window.__uji = { f: [], rekam: false, thumb: { gb: new Array(160).fill(0), lum: 0, sd: 0 }, rusak: null, loaf: 0, loafs: [] });
   // Bingkai animasi panjang (Long Animation Frame) sejak bingkai terekam sebelumnya: jeda antar render karena dunia diam
   // (tidak digambar ulang) bukan macet; macet sungguhan selalu meninggalkan bingkai animasi yang panjang.
-  try { new PerformanceObserver((d) => { for (const e of d.getEntries()) S.loaf = Math.max(S.loaf, e.duration); }).observe({ type: "long-animation-frame" }); S.adaLoaf = true; } catch { S.adaLoaf = false; }
+  try { new PerformanceObserver((d) => { for (const e of d.getEntries()) { S.loaf = Math.max(S.loaf, e.duration); if (S.rekam) S.loafs.push([e.startTime, e.duration]); } }).observe({ type: "long-animation-frame" }); S.adaLoaf = true; } catch { S.adaLoaf = false; }
   const bingkai = (t, x) => {
     x = x || u.keadaan();
     u.camera.updateMatrixWorld(true);
@@ -229,7 +229,10 @@ async function jalankanNyata(nama, def) {
   await keBawah(rencana.mulai ?? 0);
   await tidur(3500);
   await tunggu(async () => !(await c.js(`window.__stasiunUji.keadaan().blend`)), 30000);
-  await c.js(`window.__uji.f.length = 0; window.__uji.rekam = true; true`);
+  await c.js(`window.__uji.f.length = 0; window.__uji.loafs.length = 0; window.__uji.rekam = true; true`);
+  // --rusak di jam nyata: kerusakan dipasang 1,2 detik sesudah gulir mulai (macet: satu render ditahan 400 ms). Tanpa ini
+  // --nyata --rusak macet tidak merusak apa pun dan detektor macet tidak pernah teruji (16 Des 2026).
+  if (jenisRusak) await c.js(`setTimeout(() => window.__uji.pasang(${JSON.stringify(jenisRusak)}), 1200); true`);
   await def.jalan(c, ctx);
   // tunggu kamera berhenti dan gulir diam
   await tidur(800);
@@ -238,6 +241,9 @@ async function jalankanNyata(nama, def) {
   const bingkai = await c.js(`(() => { window.__uji.rekam = false; return window.__uji.f.splice(0); })()`);
   const t0 = bingkai[0]?.t ?? 0;
   bingkai.forEach((b) => (b.t -= t0));
+  // laporan bingkai animasi panjang tiba terlambat (beberapa bingkai sesudahnya), jadi dicocokkan dengan jeda lewat waktunya
+  const loaf = await c.js(`window.__uji.adaLoaf ? window.__uji.loafs.splice(0) : null`);
+  loaf?.forEach((l) => (l[0] -= t0));
   const map = join(keluar, `${nama}-${W}`);
   const fotoMap = new Map();
   if (foto) {
@@ -245,7 +251,7 @@ async function jalankanNyata(nama, def) {
     const akhir = await c.js(`window.__uji.ambil(0)`);
     fotoMap.set(akhir.t, await potret(map, 99999));
   }
-  return { bingkai, fotoMap, map, langkah: 50, akhir: await c.js(`window.__uji.ambil(0)`) };
+  return { bingkai, fotoMap, map, langkah: 50, loaf, akhir: await c.js(`window.__uji.ambil(0)`) };
 }
 
 // ---- Jalankan ---------------------------------------------------------------------------------------------------
@@ -295,7 +301,7 @@ for (const [nama, def] of Object.entries(daftar)) {
   if (hanya && !hanya.includes(nama)) continue;
   const r = nyata ? await jalankanNyata(nama, def) : await jalankanBeku(nama, def, jenisRusak ? { langkah: Math.round(def.rusakLangkah ?? 12), lama: 3 } : null);
   const { bingkai } = r;
-  let temuan = deteksi(bingkai, { langkah: r.langkah, nyata, batas: def.batas });
+  let temuan = deteksi(bingkai, { langkah: r.langkah, nyata, batas: def.batas, loaf: r.loaf });
   // bingkai terakhir (kamera sudah diam) dibandingkan dengan rujukan di anchor yang seharusnya
   const akhir = nyata ? r.akhir : bingkai.at(-1);
   if (akhir) {

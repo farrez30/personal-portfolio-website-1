@@ -389,6 +389,11 @@ export function buatSuara({
   const api = {
     // Dipanggil dari gestur pengguna (pointerdown/keydown).
     buka,
+    // Membuat konteks lebih dulu, tanpa gestur: konteks lahir 'suspended' dan baru jalan di buka().
+    // Membuatnya di gestur pertama menahan utas utama 90-240 ms tepat saat pengunjung mulai menggulir.
+    praSiapkan() {
+      siapkan();
+    },
     // `lama` (detik, opsional): panjang gerak yang ditemani, supaya bunyinya ikut berhenti.
     mainkan(nama, lama) {
       const resep = RESEP[nama];
@@ -478,6 +483,10 @@ export function suara() {
     const buka = () => tunggal.buka();
     window.addEventListener("pointerdown", buka, { passive: true });
     window.addEventListener("keydown", buka);
+    // Saat peramban senggang, jauh sebelum gestur pertama (uji gulir 16 Des 2026: tombol End menahan 420-590 ms).
+    const dini = () => tunggal.praSiapkan();
+    if (window.requestIdleCallback) requestIdleCallback(dini, { timeout: 800 });
+    else setTimeout(dini, 800);
   }
   return tunggal;
 }

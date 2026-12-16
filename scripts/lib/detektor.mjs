@@ -76,7 +76,11 @@ export function deteksi(frames, opsi = {}) {
     // dunia diam tidak digambar ulang, jadi jeda antar bingkai terekam bisa panjang tanpa macet: bila peramban melaporkan
     // bingkai animasi panjang (f.loaf), macet hanya dihitung bila salah satunya sedikitnya 80% ambang
     // laporan bingkai panjang tiba sesudah bingkai itu selesai, jadi bisa tercatat di bingkai terekam berikutnya
-    const loaf = f.loaf == null ? null : Math.max(f.loaf, frames[k + 1]?.loaf ?? 0);
+    // opsi.loaf: daftar [mulai, lama] laporan Long Animation Frame di jam bingkai. Laporan tiba beberapa bingkai sesudah
+    // bingkainya, jadi dicocokkan lewat waktu: yang paling lama di antara laporan yang menumpang jeda ini.
+    const loaf = Array.isArray(opsi.loaf)
+      ? Math.max(0, ...opsi.loaf.filter(([m, d]) => m < f.t + 20 && m + d > lalu.t - 20).map(([, d]) => d))
+      : f.loaf == null ? null : Math.max(f.loaf, frames[k + 1]?.loaf ?? 0);
     if (opsi.nyata && dt > B.hitch && (loaf == null || loaf >= B.hitch * 0.8)) catat("macet", f, { dt: Math.round(dt), loaf: loaf ?? undefined, ...(f.prog != null && lalu.prog != null ? { prog: f.prog - lalu.prog, tex: f.tex - lalu.tex, geo: f.geo - lalu.geo } : {}) });
     const skala = Bf.satuan / dt; // ke "per 50 ms" supaya ambang sama untuk langkah uji 50 sampai 150 ms dan jam nyata
     const gantiTahap = f.tahap !== lalu.tahap;

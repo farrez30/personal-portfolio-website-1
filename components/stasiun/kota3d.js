@@ -255,8 +255,21 @@ function bahanMarka() {
 const WARNA_LENSA = { merah: 0xff6a55, kuning: 0xffd45a, hijau: 0x62e08a, mati: 0x4b4a5c };
 const WARNA_LENSA_AKTIF = [WARNA_LENSA.hijau, WARNA_LENSA.kuning, WARNA_LENSA.merah];
 
-export function buatKota({ bahanToon, hp }) {
+// Kota dibangun bertahap: tiap `yield` adalah titik henti antar tahap, supaya pemanggil yang membangunnya saat senggang
+// (adegan.js) menyela tiap tahap dan tidak menahan satu bingkai ratusan milidetik di tengah gulir (uji gulir --nyata,
+// 16 Des 2026: satu callback senggang 321 ms). `buatKota` menjalankan semua tahap sekaligus untuk pemanggil yang
+// membutuhkannya seketika dan untuk tes.
+export function buatKota(opsi) {
+  const tahap = buatKotaBertahap(opsi);
+  for (;;) {
+    const r = tahap.next();
+    if (r.done) return r.value;
+  }
+}
+
+export function* buatKotaBertahap({ bahanToon, hp }) {
   const k = susunKota();
+  yield;
   const kotak = kotakTanpaAlas();
   const limas = new THREE.ConeGeometry(0.72, 1, 4, 1, true);
   limas.rotateY(Math.PI / 4);
@@ -277,6 +290,7 @@ export function buatKota({ bahanToon, hp }) {
     ),
     ...k.pita.map(pita),
   ];
+  yield;
   // petak tanah: yang pertama seluas cakrawala, sisanya sedikit di atasnya
   const sudut = [];
   const warnaTanah = [];
@@ -298,6 +312,7 @@ export function buatKota({ bahanToon, hp }) {
   // datar() memutar urutan untuk pita; petak memakai urutan kolom (0, 1, 2, 2, 1, 3)
   tanah.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: nPetak * 6 }, (_, n) => Math.floor(n / 6) * 4 + [0, 1, 2, 2, 1, 3][n % 6]), 1));
   bagian.push(tanah);
+  yield;
   const { bawah, atas } = kulitGedung();
   const benda = (daftar) => gandakan(kotak, daftar, (o) => ({ t: o.m.slice(12, 15), s: o.ukuran, warna: o.warna }));
   bagian.push(benda(bawah));
@@ -306,9 +321,11 @@ export function buatKota({ bahanToon, hp }) {
   const halte = susunHalte(k.tata, lalin);
   bagian.push(gandakan(kotak, kotakHalte(halte), ([x, y, z, sx, sy, sz, warna]) => ({ t: [x, y, z], s: [sx, sy, sz], warna })));
 
+  yield;
   const diam = new THREE.Mesh(mergeGeometries(bagian), bahanToon);
   bagian.forEach((g) => g.dispose());
   diam.name = "kota";
+  yield;
 
   // Pelat di atas kantor, lantai 3, dan atap: disembunyikan selama kamera di dalam gedung.
   const kulitAtas = new THREE.Mesh(benda(atas), bahanToon);
@@ -334,6 +351,7 @@ export function buatKota({ bahanToon, hp }) {
   mobil.name = "mobil";
   // batas bola instance tidak dihitung ulang tiap bingkai; kota hanya digambar saat terlihat
   mobil.frustumCulled = false;
+  yield;
   const dMobil = Array.from({ length: nMobil }, (_, j) => dataMobil(j));
   dMobil.forEach((m, j) => mobil.setColorAt(j, w.set(m.warna)));
 
@@ -383,6 +401,7 @@ export function buatKota({ bahanToon, hp }) {
   orang.frustumCulled = false;
   ow.orang.forEach((o, j) => orang.setColorAt(j, w.set(o.warna)));
 
+  yield;
   // Fasad berjendela: dekal tegak di tiap muka gedung, satu draw call (bahanFasad).
   const sf = [];
   const uvf = [];
@@ -417,6 +436,7 @@ export function buatKota({ bahanToon, hp }) {
   const marka = new THREE.Mesh(geometriDekal(sm, uvm), bahanMarka());
   marka.name = "marka";
 
+  yield;
   // Lampu lalu lintas: tiga lensa per rumah sinyal, satu InstancedMesh; warna menyala mengikuti faseLampu().
   const kepala = k.kepala;
   const lensa = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ fog: true }), Math.max(1, kepala.length));
@@ -454,6 +474,7 @@ export function buatKota({ bahanToon, hp }) {
     }
   };
 
+  yield;
   // Benang sinyal: satu LineSegments. Bagian depan diam (antena ke suar klien dalam tiga helai,
   // atap gedung dan jangkar sektor ke antena terdekat), bagian belakang ikut mobil tiap bingkai.
   // Kilau putih mengalir dari pemilik ke antena lalu ke suar (atribut u, 0 di pemilik).
@@ -566,7 +587,9 @@ export function buatKota({ bahanToon, hp }) {
     bahanLampuKend.color.setScalar(0.5 + 0.5 * senja);
     bahanBenang.uniforms.warna.value.set(0x9fe0f5).lerp(w.set(0xd6f4ff), senja);
   };
+  yield;
   atur(0, 0.35);
+  yield;
   // awan serah terima ke peta (awan.js): gumpal berlapis dan kabut tipis di jalur kamera
   const awan = buatAwan({ satuan: 1000, pusat: ATAP_KLIEN.pusat, kabut: true });
   return { mesh: [diam, kulitAtas, mobil, lampuMobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang], diam, kulitAtas, mobil, lampuMobil, parkir, bilah, drone, orang, jendela, marka, lensa, benang, awan, tanpaTepi: [lampuMobil, jendela, marka, lensa, benang], atur, aturSenja, halte, jumlahOrang: ow.orang.length };

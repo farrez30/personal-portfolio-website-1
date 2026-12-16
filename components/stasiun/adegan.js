@@ -21,7 +21,7 @@ import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK, susunLab } from "./lab.js";
 import { rangkaStasiun, ZOOM_GLOBE } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
-import { buatKota } from "./kota3d.js";
+import { buatKota, buatKotaBertahap } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
@@ -105,7 +105,7 @@ export function geometri(o) {
 const PERIODE = { karpet: 1, papan: 1, lukis: 3, rumput: 2.5, batu: 3 };
 const ULANG = new Set(Object.keys(PERIODE));
 // ms: callback pemanas (isi, kota, peta, globe, lab) paling lambat dijalankan sesudah ini walau peramban tidak senggang
-const BATAS_SENGGANG = 400;
+const BATAS_SENGGANG = 24;
 
 // Ubin karpet 50 cm dipasang quarter-turn (tiap ubin diputar 90 derajat, Interface dan Forbo):
 // garis serat halus yang arahnya berganti per ubin, nat tipis di tepi ubin. Abu-abu terang, karena
@@ -384,9 +384,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const iRamai = ANCHOR_V5.findIndex((a) => a.id === "ramai");
   let kota = null;
   let bayangKota = false;
-  const bangunKota = () => {
-    if (kota) return kota;
-    kota = buatKota({ bahanToon: bahan.toon, hp });
+  const pasangKota = (k) => {
+    kota = k;
     for (const m of kota.mesh) {
       m.receiveShadow = !kota.tanpaTepi.includes(m);
       scene.add(m);
@@ -395,6 +394,24 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     scene.userData.awan = kota.awan.adegan;
     kotor = true;
     return kota;
+  };
+  const bangunKota = () => (kota ? kota : pasangKota(buatKota({ bahanToon: bahan.toon, hp })));
+  // Versi senggang: tiap tahap pembangunan kota di callback senggang sendiri (lihat kota3d.js buatKotaBertahap).
+  const bangunKotaBertahap = async (senggang) => {
+    const tahapKota = buatKotaBertahap({ bahanToon: bahan.toon, hp });
+    const potong = [];
+    for (;;) {
+      if (kota || dibuang) return; // dibutuhkan seketika oleh gulir (bangunKota) atau halaman ditutup
+      const t0 = performance.now();
+      const r = tahapKota.next();
+      potong.push(+(performance.now() - t0).toFixed(1));
+      if (r.done) {
+        if (!kota) pasangKota(r.value);
+        panas.kotaPotong = potong;
+        return;
+      }
+      await new Promise((selesai) => senggang(selesai));
+    }
   };
 
   // ---- Cahaya (previs dunia penuh, gaya terang) ------------------------------------------------
@@ -609,6 +626,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
 
   // Lapisan silang: bingkai tahap tujuan selama serah terima (dibuat saat pertama dipakai).
   let rtLapis = null;
+  const pastikanRtLapis = () => {
+    if (!rtLapis) rtLapis = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
+  };
   const info = { calls: 0, segitiga: 0, maksCalls: 0, bingkai: 0, pertama: {}, panas };
   // Satu tahap: pass normal + depth, pass warna ke target MSAA, lalu quad tepi ke `keluar`.
   // Selisih warna langit (linear) terhadap latar tahap, dihitung sekali per tahap.
@@ -695,6 +715,56 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.render(adeganLayar, kameraLayar);
     u.lapis.value = 0;
   };
+  // Render latihan (look-dev-3d.md bagian 3: "draw pertama masih 386 ms walau sudah compileAsync", ANGLE menyelesaikan
+  // program dan mengambil lokasi uniform saat gambar pertama). Tiap benda tahap digambar sekali ke target lapisan dengan
+  // frustum culling dimatikan, satu benda per callback senggang, jadi gambar pertama yang mahal terjadi selagi halaman
+  // diam dan bukan di tengah gulir (uji gulir --nyata 16 Des 2026: getUniforms 100 sampai 300 ms di bingkai pertama).
+  // `senggang` null: semua benda sekaligus (di balik loader). Benda yang sudah dilatih dilewati, jadi tahap yang
+  // bertambah isinya (kota dan isi gedung dibangun belakangan) cukup dilatih lagi untuk yang baru.
+  const dilatih = new WeakSet();
+  const latih = async (nama, senggang) => {
+    const t = tahap[nama];
+    if (!t || dibuang) return;
+    const sc = t.scene;
+    const hasil = (panas[nama] ??= {});
+    const potong = hasil.latih ?? [];
+    const berat = hasil.latihBerat ?? [];
+    const benda = sc.children.filter((o) => (o.isMesh || o.isGroup || o.isPoints || o.isLine) && !dilatih.has(o));
+    benda.forEach((o) => dilatih.add(o));
+    // beberapa benda ringan dalam satu callback senggang (paling lama ~30 ms), satu benda berat sendirian
+    let mulaiCallback = -Infinity;
+    for (const o of benda) {
+      if (dibuang) return;
+      if (senggang && performance.now() - mulaiCallback > 30) {
+        await new Promise((selesai) => senggang(selesai));
+        mulaiCallback = performance.now();
+      }
+      if (dibuang) return;
+      const t0 = performance.now();
+      const tampak = benda.map((x) => x.visible);
+      const culling = [];
+      // peta bayangan hanya diperbarui bila diminta (autoUpdate mati): gambar latihan hanya memuat satu benda, jadi
+      // permintaan yang tertunda dikembalikan supaya bingkai sungguhan yang memperbaruinya dengan adegan utuh
+      const sombra = renderer.shadowMap.needsUpdate;
+      o.traverse((m) => culling.push([m, m.frustumCulled]));
+      benda.forEach((x) => (x.visible = x === o));
+      culling.forEach(([m]) => (m.frustumCulled = false));
+      pastikanRtLapis();
+      try {
+        gambarTahap(nama, rtLapis, 0);
+      } finally {
+        benda.forEach((x, i) => (x.visible = tampak[i]));
+        culling.forEach(([m, c]) => (m.frustumCulled = c));
+        renderer.shadowMap.needsUpdate = sombra;
+        renderer.setRenderTarget(null);
+      }
+      const ms = performance.now() - t0;
+      potong.push(+ms.toFixed(1));
+      if (ms > 50) berat.push(`${o.name || o.type}:${Math.round(ms)}`);
+    }
+    hasil.latih = potong;
+    hasil.latihBerat = berat;
+  };
   // Bingkai pertama tiap tahap diukur sampai GPU selesai (hanya di mode uji: readPixels memaksa
   // antrean perintah dikerjakan), termasuk unggah tekstur yang belum dipanaskan.
   const piksel = new Uint8Array(4);
@@ -724,7 +794,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // Lapisan kedua: tahap tujuan saat silang, atau isi modul lab yang tampak lewat kaca jendela stasiun (portal).
     const lapisPose = p.silang ?? p.portal?.pose;
     if (lapisPose && tahap[lapisPose.tahap]) {
-      if (!rtLapis) rtLapis = new THREE.WebGLRenderTarget(rtWarna.width, rtWarna.height, { type: tipeWarna, depthBuffer: false });
+      pastikanRtLapis();
       const u = quad.material.uniforms;
       u.portal.value.w = 0;
       pasang(lapisPose);
@@ -1291,6 +1361,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       if (indeks === iPenutup) await panaskan("globe");
       if (indeks === iLab) await panaskan("lab");
       await kompilasi();
+      // gambar pertama tiap benda gedung yang mahal diambil sekarang, di balik loader
+      await latih("gedung", null);
       renderer.shadowMap.needsUpdate = true;
       kotor = true;
       raf = requestAnimationFrame(bingkai);
@@ -1308,18 +1380,41 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         async () => {
           if (tanpaIsi) return;
           const h = await muatIsi();
-          for (const f of h.antrean()) await new Promise((r) => senggang(() => { f(); kotor = true; r(); }));
+          const potong = [];
+          for (const f of h.antrean()) await new Promise((r) => senggang(() => { const t0 = performance.now(); f(); potong.push(+(performance.now() - t0).toFixed(1)); kotor = true; r(); }));
+          const t1 = performance.now();
           await kompilasiIsi();
+          panas.isi = { potong, kompilasi: +(performance.now() - t1).toFixed(1) };
+          await latih("gedung", senggang);
+          (panas.selesai ??= {}).isi = Math.round(performance.now());
         },
         async () => {
           if (kota) return;
-          bangunKota();
+          const t0 = performance.now();
+          await bangunKotaBertahap(senggang);
           aturKota(sekarang(), false);
+          const t1 = performance.now();
           await kompilasi();
+          panas.kota = { bangun: +(t1 - t0).toFixed(1), kompilasi: +(performance.now() - t1).toFixed(1) };
+          await latih("gedung", senggang);
+          (panas.selesai ??= {}).kota = Math.round(performance.now());
         },
-        () => panaskan("peta"),
-        () => panaskan("globe"),
-        () => panaskan("lab"),
+        // tiap tahap dilatih sesudah dibangun dan dikompilasi, urut dari yang paling dulu dilihat pengunjung
+        async () => {
+          await panaskan("peta");
+          await latih("peta", senggang);
+          (panas.selesai ??= {}).peta = Math.round(performance.now());
+        },
+        async () => {
+          await panaskan("globe");
+          await latih("globe", senggang);
+          (panas.selesai ??= {}).globe = Math.round(performance.now());
+        },
+        async () => {
+          await panaskan("lab");
+          await latih("lab", senggang);
+          (panas.selesai ??= {}).lab = Math.round(performance.now());
+        },
       ]);
     },
     keAnchor,
