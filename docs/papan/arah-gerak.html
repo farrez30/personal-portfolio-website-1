@@ -1,0 +1,84 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Papan arah: navigasi, tempo, kontras, diorama</title>
+<style>
+:root{--b:#1d1b24;--t:#ece8e1;--m:#a9a39a;--a:#e8715a;--k:#2c2a36;--ok:#7bc47f}
+*{box-sizing:border-box}body{margin:0;background:var(--b);color:var(--t);font:16px/1.5 system-ui,sans-serif;padding:32px;max-width:1180px;margin:auto}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:21px;margin:44px 0 6px;border-top:1px solid #3a3744;padding-top:24px}h3{margin:0 0 6px;font-size:17px}
+p{margin:6px 0;color:var(--m);max-width:80ch}.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.k{background:var(--k);border-radius:10px;padding:16px;border:2px solid transparent}.k.rek{border-color:var(--a)}
+.tag{display:inline-block;font:12px ui-monospace,monospace;background:#3a3744;border-radius:4px;padding:2px 7px;margin-right:6px;color:var(--t)}
+.rek .tag.r{background:var(--a);color:#1d1b24}ul{margin:6px 0;padding-left:20px}li{margin:3px 0}.p{color:var(--ok)}.n{color:#e58b8b}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #3a3744;padding:7px 8px;text-align:left;font-size:14px}th{color:var(--m);font-weight:500}
+img{max-width:100%;border-radius:8px;display:block}svg{width:100%;height:auto;background:#24222d;border-radius:8px}
+a{color:#9cc4ff}small{color:var(--m)}
+</style>
+<h1>Papan arah: navigasi, tempo, kontras, diorama</h1>
+<p>Untuk Farrez, 16 Des 2026. Pembaca utama: rekruter 1–2 menit. Tiap bagian: opsi, plus minus, rekomendasi saya, dan label bukti (terbukti / dari baca kode / dugaan).</p>
+
+<h2>1. Temuan inti: kenapa terasa lambat</h2>
+<div class="g"><div class="k"><h3>Terbukti dari kode (naskah.js)</h3>
+<table><tr><th>Pindah</th><th>Sekarang</th></tr>
+<tr><td>Bab ke bab (gedung)</td><td><b>5,6 s</b></td></tr><tr><td>Kampus</td><td><b>6 s</b></td></tr>
+<tr><td>Kota → peta</td><td>4 s</td></tr><tr><td>Peta → globe</td><td>3 s</td></tr>
+<tr><td>Total gerbang → penutup</td><td><b>55 s</b></td></tr></table>
+<p>Penyebab: batas kecepatan sudut 24°/s (BATAS_SUDUT) yang dulu dipasang agar gerak “tenang”. Gulir cepat dipadatkan jadi 0,3–1,2 s per ruas, jadi kamera berlari mengejar dan terasa aneh.</p></div>
+<div class="k"><h3>Angka dari riset (label)</h3>
+<ul><li>NN/g: animasi UI di atas 500 ms terasa menyeret <small>(terbukti)</small></li>
+<li>fullPage.js bawaan 700 ms; demo GSAP 1,25 s <small>(terbukti, dokumentasi)</small></li>
+<li>Galeri teruji di bank (discography): 0,46–1,05 s <small>(dari baca kode)</small></li>
+<li>Tidak ada sumber untuk durasi kamera 3D optimal <small>(celah, jujur)</small></li>
+<li>Usul: <b>0,8 s</b>, kurva ease-out kuat cubic-bezier(0.32,0.72,0,1) <small>(dugaan, ditera di pane)</small></li></ul></div></div>
+
+<h2>2. Bentuk navigasi</h2>
+<svg viewBox="0 0 1100 250" role="img" aria-label="Tiga opsi navigasi">
+<g font-size="15" fill="#ece8e1" font-family="system-ui"><text x="20" y="28" font-weight="700">A. Gulir bebas, kamera mengikuti (sekarang)</text>
+<text x="380" y="28" font-weight="700">B. Gulir per bab + peta lompat (gabungan)</text><text x="760" y="28" font-weight="700">C. Hanya menu/peta (ala game)</text></g>
+<g fill="none" stroke="#a9a39a" stroke-width="2"><path d="M40 60v150"/><path d="M60 70h60M60 110h60M60 150h60M60 190h60"/></g>
+<text x="130" y="140" fill="#a9a39a" font-size="13">tiap bab 5,6 s, gulir cepat</text><text x="130" y="158" fill="#a9a39a" font-size="13">dikejar kamera (aneh)</text>
+<g stroke="#e8715a" stroke-width="2" fill="#2c2a36"><rect x="400" y="55" width="70" height="40" rx="6"/><rect x="480" y="55" width="70" height="40" rx="6"/><rect x="560" y="55" width="70" height="40" rx="6"/><rect x="640" y="55" width="70" height="40" rx="6"/></g>
+<path d="M435 100v35M515 100v35M595 100v35M675 100v35" stroke="#a9a39a" stroke-dasharray="4"/>
+<rect x="400" y="140" width="310" height="34" rx="17" fill="#3a3744" stroke="#e8715a"/><text x="470" y="162" fill="#ece8e1" font-size="13">peta kecil: ● ● ● ● ● ● (selalu tampak)</text>
+<text x="400" y="200" fill="#a9a39a" font-size="13">1 gestur = 1 bab, 0,8 s. Peta atau tombol: lompat langsung.</text>
+<g stroke="#a9a39a" stroke-width="2" fill="#2c2a36"><circle cx="800" cy="110" r="26"/><circle cx="880" cy="80" r="22"/><circle cx="940" cy="140" r="22"/><circle cx="860" cy="180" r="22"/><circle cx="1000" cy="90" r="22"/></g>
+<path d="M826 105l32-18M900 88l38 40M916 150l-38 22" stroke="#a9a39a"/>
+<text x="770" y="226" fill="#a9a39a" font-size="13">pilih tujuan, tidak ada gulir panjang</text></svg>
+<div class="g" style="margin-top:14px">
+<div class="k"><h3><span class="tag">A</span>Gulir bebas (perbaiki tempo saja)</h3><ul><li class="p">Perubahan paling kecil</li><li class="n">Gulir cepat tetap sulit dikendalikan; rekruter tak punya peta</li></ul><p>Nilai 5/10.</p></div>
+<div class="k rek"><h3><span class="tag r">B</span>Gulir per bab + peta lompat (rekomendasi)</h3><ul><li class="p">Satu gestur = satu bab, 0,8 s, tanpa bab terlewat</li><li class="p">Peta selalu tampak: jalan keluar yang disyaratkan NN/g</li><li class="p">Mesin kamera, rantai anchor, dan <code>keAnchor</code> sudah ada</li><li class="n">Perlu modul gestur baru (algoritma envelope trackpad dari discography, ditulis ulang)</li><li class="n">HP: tetap gulir biasa agar tidak dibajak</li></ul><p>Nilai 8/10, keyakinan sedang. Syarat: reduced-motion potong instan, keyboard jalan, hash/back hidup.</p></div>
+<div class="k"><h3><span class="tag">C</span>Hanya menu ala game</h3><ul><li class="p">Paling cepat mencapai tujuan</li><li class="n">Membuang cerita berurutan dan sebagian kerja; tidak ada sumber pemenang yang membuktikan pola ini</li></ul><p>Nilai 6/10, keyakinan rendah.</p></div></div>
+
+<h2>3. Tempo pindah bab (usulan)</h2>
+<svg viewBox="0 0 1100 170"><g font-size="14" fill="#ece8e1" font-family="system-ui">
+<text x="20" y="30">Sekarang</text><rect x="120" y="14" width="900" height="22" fill="#e58b8b"/><text x="1030" y="30">5,6 s</text>
+<text x="20" y="75">Usulan</text><rect x="120" y="59" width="128" height="22" fill="#7bc47f"/><text x="262" y="75">0,8 s (6,8× lebih cepat)</text>
+<text x="20" y="120">Lompat jauh</text><rect x="120" y="104" width="190" height="22" fill="#7bc47f"/><text x="324" y="120">1,2 s, lewat peta, tanpa singgah di tiap bab</text>
+<text x="20" y="155" fill="#a9a39a">Teks bab: masuk 250 ms, keluar 150 ms. Gerak dikurangi: potong instan atau pudar kurang dari 200 ms.</text></g></svg>
+<p>Gulir cepat: input dikunci selama transisi, satu niat arah ditampung di 30–40% akhir, jadi terasa diteruskan, bukan ditelan (pola GSAP Observer, terbukti dokumentasi). Batas kecepatan sudut 24°/s dicabut untuk gerak antar bab; risiko mual dijaga lewat pitch tetap, tanpa roll, ease halus, dan opsi gerak dikurangi.</p>
+
+<h2>4. Kontras teks</h2>
+<div class="g"><div class="k"><h3>Sekarang: bab Data di atas kota</h3><img src="img/kota-sekarang.png" alt="">
+<p>Kabut radial gelap sudah ada tapi teks jatuh di atas gedung warna-warni. Belum diukur per bab.</p></div>
+<div class="k"><h3>Usulan</h3><ul><li>Panel atau scrim 55–70% gelap di balik blok teks, tidak lagi kabut radial lembut</li>
+<li>Kamera menyisakan ruang tenang (copy space) untuk teks tiap bab</li>
+<li>Ukur kontras di bingkai terburuk tiap bab, target 4,5:1 isi dan 3:1 judul, dicatat di laporan uji</li>
+<li>Tanpa <code>backdrop-filter</code> yang dianimasikan (berkedip, mahal di HP)</li></ul><p>Sumber: NN/g Text Over Images, WCAG G18, pola MacBook Pro di bank.</p></div></div>
+
+<h2>5. Arah visual kampus dan kota</h2>
+<div class="g"><div class="k"><h3>Kampus sekarang</h3><img src="img/kampus-sekarang.png" alt=""><p>Rapi tapi polos: dinding datar, sedikit benda, cahaya sama rata.</p></div>
+<div class="k"><h3>Bab 03 sekarang</h3><img src="img/biaya-sekarang.png" alt=""><p>Contoh ruang yang sudah lebih berisi.</p></div></div>
+<div class="g" style="margin-top:14px">
+<div class="k rek"><h3><span class="tag r">V1</span>Berisi: satu fokus hidup per bab (rekomendasi)</h3><ul>
+<li>Jendela menyala hangat, satu lampu aksen, bayangan kontak di kaki benda</li><li>Gerak ambient murah: angin di pohon, mobil dan tokoh kecil berulang, partikel</li>
+<li>Satu warna aksen per bab, 70% permukaan tetap polos, satu benda cerita yang bersinar</li><li>Dimatikan saat gerak dikurangi</li></ul>
+<p>Rujukan: <a href="https://www.awwwards.com/brunos-portfolio-case-study.html">Bruno Simon</a> (cuaca dan ambient), Monument Valley (palet terbatas), Townscaper (jendela hangat), Mini Motorways (kendaraan hidup).</p><p>Nilai 8/10. Risiko: beban GPU di HP, jadi diukur.</p></div>
+<div class="k"><h3><span class="tag">V2</span>Warna dan kontras lebih berkarakter</h3><ul><li>Palet per bab (satu dominan hangat + satu aksen) dengan siang/malam bergantian</li><li>Detail tidak ditambah</li></ul><p>Nilai 6/10. Aman tapi masih bisa terasa polos.</p></div>
+<div class="k"><h3><span class="tag">V3</span>Tekstur lukis tangan lebih kuat</h3><ul><li>Tekstur kertas, goresan tinta tebal</li></ul><p>Nilai 5/10, keyakinan rendah: gaya datar isometrik pernah kamu tolak "terlalu seperti diagram".</p></div></div>
+
+<h2>6. Rencana kerja bila disetujui</h2>
+<ol><li>Tempo: durasi antar bab 0,8 s, batas sudut dicabut, rantai anchor disesuaikan, tes naskah diperbarui</li>
+<li>Gestur satu-bab-satu-gerakan (envelope trackpad), keyboard, hash, reduced-motion, HP tetap gulir biasa</li>
+<li>Peta lompat (komponen bersama, <code>aria-current</code>, target 44 px)</li>
+<li>Kontras: panel teks, copy space kamera, ukur per bab</li>
+<li>Diorama V1 per bab, dibatasi anggaran GPU</li>
+<li>Uji: lembar bingkai per transisi, durasi terukur, gulir cepat dan balik arah, kontras per bab, desktop dan HP</li></ol>
+<p><small>Celah jujur: tidak ada sumber durasi kamera 3D optimal; pola gabungan snap + peta tidak terdokumentasi di situs pemenang; semua angka ditera di pane.</small></p>
+</html>

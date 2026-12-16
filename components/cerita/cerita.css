@@ -241,19 +241,17 @@
   z-index: 2;
 }
 
-/* Teks bab menempel di kiri bawah dengan kabut gelap di belakangnya, bukan kartu. */
+/* Teks bab di atas panel gelap berpinggir halus. Dulu kabut radial lembut; diukur 16 Des 2026 (scripts/ukur-kontras.mjs)
+   teks isi jatuh ke kontras 1,0 sampai 1,2 di atas tanah dan dinding terang, jadi panel dengan alfa cukup
+   (WCAG G18: 4,5 untuk isi, 3 untuk judul besar, diukur di piksel terang terburuk). Tanpa backdrop-filter. */
 .cerita-kerja--dunia .bab__teks::before {
   content: "";
   position: absolute;
-  inset: -40% -60% -30% -40%;
+  inset: -22px -28px -22px -28px;
   z-index: -1;
-  background: radial-gradient(ellipse at 30% 60%, rgb(11 10 9 / 0.88), rgb(11 10 9 / 0.62) 50%, transparent 78%);
-  /* Gradien elips belum habis di tepi kotaknya dan meninggalkan garis tegak di panel; tepinya
-     dipudarkan dengan masker supaya kabut tidak pernah berujung tajam. */
-  mask-image:
-    linear-gradient(to right, transparent, #000 12%, #000 78%, transparent),
-    linear-gradient(to bottom, transparent, #000 12%, #000 82%, transparent);
-  mask-composite: intersect;
+  border-radius: 16px;
+  background: rgb(14 13 18 / 0.84);
+  box-shadow: 0 0 0 1px rgb(236 232 225 / 0.08), 0 18px 48px rgb(0 0 0 / 0.28);
   pointer-events: none;
 }
 
@@ -264,7 +262,7 @@
 }
 
 .cerita-kerja--dunia .bab__nomor {
-  color: #f2897f;
+  color: #ffc4ba;
   text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
 }
 

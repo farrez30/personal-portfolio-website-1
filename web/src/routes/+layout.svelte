@@ -31,12 +31,15 @@
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 		gsap.registerPlugin(ScrollTrigger);
 		const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, anchors: true });
+		// gulir per bab dan peta lompat (lompat.js) memakai scrollTo milik Lenis ini
+		/** @type {any} */ (globalThis).__lenis = lenis;
 		lenis.on('scroll', ScrollTrigger.update);
 		/** @param {number} t */
 		const detak = (t) => lenis.raf(t * 1000);
 		gsap.ticker.add(detak);
 		gsap.ticker.lagSmoothing(0);
 		return () => {
+			delete (/** @type {any} */ (globalThis).__lenis);
 			gsap.ticker.remove(detak);
 			lenis.destroy();
 		};

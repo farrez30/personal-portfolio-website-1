@@ -479,7 +479,13 @@ export function buatSuara({
 let tunggal = null;
 export function suara() {
   if (!tunggal && typeof window !== "undefined") {
-    tunggal = buatSuara({ kurangiGerak: matchMedia("(prefers-reduced-motion: reduce)").matches });
+    // Peramban yang dikemudikan skrip (?uji-stasiun, navigator.webdriver) selalu bisu: uji gulir dan perekam berjalan
+    // berjam-jam di PC yang sama dengan pemiliknya, dan room tone modul lab terdengar sebagai dengung (16 Des 2026).
+    const otomatis = location.search.includes("uji-stasiun") || navigator.webdriver === true;
+    tunggal = buatSuara({
+      kurangiGerak: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ...(otomatis ? { simpanan: { getItem: () => "1", setItem() {} } } : {})
+    });
     const buka = () => tunggal.buka();
     window.addEventListener("pointerdown", buka, { passive: true });
     window.addEventListener("keydown", buka);

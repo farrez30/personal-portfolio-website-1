@@ -170,3 +170,17 @@ test("skenario: jalur masuk akal dan mencakup lambat, cepat, lompatan, End, bola
   for (const n of ["roda-cepat", "tombol-end", "bolak-balik", "henti-tengah"]) assert.ok(SKENARIO_NYATA[n], n);
   for (const k of ["kosong", "kilat", "lompat", "roll", "kartu", "tirai", "babak", "benda"]) assert.ok(RUSAK[k], k);
 });
+
+test("kamera yang melaju cepat dan mulus (tanpa lonjakan) bukan potongan; lonjakan mendadak dari diam tetap potongan", () => {
+  const sudut = (d) => [Math.sin((d * Math.PI) / 180), 0, -Math.cos((d * Math.PI) / 180)];
+  // putaran per bingkai 50 ms naik pelan 1, 3, 6, 10, 13, 15 derajat (kumulatif), lalu turun: tidak ada lompatan mendadak
+  const langkah = [0, 0, 1, 3, 6, 10, 13, 15, 13, 10, 6, 3, 1, 0, 0];
+  let d = 0;
+  const mulus = bersih(langkah.length, (k) => {
+    d += langkah[k];
+    return { dir: sudut(d) };
+  });
+  assert.ok(!jenis(deteksi(mulus, { langkah: 50 })).has("kamera-lompat"), "mulus");
+  const lonjak = bersih(30, (k) => (k >= 15 ? { dir: sudut(13) } : {}));
+  assert.ok(jenis(deteksi(lonjak, { langkah: 50 })).has("kamera-lompat"), "13 derajat dari diam dalam satu bingkai");
+});

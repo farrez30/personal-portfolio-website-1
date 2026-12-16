@@ -151,7 +151,7 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   const i = ANCHOR_V5.findIndex((a) => a.id === "dorongan");
   assert.equal(durasiAntara(i, i + 1), ANCHOR_V5[i].durasi);
   assert.equal(durasiAntara(i + 1, i), ANCHOR_V5[i].durasi);
-  assert.equal(durasiAntara(0, 5), 1.2);
+  assert.equal(durasiAntara(0, 5), BATAS_KAMPUS);
   assert.equal(durasiAntara(i, i + 1, true), 0);
   assert.equal(durasiAntara(-1, 0), 0);
   // serah terima ke peta dan ke globe memakai durasinya; keluar ke anchor tanpa dunia: potongan
@@ -163,13 +163,13 @@ test("durasi perpindahan: satu langkah memakai durasi keluar, lompatan dibatasi,
   assert.equal(durasiAntara(rm + 3, rm + 2), 5.5);
   // lompatan melewati serah terima peta atau globe: potongan
   assert.equal(durasiAntara(rm, rm + 2), 0);
-  // kebiasaan ke ramai (kampus, 6 s): serah terima makro memakai durasinya sendiri, melewati batas di dalam gedung
-  assert.equal(durasiAntara(rm - 1, rm), 6);
-  assert.equal(durasiAntara(rm, rm - 1), 6);
+  // kebiasaan ke ramai (kampus, 3 s): serah terima makro memakai durasinya sendiri, melewati batas di dalam gedung
+  assert.equal(durasiAntara(rm - 1, rm), 3);
+  assert.equal(durasiAntara(rm, rm - 1), 3);
   // lompatan yang melewati serah terima antarskala: potongan, bukan blend lurus menembus dinding
   assert.equal(durasiAntara(rm - 3, rm), 0);
   assert.equal(durasiAntara(rm, 2), 0);
-  assert.equal(durasiAntara(rm - 3, rm - 1), 1.2);
+  assert.equal(durasiAntara(rm - 3, rm - 1), BATAS_KAMPUS);
   for (let a = 0; a < ANCHOR_V5.length; a++) for (let b = 0; b < ANCHOR_V5.length; b++) {
     const makro = Math.abs(a - b) === 1 && JENIS[ANCHOR_V5[Math.min(a, b)].keluar].makro;
     const batas = JENIS[ANCHOR_V5[Math.min(a, b)].keluar].kampus ? BATAS_KAMPUS : BATAS_DALAM;
