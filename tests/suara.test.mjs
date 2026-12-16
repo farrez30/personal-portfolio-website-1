@@ -139,6 +139,19 @@ test("sebelum gestur pertama tidak ada suara dan tidak ada konteks", () => {
   assert.equal(s.mainkan("tombol"), false);
 });
 
+test("praSiapkan membuat konteks tanpa gestur, tetap diam sampai buka() dan tidak membuatnya dua kali", () => {
+  const s = buatSuara({ Konteks: KonteksPalsu, simpanan: simpanan(), acak: () => 0.5 });
+  s.praSiapkan();
+  assert.ok(s.konteks, "konteks sudah ada sebelum gestur");
+  const dibuat = KonteksPalsu.terakhir;
+  s.konteks.state = "suspended";
+  assert.equal(s.mainkan("tombol"), false, "suspended: belum ada bunyi");
+  s.buka();
+  assert.equal(KonteksPalsu.terakhir, dibuat, "buka() memakai konteks yang sama");
+  s.konteks.state = "running";
+  assert.equal(s.mainkan("tombol"), true);
+});
+
 test("setelah dibuka, semua peristiwa bisa dimainkan tanpa galat", () => {
   const s = buatSuara({ Konteks: KonteksPalsu, simpanan: simpanan(), acak: () => 0.5 });
   s.buka();

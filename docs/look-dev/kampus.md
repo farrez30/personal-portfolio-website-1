@@ -4,6 +4,19 @@ Putaran 3 revisi Farrez: "bangunan dan interior polos, tidak ada jendela atau pi
 transparan", "banyak karakter tiba-tiba menembus dinding, objek, dan lainnya". Lembar ini melengkapi ADR 0040 (kampus)
 dan ADR 0041 (tekstur lukis).
 
+> **Revisi 16 Des 2026 (keluhan Farrez: "bangunannya betul-betul setengah jadi").** Gedung kini maket tanpa atap. Atap
+> separuh terbaca belum selesai, dan dinding sisi kamera (barat dunia, semua kamera babak di sana) menutup badan tokoh
+> sementara kepalanya menyembul di atasnya. Yang berubah dari tabel di bawah:
+>
+> - Tanpa atap. Dinding sisi kamera dipotong `POTONG` = 1,0 m, dinding lain setinggi penuh, semua ditutup pelat putih
+>   8 cm (`TUTUP`) seperti potongan maket (`lantai.js dindingGedung`).
+> - Lis atas, AC atap, benda atap, dan lampu gantung dibuang (tidak ada atap untuk digantungi). Tenda tarikan tetap.
+> - Jendela hanya di dinding samping penuh, pintu di sisi penuh; poster dan papan tulis yang menempel di dinding
+>   terpotong pindah ke dinding penuh atau dibuang (`susunLantai`).
+> - Menara kaki gedung klien pindah ke teras belakang studio konten (`MENARA`).
+> - Tekstur lukis, rumput, dan batu tanpa bercak frekuensi rendah (`scripts/tekstur-lukis.py`): bercak itu terbaca kotor
+>   dari jarak bidikan.
+
 ## Paket gaya yang dipilih: kampus modern hangat
 
 Satu paket, bukan campuran: kotak toon berbevel, dinding bertekstur lukis (ADR 0041), kusen putih, kaca langit pucat,

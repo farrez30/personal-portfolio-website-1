@@ -556,9 +556,10 @@ const JALUR = {
       tahap: "globe",
       serahGlobe: { ...serahGlobePada(l), lihat: [...a.lihat] },
       // arah atas kamera peta adalah normal bidang peta; di globe padanannya arah atas bidang singgung, yang berbeda
-      // dari sumbu kutub bumi (y). Tanpa ini gambar berputar 1 sampai 2 derajat saat ditukar.
-      naik: S.atas,
-      naikBobot: 1 - uArah,
+      // dari sumbu kutub bumi (y). Tanpa ini gambar berputar 1 sampai 2 derajat saat ditukar. Gulingan itu dibawa
+      // sebagai sudut layar yang turun lurus ke 0, bukan arah atas yang dicampur dengan y: campuran itu menggulingkan
+      // cakrawala sampai 12 derajat lalu kembali selagi arah pandang berayun (uji gulir --nyata, 16 Des 2026).
+      guling: S.guling * (1 - uArah),
     };
     // tukar peta ke kulit peta: kedua gambar sama kecuali jaringan rute, jadi cukup pudar sekejap
     return silang({ ...a, posisi: [...a.posisi], lihat: [...a.lihat] }, globe, seg(e, ...SILANG_GLOBE), a.fov, "peta");
@@ -737,7 +738,8 @@ export function serahGlobePada(l) {
 }
 function skemaSerahGlobe(G, b) {
   const [r0, r1] = [Math.hypot(...G.posisi), Math.hypot(...b.posisi)];
-  return { h0: r0 - R_BUMI, h1: r1 - R_BUMI, d0: G.posisi.map((v) => v / r0), d1: b.posisi.map((v) => v / r1), atas: satuan(G.lihat) };
+  const S = { h0: r0 - R_BUMI, h1: r1 - R_BUMI, d0: G.posisi.map((v) => v / r0), d1: b.posisi.map((v) => v / r1), atas: satuan(G.lihat) };
+  return { ...S, guling: gulingDari(G, S.atas) };
 }
 // Kamera peta ke kamera globe: bidang peta diperlakukan sebagai bidang singgung bola di titik lihatnya
 // (timur +x, utara -z, atas +y), lalu kamera dipindah utuh ke bidang singgung yang sama di bola dengan
@@ -758,8 +760,29 @@ export function kePola(p) {
 // (diukur 178 derajat dalam satu bingkai, tests/ukur-kamera.mjs). Jalur lain tidak memakainya: crane
 // dan serah terima ke peta memang memakai yaw sebagai arah atas gambar.
 export function naikPose(pose) {
+  if (pose?.guling) return atasBergulingan(pose, pose.guling);
   const w = pose?.naik ? klamp(pose.naikBobot ?? 0) : 0;
   return w > 0 ? satuan(lerp([0, 1, 0], pose.naik, w)) : [0, 1, 0];
+}
+
+// Sumbu kanan dan atas layar kamera di `pose` bila arah atasnya y dunia (null bila memandang tegak lurus ke atas atau bawah).
+function sumbuLayar(pose) {
+  const z = satuan(pose.posisi.map((v, i) => v - pose.lihat[i]));
+  const x = [z[2], 0, -z[0]]; // y x z
+  const n = Math.hypot(...x);
+  if (n < 1e-6) return null;
+  const kanan = x.map((v) => v / n);
+  return { kanan, atas: [z[1] * kanan[2] - z[2] * kanan[1], z[2] * kanan[0] - z[0] * kanan[2], z[0] * kanan[1] - z[1] * kanan[0]] };
+}
+// Sudut gulingan layar (radian) yang dihasilkan arah atas `atas` untuk arah pandang `pose`.
+function gulingDari(pose, atas) {
+  const s = sumbuLayar(pose);
+  return s ? Math.atan2(atas.reduce((t, v, i) => t + v * s.kanan[i], 0), atas.reduce((t, v, i) => t + v * s.atas[i], 0)) : 0;
+}
+// Arah atas yang menggulingkan layar `sudut` radian dari arah atas y dunia, untuk arah pandang `pose`.
+function atasBergulingan(pose, sudut) {
+  const s = sumbuLayar(pose);
+  return s ? s.atas.map((v, i) => Math.cos(sudut) * v + Math.sin(sudut) * s.kanan[i]) : [0, 1, 0];
 }
 
 export function poseJalur(i, a, b, e, bingkai) {
@@ -771,6 +794,7 @@ export function poseJalur(i, a, b, e, bingkai) {
   if (q.silang) hasil.silang = q.silang;
   if (q.pemandu) hasil.pemandu = q.pemandu;
   if (q.naik) Object.assign(hasil, { naik: q.naik, naikBobot: q.naikBobot });
+  if (q.guling) hasil.guling = q.guling;
   // awan peta dan penanda merah serah terima kota ke peta (adegan.js)
   if (q.awanLebur !== undefined) Object.assign(hasil, { awanLebur: q.awanLebur, penanda: q.penanda, fokus: q.fokus });
   // kaca jendela stasiun tembus pandang selama zoom ke modul lab (poseZoom)

@@ -12,7 +12,7 @@
 // Hanya gedung yang dekat kamera (zonaDetail) dan masuk bingkai diperbarui, jadi biaya CPU mengikuti kamera.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { buatTokoh2d, bangkitTokoh, aturGaya, aturHz } from "./tokoh2d.js";
+import { buatTokoh2d, bangkitTokoh, aturGaya, aturHz, aturTinggiLayar } from "./tokoh2d.js";
 import { KATALOG } from "./katalog-gedung.js";
 import { buatObjek, perbaruiObjek, pasangKedalaman, aturGradien, aturLampuObjek } from "./objek3d.js";
 import { buatSkenario } from "./skenario.js";
@@ -351,6 +351,8 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
       bangunKampus(kam);
       for (const g of gedung) g.lama = daftar.filter((t) => t.zona === g.G.id);
     },
+    // tinggi target warna dalam piksel: resolusi kanvas tokoh mengikuti tinggi papan di layar (tokoh2d.js skalaKanvas)
+    aturLayar: aturTinggiLayar,
     // gedung yang sudah dibangun (tes dan penyelidikan)
     gedung: () => gedung,
     bangun(id) { const g = gedung.find((x) => x.G.id === id); if (g && !g.dibangun) bangunGedung(g); return g; },

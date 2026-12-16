@@ -11,7 +11,7 @@ const { KATALOG } = await import("../components/stasiun/isi/katalog-gedung.js");
 const { SKENARIO } = await import("../components/stasiun/isi/skenario.js");
 const { ANCHOR_V5, ruangBidikan, keNdc, poseAnchor } = await import("../components/stasiun/naskah.js");
 const { BINGKAI } = await import("./ukur-kamera.mjs");
-const { GEDUNG, PANGGUNG, TINGGI, DINDING, ATAP, keSetempat } = L;
+const { GEDUNG, PANGGUNG, TINGGI, DINDING, keSetempat, dindingGedung } = L;
 export { GEDUNG, PANGGUNG, KATALOG };
 const BENDA = L.susunLantai();
 const KECIL = new Set(["poster", "tanaman", "lampu-gantung", "orang", "kabel", "catatan", "pena", "kertas", "nota", "hp", "gelas", "pot-kecil", "slip-gaji", "kalkulator", "karpet", "tablet", "absen"]);
@@ -94,12 +94,7 @@ function menembus(G, dari, ke, kotak) {
   }
   return true;
 }
-const cangkang = (G) => { const { w, d } = G; return [
-  { nama: "dinding belakang", x0: -w / 2, x1: w / 2, y0: 0, y1: TINGGI, z0: -d / 2, z1: -d / 2 + DINDING },
-  { nama: "dinding barat", x0: -w / 2, x1: -w / 2 + DINDING, y0: 0, y1: TINGGI, z0: -d / 2, z1: d / 2 },
-  { nama: "dinding timur", x0: w / 2 - DINDING, x1: w / 2, y0: 0, y1: TINGGI, z0: -d / 2, z1: d / 2 },
-  { nama: "atap", x0: -w / 2 - ATAP.jorok, x1: w / 2 + ATAP.jorok, y0: TINGGI, y1: TINGGI + ATAP.tebal, z0: -d / 2 - ATAP.jorok, z1: 0 },
-]; };
+const cangkang = (G) => dindingGedung(G).map(({ nama, kotak: [x0, x1, y0, y1, z0, z1] }) => ({ nama: `dinding ${nama}`, x0, x1, y0, y1, z0, z1 }));
 
 
 // seluruh tokoh gedung (skenario, sel lama, sel baru) dan kotak bendanya
@@ -149,6 +144,21 @@ export function masalah(G, R) {
   }
   return [...new Set(salah)];
 }
+
+// Tokoh yang kepalanya tampak dari bidikan babak tetapi dadanya tertutup dinding gedung terbaca "kepala menyembul di atas
+// dinding" (keluhan Farrez 16 Des 2026, bab Company ERP: dinding samping sisi kamera menutupi badan). Diperiksa untuk semua
+// tokoh dan semua titik jejaknya, lebar dan tegak. `dinding` bisa diganti untuk menguji pemeriksanya dengan cangkang rusak.
+export function kepalaMenyembul(G, R, dinding = cangkang) {
+  const salah = [];
+  for (const [nm, bingkai] of BINGKAI) {
+    const p = poseAnchor(ANCHOR_V5.findIndex((a) => a.id === G.id), bingkai.tegak);
+    const tutup = (x, y, z) => dinding(G).some((k) => menembus(G, p.posisi, dunia(G, x, y, z), k));
+    for (const t of R.titik) for (const [x, z] of t.jejak) if (!tutup(x, 1.6, z) && (tutup(x, 1.0, z) || tutup(x, 0.6, z))) salah.push(`${t.asal} ${nm} (${x.toFixed(1)}, ${z.toFixed(1)})`);
+  }
+  return [...new Set(salah)];
+}
+// Cangkang lama (dinding samping sisi kamera setinggi penuh): hanya untuk menguji pemeriksa di atas.
+export const cangkangPenuh = (G) => cangkang(G).map((k) => ({ ...k, y1: TINGGI }));
 
 // layar tegak: berapa tokoh dan pasangan yang ada di dalam bingkai bidikan (kaki dan kepala), dan setinggi berapa persen bingkai
 export function ringkasTegak(G, R) {

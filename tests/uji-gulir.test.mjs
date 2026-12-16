@@ -105,6 +105,28 @@ test("macet hanya dihitung di jam nyata", () => {
   assert.ok(!jenis(deteksi(f, { nyata: false })).has("macet"));
 });
 
+test("jeda render karena dunia diam bukan macet bila peramban tidak melaporkan bingkai animasi panjang", () => {
+  const jeda = (loaf) => bersih(30).map((b, k) => ({ ...b, t: k * 16 + (k > 10 ? 400 : 0), loaf: k === 11 ? loaf : 0 }));
+  assert.ok(!jenis(deteksi(jeda(0), { nyata: true })).has("macet"), "dunia diam terbaca macet");
+  assert.ok(jenis(deteksi(jeda(390), { nyata: true })).has("macet"), "macet sungguhan tidak ketahuan");
+  // laporan bingkai panjang yang tiba di bingkai terekam sesudahnya tetap dihitung
+  const telat = bersih(30).map((b, k) => ({ ...b, t: k * 16 + (k > 10 ? 400 : 0), loaf: k === 12 ? 390 : 0 }));
+  assert.ok(jenis(deteksi(telat, { nyata: true })).has("macet"), "laporan yang telat satu bingkai terlewat");
+  // peramban tanpa Long Animation Frame: tetap memakai jeda render saja
+  assert.ok(jenis(deteksi(jeda(null), { nyata: true })).has("macet"));
+});
+
+test("laporan bingkai panjang dicocokkan dengan jeda lewat waktunya, walau tiba beberapa bingkai sesudahnya", () => {
+  // jeda 400 ms antara bingkai 10 (t 160) dan 11 (t 576); laporannya tiba lima bingkai kemudian
+  const f = bersih(30).map((b, k) => ({ ...b, t: k * 16 + (k > 10 ? 400 : 0), loaf: k === 16 ? 410 : 0 }));
+  assert.ok(jenis(deteksi(f, { nyata: true, loaf: [[170, 405]] })).has("macet"), "macet dengan laporan telat terlewat");
+  assert.ok(!jenis(deteksi(f, { nyata: true, loaf: [] })).has("macet"), "dunia diam tanpa laporan terbaca macet");
+  // laporan panjang di luar jeda (bingkai lain) tidak membuat jeda dunia diam jadi macet
+  assert.ok(!jenis(deteksi(f, { nyata: true, loaf: [[1000, 405]] })).has("macet"), "laporan di luar jeda ikut dihitung");
+  // laporan pendek di dalam jeda: render ringan, dunia diam
+  assert.ok(!jenis(deteksi(f, { nyata: true, loaf: [[200, 60]] })).has("macet"));
+});
+
 test("bandingkan dengan rujukan: babak salah, kamera tersangkut, benda hilang, gambar beda", () => {
   const rj = bersih(1)[0];
   const akhir = (u) => ({ ...rj, ...u });

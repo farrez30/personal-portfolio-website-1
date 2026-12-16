@@ -71,7 +71,17 @@ export function deteksi(frames, opsi = {}) {
       }
     if (!lalu) continue;
     const dt = Math.max(1, opsi.nyata ? f.t - lalu.t : langkah);
-    if (opsi.nyata && dt > B.hitch) catat("macet", f, { dt: Math.round(dt) });
+    // macet: sertakan yang baru muncul sejak bingkai sebelumnya (program shader dikompilasi, tekstur atau geometri diunggah),
+    // supaya sebab macet terbaca dari data, bukan ditebak
+    // dunia diam tidak digambar ulang, jadi jeda antar bingkai terekam bisa panjang tanpa macet: bila peramban melaporkan
+    // bingkai animasi panjang (f.loaf), macet hanya dihitung bila salah satunya sedikitnya 80% ambang
+    // laporan bingkai panjang tiba sesudah bingkai itu selesai, jadi bisa tercatat di bingkai terekam berikutnya
+    // opsi.loaf: daftar [mulai, lama] laporan Long Animation Frame di jam bingkai. Laporan tiba beberapa bingkai sesudah
+    // bingkainya, jadi dicocokkan lewat waktu: yang paling lama di antara laporan yang menumpang jeda ini.
+    const loaf = Array.isArray(opsi.loaf)
+      ? Math.max(0, ...opsi.loaf.filter(([m, d]) => m < f.t + 20 && m + d > lalu.t - 20).map(([, d]) => d))
+      : f.loaf == null ? null : Math.max(f.loaf, frames[k + 1]?.loaf ?? 0);
+    if (opsi.nyata && dt > B.hitch && (loaf == null || loaf >= B.hitch * 0.8)) catat("macet", f, { dt: Math.round(dt), loaf: loaf ?? undefined, ...(f.prog != null && lalu.prog != null ? { prog: f.prog - lalu.prog, tex: f.tex - lalu.tex, geo: f.geo - lalu.geo } : {}) });
     const skala = Bf.satuan / dt; // ke "per 50 ms" supaya ambang sama untuk langkah uji 50 sampai 150 ms dan jam nyata
     const gantiTahap = f.tahap !== lalu.tahap;
     if (gantiTahap && !(f.silang > 0 || lalu.silang > 0) && !f.blend) catat("tahap-potong", f, { dari: lalu.tahap, ke: f.tahap });

@@ -3,7 +3,7 @@
 // menembus benda. Diukur dari data PANGGUNG + RAMAI (tanpa GPU) oleh tests/ramai-ukur.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GEDUNG, PANGGUNG, KATALOG, semuaTokoh, masalah, ringkasTegak } from "./ramai-ukur.mjs";
+import { GEDUNG, PANGGUNG, KATALOG, semuaTokoh, masalah, ringkasTegak, kepalaMenyembul, cangkangPenuh } from "./ramai-ukur.mjs";
 import { RAMAI } from "../components/stasiun/panggungRamai.js";
 import { MAKS_TOKOH_HP } from "../components/stasiun/isi/isiHidup.js";
 import { susunLantai } from "../components/stasiun/lantai.js";
@@ -13,6 +13,9 @@ for (const t of susunLantai().tokoh) lamaPer[t.zona] = (lamaPer[t.zona] ?? 0) + 
 for (const G of GEDUNG) {
   const awal = PANGGUNG[G.id].sel.length - (RAMAI[G.id]?.length ?? 0);
   const R = semuaTokoh(G, PANGGUNG[G.id].sel, awal);
+  test(`${G.id}: tidak ada tokoh yang kepalanya menyembul di atas dinding sementara badannya tertutup`, () => {
+    assert.deepEqual(kepalaMenyembul(G, R), []);
+  });
   test(`${G.id}: 8 sampai 14 tokoh aktif dan sedikitnya tiga interaksi antar tokoh`, () => {
     assert.ok(R.titik.length >= 8 && R.titik.length <= 14, `${G.id}: ${R.titik.length} tokoh`);
     const adeganSkenario = G.id === "tarikan" ? 1 : 0; // antrean kafe: kasir melayani pelanggan, barista menyerahkan gelas
@@ -44,4 +47,9 @@ for (const G of GEDUNG) {
 
 test("RAMAI hanya menyebut entri katalog yang ada", () => {
   for (const [id, daftar] of Object.entries(RAMAI)) for (const s of daftar) assert.ok(KATALOG[s.divisi ?? GEDUNG.find((g) => g.id === id).divisi].isi[s.i], `${id}: ${s.divisi}#${s.i}`);
+});
+
+test("pemeriksa kepala menyembul merah bila dinding sisi kamera dikembalikan setinggi penuh", () => {
+  const total = GEDUNG.reduce((n, G) => n + kepalaMenyembul(G, semuaTokoh(G, PANGGUNG[G.id].sel), cangkangPenuh).length, 0);
+  assert.ok(total > 0, "dinding penuh tidak menghasilkan temuan");
 });
