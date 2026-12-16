@@ -53,6 +53,8 @@ export function deteksi(frames, opsi = {}) {
   const langkah = opsi.langkah ?? 50;
   const hasil = [];
   const catat = (jenis, f, detail) => hasil.push({ jenis, t: f.t, y: f.y, a: f.a, ...detail });
+  let putarLalu = 0;
+  let relLalu = 0;
   for (let k = 0; k < frames.length; k++) {
     const f = frames[k];
     const lalu = frames[k - 1];
@@ -84,14 +86,20 @@ export function deteksi(frames, opsi = {}) {
     if (opsi.nyata && dt > B.hitch && (loaf == null || loaf >= B.hitch * 0.8)) catat("macet", f, { dt: Math.round(dt), loaf: loaf ?? undefined, ...(f.prog != null && lalu.prog != null ? { prog: f.prog - lalu.prog, tex: f.tex - lalu.tex, geo: f.geo - lalu.geo } : {}) });
     const skala = Bf.satuan / dt; // ke "per 50 ms" supaya ambang sama untuk langkah uji 50 sampai 150 ms dan jam nyata
     const gantiTahap = f.tahap !== lalu.tahap;
+    if (gantiTahap) putarLalu = relLalu = 0;
     if (gantiTahap && !(f.silang > 0 || lalu.silang > 0) && !f.blend) catat("tahap-potong", f, { dari: lalu.tahap, ke: f.tahap });
     if (!gantiTahap) {
       const putar = sudutAntara(lalu.dir, f.dir) * skala;
       const jarak = Math.max(1e-3, (sel(lalu.p, lalu.l) + sel(f.p, f.l)) / 2);
       const rel = (sel(lalu.p, f.p) / jarak) * skala;
       const lihat = (sel(lalu.l, f.l) / jarak) * skala;
-      if (!f.blend && (putar > Bf.putar || rel > Bf.rel)) catat("kamera-lompat", f, { putar: +putar.toFixed(1), rel: +rel.toFixed(2) });
+      // Potongan = lonjakan mendadak. Kamera yang sedang melaju cepat dan mulus (pindah bab 0,8 s, rantai gulir cepat 0,3 s)
+      // melewati ambang mutlak tanpa potongan, jadi langkah baru dihitung potongan bila juga jauh melampaui langkah sebelumnya.
+      const mendadak = putar > 2 * putarLalu + 2 || rel > 2 * relLalu + 0.02;
+      if (!f.blend && (putar > Bf.putar || rel > Bf.rel) && mendadak) catat("kamera-lompat", f, { putar: +putar.toFixed(1), rel: +rel.toFixed(2) });
       else if (!f.blend && lihat > Bf.rel * 4) catat("kamera-lompat", f, { lihat: +lihat.toFixed(2) });
+      putarLalu = putar;
+      relLalu = rel;
       if (Math.abs(f.roll - lalu.roll) * skala > Bf.rollLangkah) catat("roll-lompat", f, { dari: +lalu.roll.toFixed(1), ke: +f.roll.toFixed(1) });
       // kilatan: luminansi melonjak padahal kamera nyaris diam dan tahap tidak sedang disilangkan
       if (!f.silang && !lalu.silang && Math.abs(f.lum - lalu.lum) > B.lompatLum && putar < 3 && rel < 0.03) catat("kilat", f, { dari: +lalu.lum.toFixed(1), ke: +f.lum.toFixed(1) });

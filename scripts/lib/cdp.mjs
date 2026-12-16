@@ -22,7 +22,7 @@ export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu 
     if (!(await fetch(`http://127.0.0.1:${p}/json/version`).then(() => true, () => false))) port = p;
   }
   const profil = mkdtempSync(join(tmpdir(), "uji-dunia-"));
-  const bendera = ["--headless=new", "--hide-scrollbars", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`];
+  const bendera = ["--headless=new", "--mute-audio", "--hide-scrollbars", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`];
   bendera.push(...(gpu ? ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]));
   const proc = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", [...bendera, "about:blank"], { stdio: "ignore" });
   const tutup = () => {

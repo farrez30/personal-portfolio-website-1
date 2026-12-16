@@ -317,3 +317,13 @@ test("selama bisu rekaman tidak diunduh; baru dimuat sekali saat suara dinyalaka
   await tunggu();
   assert.equal(diminta.length, semuaBerkas().length, "rekaman dimuat ulang");
 });
+
+test("peramban otomatis (?uji-stasiun atau webdriver) selalu bisu: penjaga ada di suara()", async () => {
+  const { readFileSync } = await import("node:fs");
+  const kode = readFileSync(new URL("../components/imersif/suara.js", import.meta.url), "utf8");
+  assert.match(kode, /location\.search\.includes\("uji-stasiun"\) \|\| navigator\.webdriver === true/);
+  assert.match(kode, /getItem: \(\) => "1"/);
+  const bisu = buatSuara({ Konteks: KonteksPalsu, simpanan: { getItem: () => "1", setItem() {} } });
+  bisu.buka();
+  assert.equal(bisu.mainkan("tombol"), false, "bisu: tidak ada bunyi");
+});

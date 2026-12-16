@@ -107,10 +107,13 @@ export function pasangLompat(api) {
     antre = 0;
     l.scrollTo(yBab(i), { duration: ms / 1000, easing: easeKeluar, force: true, lock: false });
   };
+  // Di modul lab gulir mengikuti rel lorong: naik satu bab hanya bila gulir masih di awal modul, bukan di tengah rel.
+  const diAwalLab = () => scrollY - yBab(api.labIdx) < api.tinggi() * 0.25;
+  const tujuanDari = (dari, arah) => (dari >= api.labIdx && arah < 0 && !diAwalLab() && !sibuk() ? -1 : babTujuan(dari, arah, api.labIdx, api.titik().length));
   /** @param {number} arah */
   const langkah = (arah) => {
     const dari = sibuk() && tujuan >= 0 ? tujuan : api.indeks();
-    const ke = babTujuan(dari, arah, api.labIdx, api.titik().length);
+    const ke = tujuanDari(dari, arah);
     if (ke >= 0) lompatKe(ke);
   };
 
@@ -120,7 +123,7 @@ export function pasangLompat(api) {
     const arah = Math.sign(e.deltaY);
     const dari = sibuk() && tujuan >= 0 ? tujuan : api.indeks();
     // di modul lab (gulir rel) dan di luar jangkauan: Lenis dan gulir biasa menangani
-    if (babTujuan(dari, arah, api.labIdx, api.titik().length) < 0) return;
+    if (tujuanDari(dari, arah) < 0) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const t = kini();
@@ -145,7 +148,7 @@ export function pasangLompat(api) {
     }
     const arah = e.key === "PageUp" || e.key === "ArrowUp" || (e.key === " " && e.shiftKey) ? -1 : 1;
     const dari = sibuk() && tujuan >= 0 ? tujuan : api.indeks();
-    if (babTujuan(dari, arah, api.labIdx, n) < 0) return;
+    if (tujuanDari(dari, arah) < 0) return;
     e.preventDefault();
     if (!sibuk() || kini() - tMulai > lama * TAMPUNG_DARI) langkah(arah);
   };

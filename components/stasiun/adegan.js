@@ -1110,7 +1110,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     laporRantai();
     if (!terlihat || !tujuan) return false;
     // Dorongan mengikuti gulir dengan sedikit pelembut supaya gulir roda tidak tersendat.
-    const g = kurangiGerak ? geserTujuan : geser + (geserTujuan - geser) * Math.min(1, dt * 10);
+    // Rel lorong lab: kamera menoleh antar loker, jadi gulir cepat lebih diredam (0,25 s) supaya tolehannya tidak menyentak
+    // (uji gulir 16 Des 2026: 30 derajat per 50 ms saat roda cepat lewat lab).
+    const lajuGeser = ANCHOR_V5[indeks]?.rel ? 4 : 10;
+    const g = kurangiGerak ? geserTujuan : geser + (geserTujuan - geser) * Math.min(1, dt * lajuGeser);
     if (Math.abs(g - geser) > 1e-4 || (g !== geser && kurangiGerak)) {
       geser = Math.abs(g - geserTujuan) < 1e-4 ? geserTujuan : g;
       kotor = true;
