@@ -188,10 +188,13 @@ test("penanda bab: sepuluh tombol berlabel, satu aktif, dan bisa dijangkau keybo
   assert.match(baca("components/cerita/cerita.css"), /\.cerita-rel__titik \{[^}]*height: 2\.75rem;/);
 });
 
-test("kabut di belakang teks bab tidak berujung tajam di desktop", () => {
+test("teks bab di atas panel gelap beralfa >= 0,8, bukan kabut yang memudar (kontras diukur 16 Des 2026)", () => {
   const css = baca("components/cerita/cerita.css");
-  assert.match(css, /\.cerita-kerja--dunia \.bab__teks::before \{[^}]*mask-image:\s*linear-gradient\(to right, transparent/);
-  assert.match(css, /\.cerita-kerja--dunia \.bab__teks::before \{[^}]*mask-composite: intersect;/);
+  assert.match(css, /\.cerita-kerja--dunia \.bab__teks::before \{[^}]*border-radius:/);
+  const alfa = Number(css.match(/\.cerita-kerja--dunia \.bab__teks::before \{[^}]*background:\s*rgb\([^/]*\/\s*([\d.]+)\)/)?.[1]);
+  assert.ok(alfa >= 0.8, `alfa ${alfa}`);
+  const desktop = css.match(/\.cerita-kerja--dunia \.bab__teks::before \{[^}]*\}/)[0];
+  assert.doesNotMatch(desktop, /mask-image/);
 });
 
 // Masukan Farrez 4 Des 2026: versi ringkas (Ringan) di /arsip/cd bertele-tele karena tiap bab

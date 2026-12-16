@@ -16,6 +16,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
+import { buatBurung } from "./burung.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
 import { buatLab, bangunLabBertahap } from "./lab3d.js";
 import { buatRel, poseRel, poseLoker, tahapBuka, BUKA, TARIK, susunLab } from "./lab.js";
@@ -395,6 +396,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     kotor = true;
     return kota;
   };
+  // Sekawanan burung berputar di atas kampus (burung.js): satu-satunya hal yang bergerak di dunia selain tokoh isi.
+  const burung = buatBurung({ bahanToon: bahan.toon, jumlah: hp ? 3 : 6 });
+  scene.add(burung.group);
   const bangunKota = () => (kota ? kota : pasangKota(buatKota({ bahanToon: bahan.toon, hp })));
   // Versi senggang: tiap tahap pembangunan kota di callback senggang sendiri (lihat kota3d.js buatKotaBertahap).
   const bangunKotaBertahap = async (senggang) => {
@@ -1190,6 +1194,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // atau gerak dikurangi, saat tokoh membeku di pose pertamanya).
     const zonaIsi = isi && tampak.includes("gedung") ? zonaDetail(camera.position.toArray()) : null;
     if (zonaIsi && !kurangiGerak && !jeda && isi.perluGambar(camera, zonaIsi)) kotor = true;
+    // burung terus bergerak selama kampus tampak; gerak dikurangi atau dijeda: membeku di pose awalnya
+    const burungJalan = tampak.includes("gedung") && !kurangiGerak && !jeda;
+    if (burungJalan) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     letakPemandu(blend ? pose.pemandu : null);
@@ -1200,6 +1207,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       isi.perbarui(kurangiGerak || jeda ? 0 : dt, camera, zonaDetail(camera.position.toArray()));
     } else isi?.diam();
     if (tampak.includes("gedung")) aturKota(t, ramai);
+    burung.group.visible = tampak.includes("gedung");
+    if (burungJalan) burung.atur(t / 1000);
     for (const n of ["peta", "globe", "lab"]) if (tampak.includes(n)) bangunTahap(n);
     // Satu cabang tumbuh dulu, lalu jaringan melebar ke kota lain sejalan gulir babak langkah-kecil (k 0 di geser 0,08,
     // k 1 di geser 0,7); sesudahnya utuh.
