@@ -74,7 +74,22 @@ export function pasangLompat(api) {
   let antre = 0;
   const kini = () => performance.now();
   const sibuk = () => kini() - tMulai < lama;
-  const yBab = (i) => Math.max(0, Math.min(document.documentElement.scrollHeight - api.tinggi(), api.titik()[i].y - api.tinggi() / 2 + 40));
+  // Gulir mendarat di titik tempat kartu teks bab sudah menempel di posisi tempelnya (top sticky). Mendarat di tengah
+  // seksi saja membuat kartu yang tinggi (judul babak, "bisa dibangun", tautan) menjorok keluar tepi bawah layar.
+  const yBab = (i) => {
+    const maks = document.documentElement.scrollHeight - api.tinggi();
+    const t = api.titik()[i];
+    const bab = document.querySelector(`.bab--${t.id}`);
+    const teks = bab?.querySelector(".bab__teks");
+    let y = t.y - api.tinggi() / 2 + 40;
+    if (bab && teks) {
+      const atas = bab.getBoundingClientRect().top + scrollY;
+      const pad = parseFloat(getComputedStyle(bab).paddingTop) || 0;
+      const tempel = parseFloat(getComputedStyle(teks).top) || 0;
+      y = atas + pad - tempel;
+    }
+    return Math.max(0, Math.min(maks, y));
+  };
   const bisa = () => {
     const l = api.lenis();
     return !!l && api.siap() && api.titik().length > 0 && innerWidth >= 768 && !matchMedia("(pointer: coarse)").matches;
