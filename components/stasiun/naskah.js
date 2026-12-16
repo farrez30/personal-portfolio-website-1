@@ -38,17 +38,17 @@ export const JENIS = {
 // Batas perpindahan di dalam gedung (riset-modul-lab.md, pelajaran lift Mass Effect), dan antargedung
 // kampus: jaraknya 15 sampai 30 m, jadi di bawah 3 s kamera melaju di atas 10 m/s.
 export const BATAS_DALAM = 1.8;
-export const BATAS_KAMPUS = 6.0;
+export const BATAS_KAMPUS = 0.9; // masukan Farrez 16 Des 2026: cepat dan tegas, 0,6 sampai 0,9 s per pindah bab
 const batasJenis = (k) => (JENIS[k]?.kampus ? BATAS_KAMPUS : BATAS_DALAM);
 
 const KELUAR = {
-  dorongan: ["ikut", 5.6, "kartu merah terbang dari jendela rumah menyusuri kanal ke gedung situs"],
-  "harga-diam": ["jalan", 5.6, "ikut satu orang menyeberang jembatan sampai antrean kafe"],
-  tarikan: ["perahu", 5.6, "perahu barang lewat di kanal menutup bingkai, lalu studio konten"],
-  biaya: ["layar", 5.6, "masuk ke layar tablet studio konten, keluar dari radar maket ERP"],
-  kelangsungan: ["crane", 5.6, "naik di atas atap ERP, turun ke ruang ops"],
-  data: ["drone", 5.6, "ikut drone dari lapangan uji menyeberang kanal ke lab IoT"],
-  kebiasaan: ["kampus", 6, "naik bersama drone sampai awan menutup dan kampus tinggal satu blok kota"],
+  dorongan: ["ikut", 0.8, "kartu merah terbang dari jendela rumah menyusuri kanal ke gedung situs"],
+  "harga-diam": ["jalan", 0.8, "ikut satu orang menyeberang jembatan sampai antrean kafe"],
+  tarikan: ["perahu", 0.8, "perahu barang lewat di kanal menutup bingkai, lalu studio konten"],
+  biaya: ["layar", 0.8, "masuk ke layar tablet studio konten, keluar dari radar maket ERP"],
+  kelangsungan: ["crane", 0.8, "naik di atas atap ERP, turun ke ruang ops"],
+  data: ["drone", 0.8, "ikut drone dari lapangan uji menyeberang kanal ke lab IoT"],
+  kebiasaan: ["kampus", 3, "naik bersama drone sampai awan menutup dan kampus tinggal satu blok kota"],
   ramai: ["serah-peta", 4, "kamera naik dari atap klien menembus tiga lapis awan sampai kota jadi titik merah, lalu peta Nusantara"],
   "langkah-kecil": ["serah-globe", 3, "peta terus menjauh dan melengkung jadi bumi, malam turun di atas Indonesia"],
   penutup: ["zoom-satelit", 5.5, "satelit melayang masuk dari atas"],
@@ -71,7 +71,7 @@ const satuan = (v) => {
 // berurutan berbeda 80 derajat dan sisanya hanya geser. Antar bidikan kamera mengorbit titik lihat yang ikut
 // berpindah: satu sumbu (yaw), pitch hampir tetap, ease sinus, tanpa roll. Puncak kecepatan sudutnya
 // (pi/2 kali sudut rata-rata) dijaga di bawah BATAS_SUDUT dengan lama perpindahan di KELUAR.
-export const BATAS_SUDUT = 24; // derajat per detik
+export const BATAS_SUDUT = 180; // derajat per detik (puncak). Dulu 24 untuk gerak tenang; Farrez 16 Des 2026 minta 0,8 s per bab (puncak ~157)
 export const BIDIKAN = { yaw: [50, 130], pitch: -32, fov: 40, naik: 1.3, ke: 1.2, tegak: { fov: 54 }, aspek: { lebar: 1440 / 900, tegak: 390 / 844 }, sisa: 0.04 };
 const rad = (d) => (d * Math.PI) / 180;
 // Ruang yang boleh dipakai gedung di layar (NDC), sesudah GESER menggeser dunia dari kolom teks: layar lebar
@@ -133,7 +133,7 @@ const POSE_BABAK = { ...POSE, ...POSE_BIDIKAN, ramai: POSE_KOTA, "langkah-kecil"
 const RAK_BAWAAN = susunLab(PROYEK).rak.length;
 const POSE_LAB = { ...poseRel(buatRel(RAK_BAWAAN, false), 0), tegak: poseRel(buatRel(RAK_BAWAAN, true), 0) };
 export const ANCHOR_V5 = [
-  { id: "gerbang", seksi: [{ sel: ".gerbang", di: 0 }], tempat: "kampus dari barat daya, kanal ke timur", keluar: "susur", durasi: 3.4, pose: POSE.gerbang },
+  { id: "gerbang", seksi: [{ sel: ".gerbang", di: 0 }], tempat: "kampus dari barat daya, kanal ke timur", keluar: "susur", durasi: 0.9, pose: POSE.gerbang },
   ...BABAK_V5.map((b) => {
     const [keluar, durasi, pemicu] = KELUAR[b.id];
     return { id: b.id, seksi: [{ sel: `.bab--${b.id}`, di: 0 }], keluar, durasi, pemicu, pose: POSE_BABAK[b.id] ?? null };
@@ -169,7 +169,7 @@ export function durasiAntara(dari, ke, kurangiGerak = false) {
     const a = ANCHOR_V5[Math.min(dari, ke)];
     return JENIS[a.keluar].makro ? a.durasi : Math.min(a.durasi, batasJenis(a.keluar));
   }
-  return lintasTahap(dari, ke) ? 0 : 1.2;
+  return lintasTahap(dari, ke) ? 0 : BATAS_KAMPUS;
 }
 
 // Gulir cepat tidak pernah memotong kamera (masukan Farrez 1 dan 2 Des 2026, ADR 0058). Kamera menjalani tiap

@@ -5,6 +5,7 @@
 	// mati (pindah ke Ringan): hanya disembunyikan. Perubahan perilaku dibuat di kedua versi
 	// (docs/tulis-ulang.md) sampai cut-over.
 	import '../../../../components/stasiun/stasiun.css';
+	import { pasangLompat, buatPeta } from './lompat.js';
 	import { untrack } from 'svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
@@ -66,6 +67,10 @@
 		let lepasSeret = null;
 		/** @type {(() => void) | null} */
 		let lepasZoom = null;
+		/** @type {{ lompatKe: (i: number) => void, lepas: () => void } | null} */
+		let lompat = null;
+		/** @type {ReturnType<typeof buatPeta> | null} */
+		let peta = null;
 		// Modul lab: loker dari daftar proyek yang sama dengan daftar HTML (ModulLab.svelte).
 		const daftar = untrack(() => proyek).map((p) => ({ slug: p.slug, judul: p.judul[bahasa], warna: p.warna }));
 		const susunan = susunLab(daftar);
@@ -88,6 +93,7 @@
 			lewat = v;
 			wadah.toggleAttribute('data-lewat', v);
 			d.setTerlihat(aktifMode && !v);
+			peta?.tampil(aktifMode && !v && innerWidth >= 768);
 		};
 		// Dengung ruang modul (room tone pelan) selama kamera di dalam modul lab.
 		let ruangLalu = false;
@@ -101,8 +107,10 @@
 			if (!d || !titik.length || !aktifMode) return;
 			const y = scrollY;
 			const i = anchorAktif(y, innerHeight, titik);
+			peta?.tampil(!lewat && innerWidth >= 768 && y >= titik[0].y - innerHeight);
 			if (i !== anchorKini) {
 				anchorKini = i;
+				peta?.tandai(i);
 				d.keAnchor(i);
 				wadah.dataset.anchor = titik[i].id;
 				// tombol zoom bumi (ZoomGlobe) hanya tampil di babak penutup
@@ -199,9 +207,18 @@
 					removeEventListener('wheel', rodaZoom);
 					removeEventListener('globe-zoom', tombolZoom);
 				};
+				lompat = pasangLompat({
+					titik: () => titik,
+					indeks: () => anchorKini,
+					siap: () => !!d && aktifMode && !lewat,
+					labIdx: ANCHOR_V5.findIndex((/** @type {any} */ a) => a.rel),
+					lenis: () => /** @type {any} */ (globalThis).__lenis ?? null,
+					tinggi: () => innerHeight
+				});
 				saatKendali(kendaliLab.get());
 				kendaliLab.set({ dunia: true });
 				hitungTitik();
+				peta = buatPeta(titik, (i) => lompat?.lompatKe(i), bahasa === 'id' ? 'Peta bab' : 'Chapter map');
 				anchorKini = anchorAktif(scrollY, innerHeight, titik);
 				d.keAnchor(anchorKini);
 				wadah.dataset.anchor = titik[anchorKini].id;
@@ -229,6 +246,8 @@
 			lepasKendali();
 			lepasSeret?.();
 			lepasZoom?.();
+			lompat?.lepas();
+			peta?.hapus();
 			delete document.documentElement.dataset.babakDunia;
 			kendaliLab.layarLoker = null;
 			kendaliLab.set({ dunia: false, jeda: false, masuk: false, rantai: false });
