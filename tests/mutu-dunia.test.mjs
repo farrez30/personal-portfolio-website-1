@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as THREE from "three";
 import { lewatiBilaMati } from "../components/stasiun/isi/isiHidup.js";
-import { buatPengaturMutu, tingkatMutu, RASIO_MIN } from "../components/stasiun/mutu.js";
+import { buatPengaturMutu, tingkatMutu, RASIO_MIN, perluGambarLagi } from "../components/stasiun/mutu.js";
 
 // Jalankan `ms` milidetik bingkai; dt boleh fungsi dari tingkat kini (perangkat yang lega setelah turun).
 const simulasi = (tingkat = tingkatMutu(2, 1.5)) => {
@@ -130,7 +130,7 @@ test("adegan: posisi benda dihitung sekali per tahap, dan ukuran target berganti
   const g = a.slice(a.indexOf("const gambarTahap ="), a.indexOf("const dilatih ="));
   const [hitung, mati, normal, hidup] = ["sc.updateMatrixWorld();", "sc.matrixWorldAutoUpdate = false;", "renderer.render(sc, camera);", "sc.matrixWorldAutoUpdate = true;"].map((x) => g.indexOf(x));
   assert.ok(hitung > 0 && hitung < mati && mati < normal && g.lastIndexOf("renderer.render(sc, camera);") < hidup);
-  const b = a.slice(a.indexOf("  const bingkai = () => {"));
+  const b = a.slice(a.indexOf("  const bingkai = (ms) => {"));
   assert.ok(b.indexOf("ukur();") < b.indexOf("const digambar = langkah();"));
   assert.match(a, /const dinilai = !uji \|\|/);
 });
@@ -140,4 +140,18 @@ test("dua loncatan panjang di antara sedikit bingkai lancar bukan laju", () => {
   let n = 0;
   s.jalan(12000, () => (++n % 14 < 2 ? 900 : 16.7));
   assert.deepEqual(s.ganti, []);
+});
+
+test("kamera diam di layar cepat: 60 sampai 90 gambar per detik; layar sampai 90 Hz dan kamera bergerak tidak dibatasi", () => {
+  const laju = (hz, tenang) => {
+    let lalu = null, n = 0;
+    for (let k = 0; k < hz * 2; k++) {
+      const ms = (k * 1000) / hz;
+      if (perluGambarLagi(ms, lalu, tenang)) { n++; lalu = ms; }
+    }
+    return n / 2;
+  };
+  for (const hz of [60, 75, 90]) assert.equal(laju(hz, true), hz, `${hz} Hz`);
+  for (const hz of [120, 144, 165, 240]) assert.ok(laju(hz, true) >= 59 && laju(hz, true) <= 90, `${hz} Hz: ${laju(hz, true)}`);
+  for (const hz of [60, 120, 165, 240]) assert.equal(laju(hz, false), hz);
 });

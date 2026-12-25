@@ -67,3 +67,8 @@ export function buatPengaturMutu(tingkat, saatGanti) {
     },
   };
 }
+
+// Layar 120 sampai 240 Hz: selagi kamera diam dan hanya tokoh, burung, atau Izubot yang bergerak, cukup 60 sampai 90
+// gambar per detik (layar 60, 75, dan 90 Hz tidak terpengaruh). Kamera yang bergerak selalu memakai laju penuh layarnya.
+export const JEDA_TENANG = 10.5; // ms
+export const perluGambarLagi = (ms, lalu, tenang) => !tenang || lalu == null || ms - lalu >= JEDA_TENANG;

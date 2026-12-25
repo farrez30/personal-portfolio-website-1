@@ -25,7 +25,7 @@ import { radPerPiksel } from "./jaringan.js";
 import { buatKota, buatKotaBertahap } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
 import { SORE, kuatDekat, VERTEX_PENUH, FRAGMENT_AO } from "./senja.js";
-import { buatPengaturMutu, tingkatMutu } from "./mutu.js";
+import { buatPengaturMutu, tingkatMutu, perluGambarLagi } from "./mutu.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
@@ -1352,9 +1352,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const pengaturMutu = buatPengaturMutu(tingkatMutu(SS_TINTA, rasio), (x) => (mutuBaru = x));
   const dinilai = !uji || new URLSearchParams(location.search).has("mutu");
   const siapDinilai = (t) => dinilai && (panas.selesai?.lab != null || t - (mulaiNilai ??= t) > 8000);
-  const bingkai = () => {
+  // Kamera dan panggung diam: yang bergerak tinggal isi adegannya (perluGambarLagi).
+  let msLalu = null;
+  const tenang = () => !kotor && !mutuBaru && !blend && !buka && geser === geserTujuan && zoomGlobe === zoomTujuan && para.x === para.tx && para.y === para.ty && !tahap.globe?.seret.aktif();
+  const bingkai = (ms) => {
     raf = requestAnimationFrame(bingkai);
-    if (waktuUji != null) return;
+    if (waktuUji != null || !perluGambarLagi(ms, msLalu, tenang())) return;
+    msLalu = ms;
     // ukuran target diganti di sini, sebelum langkah(), jadi kanvas yang dikosongkan langsung digambar lagi di bingkai yang sama
     if (mutuBaru) {
       mutu = mutuBaru;
