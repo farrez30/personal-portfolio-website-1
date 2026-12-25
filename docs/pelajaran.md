@@ -531,3 +531,11 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
   membuangnya saat build (three dan `components/stasiun`), hemat sekitar 1,7 KB terkompresi.
 - **Dua PR yang sama-sama mepet bisa lolos sendiri-sendiri lalu merah di master.** Sisa anggaran `jsKb` sekarang di bawah 1 KB:
   jalankan gerbang lokal sesudah menggabung master, bukan hanya sebelumnya.
+
+## 25 Des 2026, uji artefak buta di bawah senja
+
+- **Alat ukur piksel ikut diperiksa saat tampilan berubah.** Senja (ADR 0069) membuat `scripts/uji-artefak.mjs` merah, dan CI tidak
+  menjalankannya, jadi PR-nya lolos. Sesudah mengubah warna atau post, jalankan alat piksel di `scripts/` juga.
+- **Potret sesudah dunia selesai dimuat** (`info().panas.selesai.lab`). Gedung bake atau kota yang tiba di tengah pengukuran membuat
+  dua potret tidak sebanding.
+- Uji itu memakai cahaya siang netral (`__stasiunUji.netral()`). Ambangnya tidak diubah; `--rusak-lama` dan `--tanpa-aa` tetap merah.

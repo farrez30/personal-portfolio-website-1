@@ -32,6 +32,17 @@ try {
 // opasitas kanvas dunia berubah lewat transisi CSS 0,4 detik: dimatikan supaya potret tidak jatuh di tengahnya
 await c.js(`(() => { const s = document.createElement("style"); s.textContent = ".stasiun { transition: none !important; }"; document.head.append(s); return true; })()`);
 await tidur(2500);
+// Dunia selesai dimuat dulu (isi, gedung bake, kota): potret di tengah pemuatan tidak sebanding, bahkan hitam.
+for (let i = 0; i < 600 && !(await c.js(`!!window.__stasiunUji.info().panas.selesai?.lab`)); i++) await tidur(500);
+
+// Cahaya netral, angkanya cahaya siang sebelum ADR 0069 (senja): ambang warna di piksel.mjs dibuat untuk siang. Senja membuat air sungai kota ungu
+// dan garis tintanya setengah kuat, jadi alatnya buta. Yang diuji geometri air dan tepi garis, bukan warnanya.
+const netralkan = () =>
+  c.js(`(() => { const u = window.__stasiunUji; u.netral(); u.scene.traverse((o) => {
+    if (o.isHemisphereLight) { o.color.set(0xffffff); o.groundColor.set(0xe6dccb); o.intensity = 1; }
+    else if (o.isDirectionalLight) { o.color.set(0xffffff); o.intensity = 1.3; }
+    else if (o.isPointLight) o.intensity = 0;
+  }); return true; })()`);
 
 // Analisis di halaman: gambar PNG diterjemahkan oleh peramban, fungsi piksel.mjs disalin apa adanya.
 const FN = `const lum = ${lum}; const adalahAir = ${adalahAir}; const nodaDalamAir = ${nodaDalamAir}; const peralihanTinta = ${peralihanTinta}; const bintikDekatAir = ${bintikDekatAir};`;
@@ -53,6 +64,7 @@ const bingkai = async (pos, lihat, far) => {
   await c.js(`window.__stasiunUji.waktu(${T + 50}); true`);
 };
 const potret = async (nama, aa) => {
+  await netralkan();
   await c.js(`window.__stasiunUji.layar.aa.value = ${aa}; window.__stasiunUji.waktu(${(T += 50)}); true`);
   const png = await c.potret(join(keluar, `${nama}${aa ? "" : "-tanpa-aa"}.png`));
   return analisis(png);

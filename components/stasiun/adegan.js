@@ -723,7 +723,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const u = bahanLayar.uniforms;
     u.near.value = camera.near;
     u.far.value = camera.far;
-    const senja = LAYAR[nama].senja;
+    const senja = netralUji ? null : LAYAR[nama].senja;
     const jarakLihat = camera.position.distanceTo(lihat);
     const dekat = senja ? kuatDekat(jarakLihat) : 0;
     const pakaiAO = !!rtAO && !!senja && dekat > 0;
@@ -736,8 +736,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const langit = langitDari(nama);
     u.langitAtas.value.copy(langit.atas);
     u.langitBawah.value.copy(langit.bawah);
-    u.vignette.value = akhir?.vignette ?? 0;
-    u.butir.value = akhir?.butir ?? 0;
+    u.vignette.value = netralUji ? 0 : (akhir?.vignette ?? 0);
+    u.butir.value = netralUji ? 0 : (akhir?.butir ?? 0);
     u.penanda.value.w = akhir?.penanda ?? 0;
     // titik cahaya (glow, debu) berukuran meter: skala piksel per meter mengikuti kamera dan target
     const px = pikselPerSatuan(rtWarna.height, camera.fov);
@@ -950,6 +950,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // di tempat dan lanjut dari titik yang sama. jamGerak = waktu dikurangi lama jeda (ms).
   let jeda = false;
   let paksaUji = null; // kamera bebas untuk penyelidikan (window.__stasiunUji.paksa), bukan jalur naskah
+  // uji artefak (scripts/uji-artefak.mjs): tanpa pass senja, supaya ambang warna air dan tintanya tetap berlaku
+  let netralUji = false;
   let jedaMulai = null;
   let jedaTotal = 0;
   const jamGerak = (t) => (jedaMulai ?? t) - jedaTotal;
@@ -1322,6 +1324,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   let senjaKini = 0;
   let bake = null;
   const terapkanSenja = (s) => {
+    if (netralUji) s = 0;
     if (Math.abs(s - senjaKini) < 1e-4) return;
     senjaKini = s;
     langitTerang.color.copy(warnaSiang.hemi).lerp(warnaSenja.hemi, s);
@@ -1702,6 +1705,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       isi: () => isi,
       // keadaan untuk uji gulir (scripts/uji-gulir.mjs): tahap, silang, blend, titik lihat; tidak menyentuh jam
       keadaan: () => ({ tahap: pose?.tahap, silang: pose?.silang ? pose.silang.w : 0, blend: !!blend, lihat: lihat.toArray() }),
+      netral() {
+        netralUji = kotor = true;
+        terapkanSenja(0);
+      },
       paksa(p) {
         paksaUji = p;
         kotor = true;
