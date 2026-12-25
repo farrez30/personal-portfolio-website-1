@@ -129,11 +129,11 @@ export function titikBenang(a, b, u, angkat = 0.25) {
 // Hari bergeser dari siang ke senja selama babak ramai dibaca (geser 0,1 sampai 0,85), lalu tetap
 // senja selama serah terima ke peta. Sebelum babak ramai selalu siang.
 export const SENJA = {
-  // lembut: senja pastel, bukan jingga pekat (potret pertama membuat sawah jadi zaitun)
-  langit: 0xf3d9cc,
-  hemi: 0xfff1e8,
-  kunci: 0xffdcc2,
-  kunciKuat: 0.85,
+  // kampus sudah berdiri di sore hari (senja.js, ADR 0069): di babak ramai hari turun ke petang
+  langit: 0x4f4672,
+  hemi: 0x7474c0,
+  kunci: 0xff7a45,
+  kunciKuat: 0.75,
   jendelaSiang: 0xc8d6ee,
   jendelaMalam: 0xffc24a,
 };

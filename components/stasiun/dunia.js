@@ -7,11 +7,12 @@
 import * as THREE from "three";
 import { batas, terapkan, LANTAI, CELAH_SINAR, gedungBabak, tinggiDi } from "./lantai.js";
 import { KOTA_PETA, TITIK_PETA, JARINGAN, keLokal } from "./peta.js";
+import { SORE } from "./senja.js";
 
 // ---- Kualitas: satu tombol untuk semua lapisan ------------------------------------------------
 // "penuh" desktop dan HP biasa, "hemat" HP kelas bawah (hanya yang tidak menambah draw call,
 // ditambah bayangan kontak), "mati" untuk membandingkan dengan dunia sebelum lapisan ini.
-export const MATI = Object.freeze({ gradasi: false, tinta: false, langit: false, vignette: false, butir: false, kabut: false, kontak: false, glow: false, sinar: false, debu: 0 });
+export const MATI = Object.freeze({ gradasi: false, tinta: false, langit: false, vignette: false, butir: false, kabut: false, kontak: false, glow: false, sinar: false, debu: 0, nada: false, ao: false, buram: false });
 export function tentukanKualitas({ hp = false, hpLemah = false, kurangiGerak = false, paksa = null } = {}) {
   const pilih = paksa === "mati" || paksa === "hemat" || paksa === "penuh" ? paksa : hpLemah ? "hemat" : "penuh";
   if (pilih === "mati") return { nama: "mati", ...MATI };
@@ -25,6 +26,10 @@ export function tentukanKualitas({ hp = false, hpLemah = false, kurangiGerak = f
     butir: !hemat,
     kabut: true,
     kontak: true,
+    // ADR 0069: tone mapping ada di shader layar (murah); AO dan buram menambah lintasan, jadi tidak di HP lemah
+    nada: true,
+    ao: !hemat,
+    buram: !hemat,
     glow: !hemat,
     sinar: !hemat,
     // gerak dikurangi: debu melayang adalah gerak, jadi tidak ada; sinar dan glow diam tetap tampil
@@ -61,7 +66,7 @@ export function buatGradientMap(tingkat) {
 // garis tinta mulai dan selesai memudar, dan kuat tinta terjauh (0..1). langit: warna atas dan
 // bawah; selisihnya terhadap latar ditambahkan di piksel tanpa benda, jadi bintang tetap utuh.
 export const LAYAR = {
-  gedung: { luntur: { kali: [2.2, 7], dasar: [16, 50], min: 0.4 }, vignette: 0.16, langit: { atas: 0xd2e9ee, bawah: 0xf8e6d2 } },
+  gedung: { luntur: { kali: [2.2, 7], dasar: [16, 50], min: 0.4 }, vignette: 0.16, langit: SORE.langit, senja: { tinta: 0.5, ao: 1, buram: 1 } },
   peta: { luntur: { kali: [2, 4.5], dasar: [0, 0], min: 0.45 }, vignette: 0.14, langit: null },
   globe: { luntur: null, vignette: 0.3, langit: { atas: 0x131733, bawah: 0x2d3b69 } },
   lab: { luntur: { kali: [0, 0], dasar: [9, 32], min: 0.4 }, vignette: 0.18, langit: null },

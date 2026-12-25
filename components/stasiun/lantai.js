@@ -525,7 +525,7 @@ const KAMERA = {
   data: { d: [[2.2, 2.3, 5.8], [0.4, 1.3, 1.0]], h: [[2.0, 2.7, 5.9], [0.4, 1.2, 1.0]] },
   kebiasaan: { d: [[0.55, 1.95, 2.7], [0, 1.0, -0.15]], h: [[0.5, 2.1, 3.6], [0, 1.0, -0.15]] },
 };
-export const FOV = { lebar: 38, tegak: 52 };
+export const FOV = { lebar: 33, tegak: 47 };
 
 const keDunia = (id, p) => {
   const [, x, z, putar] = TEMPAT.find((t) => t[0] === id);

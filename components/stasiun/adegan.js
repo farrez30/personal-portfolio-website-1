@@ -24,12 +24,13 @@ import { rangkaStasiun, ZOOM_GLOBE } from "./peta.js";
 import { radPerPiksel } from "./jaringan.js";
 import { buatKota, buatKotaBertahap } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
+import { SORE, kuatDekat, VERTEX_PENUH, FRAGMENT_AO } from "./senja.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
 import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
 
-const LATAR = 0xf3ece0;
+const LATAR = SORE.latar;
 const TINTA = 0x2a2836;
 
 // Pita: lajur pasangan titik tepi (koordinat dunia) jadi segi empat yang berbagi simpul antar ruas, tanpa sudut yang
@@ -219,7 +220,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
 
   // ---- Bahan ---------------------------------------------------------------------------------
   // Gradient map per adegan (3 sampai 5 tangga, NearestFilter); tombol kualitas mati memakai tiga tangga lama.
-  const ramps = Object.fromEntries(Object.entries(RAMP).map(([nama, tingkat]) => [nama, buatGradientMap(kualitas.gradasi ? tingkat : RAMP_LAMA)]));
+  const ramps = Object.fromEntries(Object.entries(RAMP).map(([nama, tingkat]) => [nama, buatGradientMap(!kualitas.gradasi ? RAMP_LAMA : nama === "gedung" ? SORE.ramp : tingkat)]));
   const ramp = ramps.gedung;
   const atlas = gambarAtlas(bahasa, hp ? 0.5 : 1);
   const tekstur = (c) => {
@@ -419,14 +420,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   };
 
   // ---- Cahaya (previs dunia penuh, gaya terang) ------------------------------------------------
-  const langitTerang = new THREE.HemisphereLight(0xffffff, 0xe6dccb, 1.4);
+  const langitTerang = new THREE.HemisphereLight(SORE.hemiLangit, SORE.hemiTanah, SORE.hemiKuat);
   scene.add(langitTerang);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x201812, 0.6));
-  const tengah = new THREE.PointLight(0xfff1dc, 0.3, 40, 1);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x201812, SORE.isiKuat));
+  const tengah = new THREE.PointLight(SORE.lampu, SORE.lampuKuat, SORE.lampuJarak, 1);
   tengah.position.set(0, LANTAI.tinggi, 0); // dipindah ke gedung terdekat oleh letakZona
   scene.add(tengah);
-  const kunci = new THREE.DirectionalLight(0xffffff, 1.3);
-  kunci.position.set(-500, 900, 400).normalize().multiplyScalar(40);
+  const kunci = new THREE.DirectionalLight(SORE.kunci, SORE.kunciKuat);
+  kunci.position.set(...SORE.arah).normalize().multiplyScalar(40);
   kunci.castShadow = true;
   kunci.shadow.mapSize.set(hp ? 2048 : 4096, hp ? 1024 : 2048);
   kunci.shadow.bias = -0.0004;
@@ -466,7 +467,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const tanpaIsi = uji && new URLSearchParams(location.search).has("tanpa-isi");
   const muatIsi = () => {
     isiMuat ??= import("./isi/isiHidup.js").then(({ buatIsiHidup, LAPIS_PAPAN, LAPIS_EFEK, LAPIS_PAPAN_JAUH }) => {
-      isi = buatIsiHidup({ scene, bahan, ramp, hp, tanpaTepi, saatBangun: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
+      isi = buatIsiHidup({ scene, bahan, ramp, hp, tanpaTepi, rona: SORE.tokoh, saatBangun: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
       isi.LAPIS = { papan: LAPIS_PAPAN, efek: LAPIS_EFEK, papanJauh: LAPIS_PAPAN_JAUH };
       isi.pasangLama(benda.tokoh ?? []);
       isi.aturLayar(rtWarna.height);
@@ -551,6 +552,17 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const rtNormal = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   rtNormal.depthTexture = new THREE.DepthTexture(1, 1);
   rtNormal.depthTexture.type = THREE.FloatType;
+  // AO (senja.js): setengah resolusi, dibaca dari normal dan kedalaman gedung sebelum papan tokoh digambar, supaya
+  // tokoh tidak meninggalkan lingkar terang di lantai.
+  const rtAO = kualitas.ao ? new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }) : null;
+  const bahanAO = rtAO && new THREE.ShaderMaterial({
+    defines: { TAP: hp ? 8 : 16 },
+    uniforms: { tNormal: { value: rtNormal.texture }, tDepth: { value: rtNormal.depthTexture }, res: { value: new THREE.Vector2(1, 1) }, near: { value: 0.05 }, far: { value: 200 }, radius: { value: 0.7 }, kuat: { value: 2.4 }, proj: { value: new THREE.Vector4(1, 1, 0, 0) } },
+    vertexShader: VERTEX_PENUH,
+    fragmentShader: FRAGMENT_AO,
+    depthTest: false,
+    depthWrite: false,
+  });
   const matNormal = new THREE.MeshNormalMaterial();
   const latarNormal = new THREE.Color(0.5, 0.5, 1);
   const quad = new THREE.Mesh(
@@ -579,9 +591,18 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         // penanda merah serah terima kota ke peta (x, y di uv, jari-jari piksel, kuat), di titik fokus
         penanda: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
         merah: { value: new THREE.Color(MERAH_PETA) },
+        // senja (ADR 0069): 0 berarti tahap ini digambar tanpa lapisan itu
+        tAO: { value: rtAO?.texture ?? null },
+        aoKuat: { value: 0 },
+        buram: { value: 0 },
+        nada: { value: 0 },
+        fokus: { value: 10 },
+        tintaKuat: { value: 0.92 },
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
+      defines: { TAP_BURAM: hp ? 10 : 20 },
       fragmentShader: `
+        uniform sampler2D tAO; uniform float aoKuat, buram, nada, fokus, tintaKuat;
         uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, aa, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda, portal; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
         // Kekuatan tepi di uv: beda kedalaman dan lipatan normal terhadap delapan tetangga sejarak r piksel layar;
@@ -601,6 +622,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
             tepi = max(tepi, smoothstep(0.25, 0.45, 1. - dot(n, n0))); }
           return tepi;
         }
+        vec3 filmik(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
         void main(){
           float z0 = texture2D(tDepth, vUv).x; float dm;
           // dengan sub-piksel (aa): uji kasar sedikit lebih lebar, lalu empat titik sub-piksel hanya di piksel yang dekat garis
@@ -610,7 +632,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           float kuat = mix(1., luntur.z, smoothstep(luntur.x, luntur.y, dm));
           // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
-          vec3 c = mix(dasar, tinta, tepi * 0.92 * kuat);
+          float benda = step(z0, 0.99999);
+          // buram miniatur: yang jauh di depan atau di belakang jarak fokus dikaburkan, garis tintanya ikut hilang
+          float kabur = buram * benda * clamp((abs(jarak(vUv) - fokus) - fokus * .3) / (fokus * .9), 0., 1.);
+          if (kabur > .02) { vec3 jumlah = dasar; for (int i = 0; i < TAP_BURAM; i++) { float f = (float(i) + .5) / float(TAP_BURAM); float a = float(i) * 2.39996;
+              jumlah += texture2D(tWarna, vUv + vec2(cos(a), sin(a)) * sqrt(f) * kabur * res.y * .007 / res).rgb; } dasar = jumlah / float(TAP_BURAM + 1); }
+          if (aoKuat > 0.) { vec2 o = 1.5 / res; float a = texture2D(tAO, vUv).r + texture2D(tAO, vUv + o).r + texture2D(tAO, vUv - o).r + texture2D(tAO, vUv + vec2(o.x, -o.y)).r + texture2D(tAO, vUv + vec2(-o.x, o.y)).r;
+            dasar *= mix(1., a * .2, aoKuat * benda * (1. - kabur * .6)); }
+          vec3 c = mix(dasar, tinta, tepi * tintaKuat * kuat * (1. - kabur));
+          // tone mapping hanya untuk benda: warna langit tetap seperti yang dipilih
+          if (nada > 0.) { vec3 f = filmik(c * 1.05); f += max(f - .55, 0.) * vec3(.3, .18, .06); c = mix(c, f, nada * benda); }
           // kaca jendela stasiun tembus pandang: isi modul (lapis) di dalam lingkar kaca, dicampur warna kaca
           if (portal.w > 0.) { float m = 1. - smoothstep(portal.z - 1.5, portal.z + 1.5, length((vUv - portal.xy) * res)); c = mix(c, mix(texture2D(tLapis, vUv).rgb, vec3(.07, .1, .2), .45), portal.w * m); }
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
@@ -624,6 +655,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       depthWrite: false,
     }),
   );
+  const bahanLayar = quad.material;
   const adeganLayar = new THREE.Scene();
   adeganLayar.add(quad);
   const kameraLayar = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -672,9 +704,18 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const sc = tahap[nama].scene;
     const tanpa = sc.userData.tanpaTepi;
     const latarSc = sc.background;
-    const u = quad.material.uniforms;
+    const u = bahanLayar.uniforms;
     u.near.value = camera.near;
     u.far.value = camera.far;
+    const senja = LAYAR[nama].senja;
+    const jarakLihat = camera.position.distanceTo(lihat);
+    const dekat = senja ? kuatDekat(jarakLihat) : 0;
+    const pakaiAO = !!rtAO && !!senja && dekat > 0;
+    u.fokus.value = jarakLihat;
+    u.nada.value = senja && kualitas.nada ? 1 : 0;
+    u.tintaKuat.value = senja && kualitas.nada ? senja.tinta : 0.92;
+    u.aoKuat.value = pakaiAO ? senja.ao * dekat : 0;
+    u.buram.value = senja && kualitas.buram ? senja.buram * dekat : 0;
     u.luntur.value.set(...rentangLuntur(kualitas.tinta ? LAYAR[nama].luntur : null, camera.position.distanceTo(lihat)));
     const langit = langitDari(nama);
     u.langitAtas.value.copy(langit.atas);
@@ -693,6 +734,19 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     renderer.setRenderTarget(rtNormal);
     renderer.render(sc, camera);
     sc.overrideMaterial = null;
+    if (pakaiAO) {
+      const a = bahanAO.uniforms;
+      const e = camera.projectionMatrix.elements;
+      a.near.value = camera.near;
+      a.far.value = camera.far;
+      a.proj.value.set(e[0], e[5], e[8], e[9]);
+      quad.material = bahanAO;
+      renderer.setRenderTarget(rtAO);
+      renderer.render(adeganLayar, kameraLayar);
+      quad.material = bahanLayar;
+      renderer.setRenderTarget(rtNormal);
+    }
+    // warna latar menghapus target walau autoClear mati, jadi papan tokoh digambar tanpa latar (isiLapis)
     isiLapis(sc, true);
     sc.background = latarSc;
     tanpa.forEach((o, i) => (o.visible = lalu[i]));
@@ -785,7 +839,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const tepiKaca = new THREE.Vector3();
   const efekSerah = (p, akhir) => {
     if (!p.penanda) return akhir;
-    const u = quad.material.uniforms;
+    const u = bahanLayar.uniforms;
     fokusLayar.set(...p.fokus).project(camera);
     u.penanda.value.set((fokusLayar.x + 1) / 2, (fokusLayar.y + 1) / 2, PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height)), 0);
     return { ...akhir, penanda: p.penanda };
@@ -799,7 +853,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     const lapisPose = p.silang ?? p.portal?.pose;
     if (lapisPose && tahap[lapisPose.tahap]) {
       pastikanRtLapis();
-      const u = quad.material.uniforms;
+      const u = bahanLayar.uniforms;
       u.portal.value.w = 0;
       pasang(lapisPose);
       gambarTahap(lapisPose.tahap, rtLapis, 0);
@@ -1076,7 +1130,11 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     isi?.aturLayar(ph);
     rtNormal.setSize(Math.round(pw * SS_TINTA), Math.round(ph * SS_TINTA));
     rtLapis?.setSize(pw, ph);
-    quad.material.uniforms.res.value.set(pw, ph);
+    bahanLayar.uniforms.res.value.set(pw, ph);
+    if (rtAO) {
+      rtAO.setSize(Math.max(1, pw >> 1), Math.max(1, ph >> 1));
+      bahanAO.uniforms.res.value.set(rtAO.width, rtAO.height);
+    }
     camera.aspect = w / h;
     const tegakBaru = w / h < 0.8;
     // Benda digeser dari kolom teks: ke kanan di layar lebar, ke atas di layar tegak (teks di bawah).
@@ -1235,15 +1293,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // dari atau ke sana. Pelat atas, lantai 3, dan atap hanya saat kamera keluar ke kota, karena
   // crane F3 membuka lantai kantor dari atas.
   // Senja kota (ADR 0042): hemisfer, lampu kunci, latar dan kabut ke warna senja; 0 mengembalikan siang.
-  const warnaSiang = { latar: new THREE.Color(LATAR), putih: new THREE.Color(0xffffff) };
+  const warnaSiang = { latar: new THREE.Color(SORE.latar), hemi: new THREE.Color(SORE.hemiLangit), kunci: new THREE.Color(SORE.kunci) };
   const warnaSenja = { latar: new THREE.Color(SENJA.langit), hemi: new THREE.Color(SENJA.hemi), kunci: new THREE.Color(SENJA.kunci) };
   let senjaKini = 0;
   const terapkanSenja = (s) => {
     if (Math.abs(s - senjaKini) < 1e-4) return;
     senjaKini = s;
-    langitTerang.color.copy(warnaSiang.putih).lerp(warnaSenja.hemi, s);
-    kunci.color.copy(warnaSiang.putih).lerp(warnaSenja.kunci, s);
-    kunci.intensity = 1.3 * (1 - (1 - SENJA.kunciKuat) * s);
+    langitTerang.color.copy(warnaSiang.hemi).lerp(warnaSenja.hemi, s);
+    kunci.color.copy(warnaSiang.kunci).lerp(warnaSenja.kunci, s);
+    kunci.intensity = SORE.kunciKuat * (1 - (1 - SENJA.kunciKuat) * s);
     scene.background.copy(warnaSiang.latar).lerp(warnaSenja.latar, s);
     scene.fog.color.copy(scene.background);
     kota?.aturSenja(s);
@@ -1355,6 +1413,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     efek.semua.forEach((m, i) => (m.visible = efekTampak[i]));
     renderer.setRenderTarget(null);
     kota?.mesh.forEach((m, i) => (m.visible = tampak[i]));
+    if (rtAO) {
+      quad.material = bahanAO;
+      renderer.setRenderTarget(rtAO);
+      await renderer.compileAsync(adeganLayar, kameraLayar);
+      quad.material = bahanLayar;
+      renderer.setRenderTarget(null);
+    }
     await kompilasiAwan(scene);
   };
 
@@ -1558,7 +1623,9 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       rtWarna.dispose();
       rtNormal.dispose();
       quad.geometry.dispose();
-      quad.material.dispose();
+      bahanLayar.dispose();
+      bahanAO?.dispose();
+      rtAO?.dispose();
       matNormal.dispose();
       renderer.dispose();
       kanvas.remove();
@@ -1580,7 +1647,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         paksaUji = p;
         kotor = true;
       },
-      layar: quad.material.uniforms,
+      layar: bahanLayar.uniforms,
       // piksel target normal terakhir (x, y dari kiri atas, piksel target): alfa 128 = papan tokoh, garis tinta tidak boleh lewat
       normalPiksel: (x, y) => { const b = new Uint8Array(4); renderer.readRenderTargetPixels(rtNormal, Math.round(x), rtNormal.height - 1 - Math.round(y), 1, 1, b); return [...b]; },
       resolusiNormal: () => [rtNormal.width, rtNormal.height],

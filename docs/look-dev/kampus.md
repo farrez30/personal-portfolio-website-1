@@ -1,5 +1,10 @@
 # Look-dev kampus: bangunan dan interior, tokoh transparan, tokoh menembus (9 Des 2026)
 
+> **Senja (25 Des 2026, ADR 0069).** Kampus dan kota kini sore: matahari rendah jingga, langit ungu ke mawar, lampu
+> ruangan hangat, AO, buram miniatur, dan tone mapping. Angkanya di `components/stasiun/senja.js` (`SORE`), bukan di
+> tabel bawah. Garis tinta di tahap gedung 0,5 (dulu 0,92) supaya cahaya yang memisahkan benda, bukan garis.
+> Tokoh 2D diwarnai `SORE.tokoh` karena bahannya tidak menerima lampu.
+
 Putaran 3 revisi Farrez: "bangunan dan interior polos, tidak ada jendela atau pintu", "karakter masih banyak yang
 transparan", "banyak karakter tiba-tiba menembus dinding, objek, dan lainnya". Lembar ini melengkapi ADR 0040 (kampus)
 dan ADR 0041 (tekstur lukis).
