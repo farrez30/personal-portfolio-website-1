@@ -32,3 +32,5 @@ Option 1. Decided by Farrez ("Ya, ketujuh gedung").
   size instead.
 - Editing a building in `lantai.js` now needs a rebake (`scripts/gedung-bake/README.md`).
 - Revisit if visitors are mostly on slow mobile data, or if building content starts changing often.
+- Merging the speed work (mutu.js) pushed initial JS past the 569 KB budget. A build step now strips
+  indentation, comments and escaped tabs from shader strings (568.1 KB). The margin stays under 1 KB.

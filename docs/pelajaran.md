@@ -521,3 +521,10 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **PC sibuk membuat jarak antarbingkai tidak berarti** (versi yang sama berselisih 2 kali). Pakai `scripts/ukur-bingkai.mjs`: jam beku,
   bingkai yang sama, waktu utas. `scripts/ukur-laju.mjs` hanya saat PC sepi.
 - **Dunia tetap digambar saat diam** karena tokoh, burung, dan jendela bergerak. Yang dibatasi hanya layar di atas 90 Hz selagi kamera diam.
+
+## 25 Des 2026, anggaran JS beranda
+
+- **Spasi, komentar, dan tab di dalam string shader ikut terkirim**: minifier tidak menyentuh isi string. `web/scripts/padatkan-glsl.js`
+  membuangnya saat build (three dan `components/stasiun`), hemat sekitar 1,7 KB terkompresi.
+- **Dua PR yang sama-sama mepet bisa lolos sendiri-sendiri lalu merah di master.** Sisa anggaran `jsKb` sekarang di bawah 1 KB:
+  jalankan gerbang lokal sesudah menggabung master, bukan hanya sebelumnya.
