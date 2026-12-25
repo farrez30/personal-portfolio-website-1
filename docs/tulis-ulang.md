@@ -12,6 +12,8 @@ Decisions: ADR 0047 (rewrite), 0050-0056 (stack and plan); 0052 supersedes the W
 | Home, Immersive (`/en`) | 39 | 3,129 | 5,857 | 0.714 | 714 | 569 |
 | Project (`/en/proyek/viralytics`) | 83 | 2,742 | 494 | 0 | 477 | 344 |
 
+JS budget for Home, Immersive: the baseline was 569 KB. Farrez raised it to 573 KB on 26 Dec 2026 (ADR 0073: village plaza and seven carriers).
+
 World ready (`stasiun:siap`): 1,810 ms desktop; 29,639 ms on a phone profile (CPU 4x, 1.6 Mbps, 150 ms RTT,
 software WebGL). Lighthouse 12 mobile, simulated throttling, headless Chrome on Farrez's PC; compare only runs
 from the same script on the same PC.

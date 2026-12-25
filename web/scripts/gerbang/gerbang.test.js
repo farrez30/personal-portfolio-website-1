@@ -79,9 +79,10 @@ describe('anggaran.json', () => {
 		expect(s.map((x) => x.nama)).toEqual(['beranda-ringan', 'beranda-imersif', 'proyek-detail']);
 		expect(s.find((x) => x.nama === 'beranda-imersif').dunia).toBe(true);
 	});
+	// beranda-imersif: baseline 569, dinaikkan ke 573 oleh Farrez (26 Des 2026, ADR 0073); catatannya di dokumen itu.
 	it('batas sama dengan tabel baseline di docs/tulis-ulang.md', () => {
 		const doc = readFileSync(new URL('../../../docs/tulis-ulang.md', import.meta.url), 'utf8');
-		for (const [nama, total, js] of [['beranda-ringan', '1,918', '344'], ['beranda-imersif', '714', '569'], ['proyek-detail', '477', '344']]) {
+		for (const [nama, total, js] of [['beranda-ringan', '1,918', '344'], ['beranda-imersif', '714', '573'], ['proyek-detail', '477', '344']]) {
 			const s = berkas.skenario.find((/** @type {any} */ x) => x.nama === nama);
 			expect(doc, `baseline ${nama}`).toContain(total);
 			expect(s.jsKbMaks).toBe(Number(js));

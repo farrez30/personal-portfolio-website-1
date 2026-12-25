@@ -1115,7 +1115,7 @@ function susunKampus(b, p) {
       const { x, z } = ALUN;
       for (const [r, y0, y1] of [[4.2, 0, 0.55], [1.9, 0.55, 1.35], [0.9, 1.35, 2.05]]) {
         b.silinder(r, y1 - y0, W.pasir, x, (y0 + y1) / 2, z, b.akar, undefined, { bayang: false });
-        b.silinder(r * 0.86, 0.04, WARNA_AIR, x, y1 + 0.02, z, b.akar, undefined, { bahan: "lampu", bayang: false });
+        b.silinder(r * 0.86, 0.04, WARNA_AIR, x, y1 - 0.012, z, b.akar, undefined, { bahan: "lampu", bayang: false });
       }
       b.silinder(0.1, 1.3, WARNA_AIR, x, 2.7, z, b.akar, undefined, { bahan: "lampu", bayang: false });
       b.bola(0.32, WARNA_AIR, x, 3.45, z, b.akar, { bahan: "lampu", bayang: false });

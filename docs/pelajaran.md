@@ -562,3 +562,6 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
   karena bingkai utama digeser dari kolom teks.
 - **Hapus teras dan denah: cek semua angka mutlak** (`diKampus`, menara, lapangan drone). Jalan kota di utara tidak
   ikut bergerak, dan podium sempat menimpanya.
+- **Kamera `uji-artefak.mjs` menunjuk koordinat mutlak.** Saat denah dipindah, arahkan ulang ke kanal dan sungai. Air
+  dikenali dari warnanya, jadi awning biru gedung di tepi bingkai terhitung bintik; jauhkan fasad dari bingkai.
+- **Cakram air yang menonjol 4 cm di atas bak menghasilkan garis tinta putus-putus.** Ratakan sampai selisih di bawah 1 cm.
