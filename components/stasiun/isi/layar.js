@@ -254,7 +254,6 @@ export function perbaruiLayar(waktu) {
   bingkai++;
   const antre = [...kanvas.values()].filter((d) => perlu(d, waktu)).sort((a, b) => a.lalu - b.lalu);
   const dipilih = antre.slice(0, PER_BINGKAI); for (const d of dipilih) gambarLayar(d, waktu);
-  if (globalThis.__profilObjek) globalThis.__profilObjek.nGambar = (globalThis.__profilObjek.nGambar ?? 0) + dipilih.length; // jumlah kanvas dilukis ulang (alat/ukur-objek.mjs)
 }
 // galeri berganti gedung: layar yang tidak dipakai lagi berhenti digambar
 export function lepasSemuaLayar() { for (const d of kanvas.values()) d.dipakai = 0; }
