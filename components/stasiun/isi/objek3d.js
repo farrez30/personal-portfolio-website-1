@@ -225,7 +225,6 @@ const pasangHpSiaran = (g, w, h, pos) => {
     if (!kembar) { kembar = buatTokoh2d(ctx.w.t, 4242); papanK = kembar.g.children.find((m) => m.isMesh && m.material?.map); papanK.geometry.computeBoundingBox(); kotakK = papanK.geometry.boundingBox; sosok.material.map = papanK.material.map; sosok.material.needsUpdate = true; }
     const o = ctx.o, fx = -Math.sin(o.arah ?? Math.PI), fz = -Math.cos(o.arah ?? Math.PI);
     kamPalsu.position.set(o.pos[0] + fx * 2.5, 1.4, o.pos[1] + fz * 2.5);
-    if (globalThis.__profilObjek) globalThis.__profilObjek.nKembar = (globalThis.__profilObjek.nKembar ?? 0) + 1; // pembaruan kembaran (alat/ukur-objek.mjs)
     kembar.perbarui(o, t, kamPalsu, dtK); kembar.g.updateMatrixWorld(true);
     const ti = kembar.titik(); if (!ti?.kepala || !ti.atasKepala) return;
     // potong kepala sampai dada, dicerminkan; tekstur tanpa flipY, jadi v = jarak dari tepi atas papan
@@ -632,19 +631,15 @@ export function hidupkanObjek(g, waktu) {
 // daftar bagian yang hidup dikumpulkan sekali per akar (galeri membangun akar baru tiap ganti gedung)
 const daftarHidup = new WeakMap();
 export function perbaruiObjek(akar, waktu, dt) {
-  { const p = globalThis.__profilObjek, a = p ? performance.now() : 0; perbaruiLayar(waktu); if (p) p.layarKanvas = (p.layarKanvas ?? 0) + performance.now() - a; }
+  perbaruiLayar(waktu);
   if (!daftarHidup.has(akar) || daftarHidup.get(akar).n !== akar.children.length) {
     const isi = [];
-    akar.traverse((o) => { if (o.userData?.melayang || o.userData?.hidup) { let p = o, ctx = null, jenis = null; while (p && (!ctx || !jenis)) { ctx ??= p.userData?.ctx ?? null; jenis ??= p.userData?.jenis ?? null; p = p.parent; } isi.push([o, ctx, jenis ?? "?"]); } });
+    akar.traverse((o) => { if (o.userData?.melayang || o.userData?.hidup) { let p = o, ctx = null; while (p && !ctx) { ctx = p.userData?.ctx ?? null; p = p.parent; } isi.push([o, ctx]); } });
     daftarHidup.set(akar, { n: akar.children.length, isi });
   }
-  // globalThis.__profilObjek = {} mencatat ms per jenis objek (alat/ukur-objek.mjs); tanpa itu tidak ada biaya tambahan
-  const prof = globalThis.__profilObjek;
-  for (const [o, ctx, jenis] of daftarHidup.get(akar).isi) {
+  for (const [o, ctx] of daftarHidup.get(akar).isi) {
     if (o.userData.melayang) { o.position.y = o.userData.y0 + Math.sin(waktu * 2.3) * 0.05; o.rotation.y = waktu * 0.6; }
-    if (!o.userData.hidup) continue;
-    if (!prof) { o.userData.hidup(waktu, dt, ctx); continue; }
-    const a = performance.now(); o.userData.hidup(waktu, dt, ctx); prof[jenis] = (prof[jenis] ?? 0) + performance.now() - a;
+    o.userData.hidup?.(waktu, dt, ctx);
   }
 }
 // Satu objek bisa berisi ratusan kotak kecil; tiap mesh = satu panggilan gambar, dua kali lipat karena garis tepi.

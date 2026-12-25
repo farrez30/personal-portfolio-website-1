@@ -521,3 +521,6 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **PC sibuk membuat jarak antarbingkai tidak berarti** (versi yang sama berselisih 2 kali). Pakai `scripts/ukur-bingkai.mjs`: jam beku,
   bingkai yang sama, waktu utas. `scripts/ukur-laju.mjs` hanya saat PC sepi.
 - **Dunia tetap digambar saat diam** karena tokoh, burung, dan jendela bergerak. Yang dibatasi hanya layar di atas 90 Hz selagi kamera diam.
+- **Gerbang ukuran ikut gate lokal.** PR #265 di-merge sebelum CI selesai dan beranda lewat 0,6 KB dari anggaran JS (569 KB). Sebelum merge:
+  `npm run build`, `npx vite preview`, lalu `node scripts/gerbang/gerbang.mjs <url>` di `web/`. Impor kecil yang dipakai dunia dan Izubot
+  sekaligus membuat satu berkas tambahan, jadi nilai sependek itu ditulis langsung.
