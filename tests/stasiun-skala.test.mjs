@@ -149,7 +149,7 @@ test("mundur memutar bingkai yang sama di kedua serah terima, termasuk kabut dan
 
 test("adegan.js: penanda digambar di pass akhir sesudah silang, tanpa komposit kabur dan target tambahan", () => {
   const kode = readFileSync(new URL("../components/stasiun/adegan.js", import.meta.url), "utf8");
-  const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false"));
+  const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false", kode.indexOf("fragmentShader: `")));
   const [silang, penanda, vignette] = ["if (lapis > 0.)", "if (penanda.w > 0.)", "if (vignette > 0.)"].map((x) => frag.indexOf(x));
   assert.ok(silang > 0 && silang < penanda && penanda < vignette, "urutan: silang, penanda, vignette");
   // awan sekarang benda 3D (awan3d.js), bukan lapisan layar
