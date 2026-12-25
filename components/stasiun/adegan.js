@@ -495,6 +495,18 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const iLab = ANCHOR_V5.findIndex((a) => a.id === "modul-lab");
   const tahap = { gedung: { scene }, peta: null, globe: null, lab: null };
   const panas = {};
+  // badan modul lab ber-cahaya bake (ADR 0071): menyusul sesudah lab dibangun, di kualitas penuh saja
+  const bakeLab = async (lab) => {
+    if (!kualitas.bake) return;
+    try {
+      const { pasangBakeLab, bolehMuat } = await import("./gedungBake.js");
+      if (dibuang || !bolehMuat(navigator.connection)) return;
+      await pasangBakeLab({ THREE, renderer, scene: lab.scene });
+      kotor = true;
+    } catch (e) {
+      console.warn("lab bake", e.message);
+    }
+  };
   const bangunTahap = (nama) => {
     if (tahap[nama]) return tahap[nama];
     const t0 = performance.now();
@@ -502,6 +514,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     panas[nama] = { bangun: +(performance.now() - t0).toFixed(1) };
     tahap[nama] = t;
     hiasiTahap(nama, t, kualitas);
+    if (nama === "lab") bakeLab(t);
     kotor = true;
     return t;
   };
@@ -524,6 +537,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       if (!tahap.lab) {
         tahap.lab = lab;
         hiasiTahap("lab", lab, kualitas);
+        bakeLab(lab);
         panas.lab = { bangun: +potong.reduce((a, b) => a + b, 0).toFixed(1), potong: potong.map((x) => +x.toFixed(1)) };
       }
       kotor = true;

@@ -424,7 +424,7 @@ export function buatGlobe({ ramp, hp, siap }) {
   lapisKulit.visible = false;
   scene.userData.awan = lapisKulit;
   const halo = new THREE.Mesh(
-    bola(R_BUMI * 1.035, 64, 48),
+    bola(R_BUMI * 1.06, 64, 48),
     new THREE.ShaderMaterial({
       uniforms: seragamHalo,
       side: THREE.BackSide,
@@ -446,7 +446,7 @@ export function buatGlobe({ ramp, hp, siap }) {
           float searah = max(0., dot(normalize(n.xy + 1e-5), normalize(m.xy + 1e-5)));
           float fajar = pow(searah, 5.) * smoothstep(0., -0.6, m.z);
           vec3 c = mix(vec3(0.55, 0.68, 0.95), vec3(1., 0.66, 0.36), fajar);
-          gl_FragColor = vec4(c, f * (0.6 + 0.9 * fajar));
+          gl_FragColor = vec4(c, min(1., f * (1.0 + 1.2 * fajar)));
         }`,
     }),
   );
@@ -694,7 +694,26 @@ export function buatGlobe({ ramp, hp, siap }) {
     return g.translate(...p.pos);
   };
   for (const p of susunLuar()) warnai(bentukLuar(p), p.warna);
-  const stasiun = new THREE.Mesh(mergeGeometries(bagian), toon({ vertexColors: true }));
+  // Cahaya orbit untuk stasiun dan krunya (bahan yang sama): sisi yang menghadap matahari hangat, sisi teduh biru,
+  // tepinya berpendar.
+  const bahanOrbit = toon({ vertexColors: true });
+  bahanOrbit.customProgramCacheKey = () => "cahaya-orbit";
+  bahanOrbit.onBeforeCompile = (sh) => {
+    sh.uniforms.matahari = seragamHalo.matahari;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 matahari;")
+      .replace(
+        "#include <opaque_fragment>",
+        `{
+          float terang = smoothstep(-0.5, 0.6, dot(normal, normalize((viewMatrix * vec4(matahari, 0.)).xyz)));
+          outgoingLight *= mix(vec3(0.66, 0.74, 1.08), vec3(1.22, 1.04, 0.84), terang);
+          float tepi = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.2);
+          outgoingLight += mix(vec3(0.16, 0.26, 0.55), vec3(0.75, 0.46, 0.22), terang) * tepi;
+        }
+        #include <opaque_fragment>`,
+      );
+  };
+  const stasiun = new THREE.Mesh(mergeGeometries(bagian), bahanOrbit);
   bagian.forEach((g) => g.dispose());
   stasiun.name = "stasiun";
   stasiun.scale.setScalar(SKALA_STASIUN);
