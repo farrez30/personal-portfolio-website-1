@@ -152,13 +152,20 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
   const tanpaTepi = (scene.userData.tanpaTepi = []);
   // Cahaya (perkayaan 9 Des 2026): langit hangat dari panel plafon, pantulan dek dingin kebiruan dari bumi, kunci hangat
   // dari sisi jendela, isian biru lemah dari bawah (cahaya bumi lewat cupola). Pita toon tergelap tetap tidak hitam.
-  scene.add(new THREE.HemisphereLight(0xfff6e6, 0xb6bcd6, 1.3));
-  const kunci = new THREE.DirectionalLight(0xfff0dc, 0.8);
-  kunci.position.set(-2, 6, 4);
+  scene.add(new THREE.HemisphereLight(0xfff0da, 0x3d4068, 0.7));
+  const kunci = new THREE.DirectionalLight(0xffe0b8, 0.6);
+  kunci.position.set(-3, 3, 5);
   scene.add(kunci);
-  const bumiIsi = new THREE.DirectionalLight(0x9fc0ff, 0.34);
+  const bumiIsi = new THREE.DirectionalLight(0x6f98ff, 0.35);
   bumiIsi.position.set(1, -5, 2.5);
   scene.add(bumiIsi);
+  // lampu plafon: kolam cahaya hangat per modul, di antaranya redup dan dingin
+  if (!hp)
+    for (let m = 0; m < susunLab(daftar).modul; m++) {
+      const l = new THREE.PointLight(0xffcf96, 1.2, 5.5, 1.8);
+      l.position.set(pusatModul(m), 0.85, 0.2);
+      scene.add(l);
+    }
   const toon = (o) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
   const bahanToon = toon({ vertexColors: true });
 

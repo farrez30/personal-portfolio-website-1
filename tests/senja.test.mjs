@@ -34,9 +34,11 @@ test("kualitas: HP lemah tanpa AO dan buram, mode mati tanpa ketiganya", () => {
   assert.deepEqual([MATI.ao, MATI.buram, MATI.nada], [false, false, false]);
 });
 
-test("hanya tahap gedung yang memakai senja; peta, globe, dan lab tetap", () => {
-  assert.ok(LAYAR.gedung.senja);
-  for (const nama of ["peta", "globe", "lab"]) assert.equal(LAYAR[nama].senja, undefined, nama);
+test("senja di gedung, globe, dan lab (ADR 0071); peta tetap rata; globe tanpa AO dan buram", () => {
+  for (const nama of ["gedung", "globe", "lab"]) assert.ok(LAYAR[nama].senja, nama);
+  assert.equal(LAYAR.peta.senja, undefined);
+  assert.deepEqual([LAYAR.globe.senja.ao, LAYAR.globe.senja.buram], [0, 0]);
+  assert.ok(LAYAR.lab.senja.ao > 0);
 });
 
 test("palet sore: ramp sah, langit atas lebih gelap dari bawah, petang kota lebih gelap dari sore kampus", () => {

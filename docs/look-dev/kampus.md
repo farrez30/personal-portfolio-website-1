@@ -114,3 +114,8 @@ dinding, perabot, atau di sebelah tokoh lain.
 
 Batas: pelanggan di kafe berpapasan sedekat 0,4 sampai 0,5 m saat berjalan (bahu bersentuhan) dan itu dibiarkan;
 teleport antarsel tidak ada di data (pelanggan yang belum masuk tersembunyi di titik masuk, bukan berpindah).
+
+## Dunia satelit (25 Des 2026, ADR 0071)
+
+Resep yang sama dengan kampus. Lab: ambien dingin, lampu plafon hangat, jendela biru bumi, badan di-bake; AO 0,9,
+buram 0,45. Stasiun: sisi matahari hangat, sisi teduh biru, tepi berpendar. Globe: tone mapping dan atmosfer lebih lebar.

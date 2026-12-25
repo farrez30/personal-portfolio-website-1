@@ -56,6 +56,36 @@ export function bolehMuat(jaringan) {
   return !jaringan?.saveData && !/(^|-)2g$|^3g$/.test(jaringan?.effectiveType ?? "");
 }
 
+// Satu berkas GDG1 jadi geometri dan tekstur siap pakai (gedung kampus dan modul lab).
+export async function unduhBake(THREE, renderer, url) {
+  const r = await fetch(`${url}?v=${VERSI}`);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const d = await urai(await r.arrayBuffer());
+  const bitmap = await createImageBitmap(d.tekstur, { imageOrientation: "flipY" });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(d.pos, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(d.nor, 3));
+  geo.setAttribute("uv", new THREE.BufferAttribute(d.uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(d.indeks, 1));
+  const peta = new THREE.Texture(bitmap);
+  peta.flipY = false;
+  peta.colorSpace = THREE.SRGBColorSpace;
+  peta.anisotropy = 4;
+  peta.needsUpdate = true;
+  renderer.initTexture(peta);
+  return { geo, peta };
+}
+
+// Modul lab (ADR 0071, scripts/lab-bake/): badan diamnya diganti versi ber-cahaya bake. Loker, lampu, layar, dan
+// kru tetap hidup. Gagal memuat berarti badan lama tetap tampil.
+export async function pasangBakeLab({ THREE, renderer, scene, url = "/assets/dunia/lab.bin" }) {
+  const modul = scene.getObjectByName("modul");
+  const { geo, peta } = await unduhBake(THREE, renderer, url);
+  modul.geometry.dispose();
+  modul.geometry = geo;
+  modul.material = new THREE.MeshBasicMaterial({ map: peta });
+}
+
 // Warna pengali saat kamera ke kota dan langit berganti malam (bahan bake tidak menerima lampu).
 const MALAM = [0.42, 0.42, 0.68];
 
@@ -88,22 +118,10 @@ export function buatGedungBake({ THREE, scene, meshZona, gedung, kamera, rendere
   };
 
   async function muat(G) {
-    const r = await fetch(`${dasar}${G.id}.bin?v=${VERSI}`);
-    if (!r.ok) throw new Error(`${G.id}: ${r.status}`);
-    const d = await urai(await r.arrayBuffer());
-    const bitmap = await createImageBitmap(d.tekstur, { imageOrientation: "flipY" });
-    if (selesai) return bitmap.close();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(d.pos, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(d.nor, 3));
-    g.setAttribute("uv", new THREE.BufferAttribute(d.uv, 2));
-    g.setIndex(new THREE.BufferAttribute(d.indeks, 1));
-    const peta = new THREE.Texture(bitmap);
-    peta.flipY = false;
-    peta.colorSpace = THREE.SRGBColorSpace;
-    peta.anisotropy = 4;
-    peta.needsUpdate = true;
-    renderer.initTexture(peta);
+    const d = await unduhBake(THREE, renderer, `${dasar}${G.id}.bin`);
+    if (!d) return;
+    if (selesai) return d.peta.image.close?.();
+    const { geo: g, peta } = d;
     const bahan = new THREE.MeshBasicMaterial({ map: peta });
     warnai(bahan);
     const mesh = new THREE.Mesh(g, bahan);

@@ -70,8 +70,8 @@ export function buatGradientMap(tingkat) {
 export const LAYAR = {
   gedung: { luntur: { kali: [2.2, 7], dasar: [16, 50], min: 0.4 }, vignette: 0.16, langit: SORE.langit, senja: { tinta: 0.5, ao: 1, buram: 1 } },
   peta: { luntur: { kali: [2, 4.5], dasar: [0, 0], min: 0.45 }, vignette: 0.14, langit: null },
-  globe: { luntur: null, vignette: 0.3, langit: { atas: 0x131733, bawah: 0x2d3b69 } },
-  lab: { luntur: { kali: [0, 0], dasar: [9, 32], min: 0.4 }, vignette: 0.18, langit: null },
+  globe: { luntur: null, vignette: 0.3, langit: { atas: 0x131733, bawah: 0x2d3b69 }, senja: { tinta: 0.6, ao: 0, buram: 0 } },
+  lab: { luntur: { kali: [0, 0], dasar: [9, 32], min: 0.4 }, vignette: 0.24, langit: null, senja: { tinta: 0.55, ao: 0.9, buram: 0.45 } },
 };
 export const BUTIR = 0.03;
 // Selisih warna `hex` terhadap latar (linear, boleh negatif). THREE.Color.sub memotong hasil negatif ke
