@@ -154,7 +154,7 @@ export function buatTata() {
       taman.push(b);
       // Taman di seberang jendela kantor: separuh depannya lapang supaya kamera yang keluar jendela
       // memandang jalan dan mobil, bukan tajuk pohon (lembar kontak F4).
-      tanam(b, 12, id, b.z0 < 40 && b.z1 > 40 ? b.z0 + 27 : -Infinity); // 27 m: tajuk terlebar 6 m, jadi 21 m depan tetap lapang
+      tanam(b, b.z0 < 40 && b.z1 > 40 ? 10 : 12, id, b.z0 < 40 && b.z1 > 40 ? b.z0 + 27 : -Infinity); // 27 m: tajuk terlebar 6 m, jadi 21 m depan tetap lapang
       return;
     }
     if (b.jenis === "blok") pad.push({ ...b, warna: "putih" });
