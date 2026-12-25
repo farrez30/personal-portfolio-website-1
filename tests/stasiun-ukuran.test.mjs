@@ -177,7 +177,8 @@ export function cekPembawa(benda, jenis) {
       // 1,5 m pertama dari bidikan tiap ujung masih di dalam ruangan asal atau tujuan
       if (!d.tampak || k < 25 || k > 75) continue;
       tampil++;
-      const induk = susun(d.posisi, [d.rx ?? 0, d.ry ?? 0, d.rz ?? 0]);
+      const k3 = d.skala ?? 1;
+      const induk = susun(d.posisi, [d.rx ?? 0, d.ry ?? 0, d.rz ?? 0], [k3, k3, k3]);
       // tali dan lengan derek menjulur ke atas sampai di luar bingkai: yang diperiksa badannya
       for (const o of bagian[nm].filter((q) => q.ukuran[1] < 2 && (q.ukuran[2] ?? 0) < 2)) {
         const nb = batas({ ...o, m: kali(induk, o.m) });

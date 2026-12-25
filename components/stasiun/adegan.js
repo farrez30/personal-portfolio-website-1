@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang, GEDUNG } from "./lantai.js";
+import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang, GEDUNG, LAYAR_TV, gedungBabak, keDuniaGedung } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { buatBurung } from "./burung.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose, lajuPindah } from "./naskah.js";
@@ -378,6 +378,49 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       g.matrix.fromArray(susun(d.posisi, [d.rx ?? 0, (d.ry ?? 0) + (mundur ? Math.PI : 0), d.rz ?? 0], [k, k, k]));
       g.matrixWorldNeedsUpdate = true;
     }
+  };
+
+  // TV di gedung situs (perpindahan "tv"): selama kamera masuk ke layarnya, layar menampilkan bidikan di gedung
+  // berikutnya yang dirender dari kamera kedua, jadi potongan ke sana menyambung. Bidang melebar di ujung supaya
+  // tetap menutup bingkai yang digeser dari kolom teks.
+  const LEBAR_TV = 3.3;
+  let tv = null;
+  const buatTV = () => {
+    const rt = new THREE.WebGLRenderTarget(1024, Math.round((1024 * LAYAR_TV.tinggi) / LEBAR_TV), { type: THREE.HalfFloatType });
+    const layar = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rt.texture, fog: false }));
+    const G = gedungBabak("harga-diam");
+    layar.position.set(...keDuniaGedung(G, [LAYAR_TV.x, LAYAR_TV.y, -G.d / 2 + LAYAR_TV.z + 0.004]));
+    layar.rotation.y = G.ry;
+    layar.visible = false;
+    scene.add(layar);
+    tanpaTepi.push(layar);
+    return { rt, layar, kamera: new THREE.PerspectiveCamera() };
+  };
+  const letakTV = (q) => {
+    if (!q) {
+      if (tv) tv.layar.visible = false;
+      return;
+    }
+    tv ??= buatTV();
+    const { rt, layar, kamera } = tv;
+    const lebar = LAYAR_TV.lebar + (LEBAR_TV - LAYAR_TV.lebar) * q.lebar;
+    layar.scale.set(lebar, LAYAR_TV.tinggi, 1);
+    // tengah gambar tetap di tengah bidang: yang melebar hanya tepinya
+    rt.texture.repeat.set(lebar / LEBAR_TV, 1);
+    rt.texture.offset.set((1 - lebar / LEBAR_TV) / 2, 0);
+    kamera.fov = q.pose.fov;
+    kamera.aspect = LEBAR_TV / LAYAR_TV.tinggi;
+    kamera.near = 0.1;
+    kamera.far = camera.far;
+    kamera.position.set(...q.pose.posisi);
+    kamera.lookAt(...q.pose.lihat);
+    kamera.updateProjectionMatrix();
+    layar.visible = false;
+    const lama = renderer.getRenderTarget();
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, kamera);
+    renderer.setRenderTarget(lama);
+    layar.visible = true;
   };
 
   // ---- Kota (F4) -------------------------------------------------------------------------------
@@ -1310,6 +1353,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
     letakPemandu(blend ? pose.pemandu : null, !!blend && blend.ke < blend.lalu);
+    letakTV(blend ? pose.layar : null);
     pasang(pose);
     letakZona();
     if (zonaIsi) {

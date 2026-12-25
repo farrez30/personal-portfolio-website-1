@@ -248,7 +248,7 @@ test("adegan.js: lapisan di shader tinta, tambahan target hanya AO setengah reso
   assert.doesNotMatch(frag, /c \+= mix\(langitBawah/);
   // tidak ada composer atau bloom; satu-satunya target tambahan adalah AO (ADR 0069)
   assert.doesNotMatch(kode, /EffectComposer|BloomEffect|UnrealBloomPass|UnrealBloom/);
-  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 4, "rtWarna, rtNormal, rtLapis, dan rtAO (ADR 0069)");
+  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 5, "rtWarna, rtNormal, rtLapis, rtAO (ADR 0069), dan layar TV yang baru dibuat saat perpindahannya (ADR 0073)");
   assert.match(kode, /const rtAO = kualitas\.ao \? new THREE\.WebGLRenderTarget/);
   // AO dibaca sebelum papan tokoh digambar, supaya tokoh tidak meninggalkan lingkar terang
   assert.ok(kode.indexOf("quad.material = bahanAO") < kode.indexOf("isiLapis(sc, true)"), "AO sebelum papan tokoh");

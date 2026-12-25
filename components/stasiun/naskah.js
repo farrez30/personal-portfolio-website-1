@@ -532,7 +532,7 @@ const JALUR = {
     const posisi = lintas([a.posisi, sisi(-6), sisi(0), sisi(6), b.posisi], e);
     // arah pandang: dari bidikan pembuka ke lurus menembus jendela, lalu memutar ke gedung tujuan
     const [A, B] = [arahPandang(a), arahPandang(b)];
-    const F = { yaw: Math.atan2(f[0], f[1]), pitch: -0.36 };
+    const F = { yaw: Math.atan2(f[0], f[1]), pitch: -0.34 };
     const [u, v] = [seg(e, 0, 0.45), seg(e, 0.46, 1)];
     const yaw = A.yaw + selisihSudut(A.yaw, F.yaw) * u + selisihSudut(F.yaw, B.yaw) * v;
     const arah = arahDari(yaw, A.pitch + (F.pitch - A.pitch) * u + (B.pitch - F.pitch) * v);
@@ -543,7 +543,7 @@ const JALUR = {
   pesawat(a, b, e) {
     const kurva = (t) => busur(diAtas(a), diAtas(b), t, 7);
     const { t, k, pose } = kejar(a, b, e, kurva);
-    return { ...pose, pemandu: { kertas: { posisi: k, ry: hadap(kurva, t), rz: 0.35 * Math.sin(5 * t), tampak: tampak(e) } } };
+    return { ...pose, pemandu: { kertas: { posisi: k, ry: hadap(kurva, t), rz: 0.35 * Math.sin(5 * t), skala: 1.2, tampak: tampak(e) } } };
   },
   tv(a, b, e, _bingkai, dari, ke) {
     const [A, B] = [gedungBabak(dari), gedungBabak(ke)];
@@ -555,15 +555,15 @@ const JALUR = {
       q.posisi[0] += 0.45 * s * Math.cos(A.ry);
       q.posisi[1] += 2.1 * s;
       q.posisi[2] -= 0.45 * s * Math.sin(A.ry);
-      return { ...q, layar: { gedung: dari, pose: intip } };
+      return { ...q, layar: { gedung: dari, pose: intip, lebar: seg(2 * e, 0.55, 0.95) } };
     }
     return ayun(intip, b, lerpS(2 * e - 1, halus(2 * e - 1), 0.85));
   },
   kurir(a, b, e, _bingkai, dari, ke) {
     const [A, B] = [gedungBabak(dari), gedungBabak(ke)];
     const kurva = (t) => lingkar(A, B, t, LAJUR_KURIR, -lerpS(A.h, B.h, halus(t)));
-    const { t, k, pose } = kejar(a, b, e, kurva, { jauh: 6, tinggi: 5, bobot: 0.7 });
-    return { ...pose, pemandu: { kurir: { posisi: k, ry: hadap(kurva, t), tampak: tampak(e) } } };
+    const { t, k, pose } = kejar(a, b, e, kurva, { jauh: 4.5, tinggi: 3.2, bobot: 0.85 });
+    return { ...pose, pemandu: { kurir: { posisi: k, ry: hadap(kurva, t), skala: 1.6, tampak: tampak(e) } } };
   },
   derek(a, b, e) {
     const kurva = (t) => busur(depanRuang(a), depanRuang(b), t, 7);
@@ -574,7 +574,7 @@ const JALUR = {
     const [A, B] = [gedungBabak(dari), gedungBabak(ke)];
     const kurva = (t) => lingkar(A, B, t, SABUK.r, SABUK.tinggi + 0.2);
     const { t, k, pose } = kejar(a, b, e, kurva, { jauh: 4.5, tinggi: 3, bobot: 0.6 });
-    return { ...pose, pemandu: { paket: { posisi: k, ry: hadap(kurva, t), tampak: tampak(e) } } };
+    return { ...pose, pemandu: { paket: { posisi: k, ry: hadap(kurva, t), skala: 1.2, tampak: tampak(e) } } };
   },
   drone(a, b, e) {
     const kurva = (t) => busur(diAtas(a), diAtas(b), t, 7);
