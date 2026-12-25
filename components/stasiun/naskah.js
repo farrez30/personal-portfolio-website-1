@@ -342,7 +342,7 @@ function catmullRom(titik, u) {
 // atas atap), melayang ke depan gedung tujuan, turun, lalu masuk lewat sisi terbukanya. Titik jalur
 // dibuat dari data gedung (lantai.js), jadi berlaku untuk pasangan gedung mana pun, juga lompatan
 // lebih dari satu babak di dalam kampus.
-export const TERBANG = { y: 7.6, keluar: 1.4, naik: 4.6, sela: 1.1 };
+export const TERBANG = { y: 16, keluar: 1.4, naik: 4.6, sela: 1.1 }; // setinggi ini seluruh kampung terlihat saat lompat lewat menu
 // Gedung yang lantainya memuat titik p (sedikit lewat sisi terbuka), atau null di plaza dan di udara.
 export function gedungDi(p) {
   return GEDUNG.find((G) => {
