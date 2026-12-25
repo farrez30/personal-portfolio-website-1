@@ -23,8 +23,8 @@ export function perabot(G) {
   for (const o of BENDA) {
     const nama = (o.kel ?? "?").split("#")[0];
     if (o.zona !== G.id || KECIL.has(nama)) continue;
-    const b = L.batas(o);
-    const s = [b.min, b.max].map((p) => keSetempat(G, p));
+    const b = L.batas(L.luruskan(o, G));
+    const s = [b.min, b.max].map((p) => keSetempat({ ...G, ry: 0 }, p));
     const y0 = Math.min(s[0][1], s[1][1]), y1 = Math.max(s[0][1], s[1][1]);
     if (y1 < 0.35 || y0 > 2.2) continue;
     hasil.push({ nama, x0: Math.min(s[0][0], s[1][0]), x1: Math.max(s[0][0], s[1][0]), y0, y1, z0: Math.min(s[0][2], s[1][2]), z1: Math.max(s[0][2], s[1][2]) });

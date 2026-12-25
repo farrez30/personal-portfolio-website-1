@@ -74,7 +74,7 @@ const potret = async (nama, aa) => {
 const pasangKanalLama = () =>
   c.js(`(() => {
     const u = window.__stasiunUji, T = u.THREE;
-    const kz = (x) => -11 + 0.9 * Math.sin(x / 6);
+    const kz = (x) => 4 + 0.9 * Math.sin(x / 6);
     const g = new T.Group();
     for (let x = -26; x < 51 - 0.01; x += 2) {
       const [za, zb] = [kz(x), kz(Math.min(51, x + 2))];
@@ -94,17 +94,17 @@ const BATAS_BINTIK = Number(nilai("--batas-bintik", 8));
 const hasil = { layar: `${W}x${H}`, rusakLama, tanpaAa, tampilan: {}, gagal: [] };
 // 1. Kanal kampus dari atas (kamera bebas di babak gerbang)
 if (rusakLama) await pasangKanalLama();
-await bingkai([12, 45, -2], [12, 0, -11]);
+await bingkai([12, 45, 13], [12, 0, 4]);
 const aaNyala = tanpaAa ? 0 : 1;
 hasil.tampilan.kanalAtas = await potret("kanal-atas", aaNyala);
 hasil.tampilan.kanalAtasMati = await potret("kanal-atas", 0);
-await bingkai([-10, 3.5, -10], [30, 0, -11]);
+await bingkai([-10, 3.5, 5], [30, 0, 4]);
 hasil.tampilan.kanalSejajar = await potret("kanal-sejajar", aaNyala);
 // 2. Sungai kota: pindah ke babak kota (anchor 7), kamera bebas di atas sungai
 await c.js(`window.__stasiunUji.paksa(null); scrollTo(0, ${Math.max(0, titik[7].y - H / 2 + 40)}); dispatchEvent(new Event("scroll")); true`);
 for (let n = 0; n < 120 && (await c.js(`window.__stasiunUji.waktu(null).blend`)); n++) await tidur(500);
 await tidur(2000);
-await bingkai([100, 45, 20], [132, 0, 70], 900);
+await bingkai([70, 45, 39], [102, 0, 89], 900);
 hasil.tampilan.sungaiKota = await potret("sungai-kota", aaNyala);
 
 // Penilaian

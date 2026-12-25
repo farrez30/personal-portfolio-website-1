@@ -5,7 +5,7 @@
 // glow, dan sinar tiap satu draw call, dan setiap lapisan mati lewat satu tombol `kualitas`.
 // Bagian murni (tanpa DOM, tanpa GPU) dites di Node: tests/dunia-polish.test.mjs.
 import * as THREE from "three";
-import { batas, terapkan, LANTAI, CELAH_SINAR, gedungBabak, tinggiDi } from "./lantai.js";
+import { batas, terapkan, LANTAI, CELAH_SINAR, gedungBabak, tinggiDi, kerangkaDi, luruskan, luruskanTitik } from "./lantai.js";
 import { KOTA_PETA, TITIK_PETA, JARINGAN, keLokal } from "./peta.js";
 import { SORE } from "./senja.js";
 
@@ -98,11 +98,13 @@ export function jejakKontak(benda) {
   benda.forEach((o, i) => {
     if (!JENIS_PADAT.has(o.bentuk) || o.bahan === "kaca" || o.bahan === "lampu") return;
     // dinding, fasad, pelat teras, dan penanda tinggi di atap bukan benda yang berdiri di lantai
-    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca") || o.kel?.startsWith("penanda-")) return;
+    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca") || o.kel?.startsWith("penanda-") || o.kel?.startsWith("air-mancur") || o.kel?.startsWith("bale") || o.kel?.startsWith("sabuk")) return;
     const kunci = o.kel ?? `sendiri#${i}`;
-    const b = batas(o);
+    // diukur di kerangka bangunannya (gedung berputar miring), lalu bidangnya diputar balik (geometriKontak)
+    const F = kerangkaDi(o.m[12], o.m[14]);
+    const b = batas(luruskan(o, F));
     const g = grup.get(kunci);
-    if (!g) grup.set(kunci, { nama: kunci.split("#")[0], min: [...b.min], max: [...b.max] });
+    if (!g) grup.set(kunci, { nama: kunci.split("#")[0], F, min: [...b.min], max: [...b.max] });
     else for (let k = 0; k < 3; k++) {
       g.min[k] = Math.min(g.min[k], b.min[k]);
       g.max[k] = Math.max(g.max[k], b.max[k]);
@@ -113,10 +115,12 @@ export function jejakKontak(benda) {
     const [w, d] = [g.max[0] - g.min[0], g.max[2] - g.min[2]];
     // berdiri di lantai terasnya (kampus bertingkat: bawahnya dekat tinggi teras), cukup tinggi supaya ada yang
     // membayangi, cukup lebar
-    const [cx, cz] = [(g.min[0] + g.max[0]) / 2, (g.min[2] + g.max[2]) / 2];
+    // pusat di kerangka bangunan diputar balik ke dunia (kebalikan luruskanTitik)
+    const [lx, , lz] = [(g.min[0] + g.max[0]) / 2, 0, (g.min[2] + g.max[2]) / 2];
+    const [cx, , cz] = g.F ? luruskanTitik({ ...g.F, ry: -g.F.ry }, [lx, 0, lz]) : [lx, 0, lz];
     const lantai = tinggiDi(cx, cz);
     if (g.min[1] - lantai > 0.06 || g.max[1] - lantai < 0.12 || w < 0.1 || d < 0.1) continue;
-    jejak.push({ nama: g.nama, x: cx, z: cz, w, d, y: lantai });
+    jejak.push({ nama: g.nama, x: cx, z: cz, w, d, y: lantai, ry: g.F?.ry ?? 0 });
   }
   return jejak;
 }
@@ -144,7 +148,8 @@ export function geometriKontak(jejak, y = 0.011) {
     const { w, d } = lebarKontak(j);
     const [x0, x1, z0, z1] = [j.x - w / 2, j.x + w / 2, j.z - d / 2, j.z + d / 2];
     const yy = y + (j.y ?? 0);
-    pos.push(x0, yy, z1, x1, yy, z1, x1, yy, z0, x0, yy, z0);
+    const [c, s] = [Math.cos(j.ry ?? 0), Math.sin(j.ry ?? 0)];
+    for (const [px, pz] of [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]) pos.push(j.x + (px - j.x) * c + (pz - j.z) * s, yy, j.z - (px - j.x) * s + (pz - j.z) * c);
     uv.push(0, 0, 1, 0, 1, 1, 0, 1);
     const o = i * 4;
     idx.push(o, o + 1, o + 2, o, o + 2, o + 3);

@@ -42,7 +42,7 @@ export const RAMAI = {
   ],
   kelangsungan: [
     { divisi: "interaksi", i: 6, x: -4.25, z: -1.3 },
-    { divisi: "interaksi", i: 0, x: 5, z: -0.3 },
+    { divisi: "interaksi", i: 0, x: 4.4, z: -0.3 },
     { divisi: "interaksi", i: 2, x: -0.75, z: -0.05 },
     { divisi: "erp", i: 3, x: -5, z: 2.2 },
     { divisi: "umum", i: 0, x: 3.5, z: 2.95 },

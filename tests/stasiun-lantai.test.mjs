@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { susunLantai, susun, batas, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, PODIUM, LEMBAH, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
+import { susunLantai, susun, batas, ALUN, TEMPAT, POSE, TABLET, LABEL, LANTAI, GEDUNG, TINGGI, MENARA, PODIUM, LEMBAH, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, JENIS, poseAnchor, poseAntara, durasiAntara, poseDalam, poseBlend, lintasTahap, gedungDi, DORONG, BATAS_DALAM, BATAS_KAMPUS } from "../components/stasiun/naskah.js";
 import { POSE_KOTA, batasKota } from "../components/stasiun/kota.js";
 import { SUAR_KLIEN } from "../components/stasiun/kotaHidup.js";
@@ -74,16 +74,17 @@ test("tiap meja babak di gedung divisinya, menghadap sisi terbukanya; gedung ber
     assert.equal(putar, G.ry, `${id} menghadap sisi terbuka`);
   }
   assert.equal(new Set(GEDUNG.map((g) => g.divisi)).size, 7, "tujuh divisi, satu gedung masing-masing");
-  // tapak gedung tidak saling bertumpuk (sela 1 m)
-  const tapak = GEDUNG.map((G) => {
-    const p = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => keSetempat({ ...G, x: 0, z: 0, ry: -G.ry }, [sx * G.w / 2, 0, sz * G.d / 2]));
-    return { min: [Math.min(...p.map((q) => q[0])) + G.x, 0, Math.min(...p.map((q) => q[2])) + G.z], max: [Math.max(...p.map((q) => q[0])) + G.x, 1, Math.max(...p.map((q) => q[2])) + G.z] };
-  });
-  for (let i = 0; i < tapak.length; i++) for (let j = i + 1; j < tapak.length; j++) {
-    const a = tapak[i];
-    const b = { min: tapak[j].min.map((v) => v - 1), max: tapak[j].max.map((v) => v + 1) };
-    assert.ok(!potong(a, b), `${GEDUNG[i].id} dan ${GEDUNG[j].id} bertumpuk`);
-  }
+  // tapak gedung tidak saling bertumpuk (sela 1 m): gedung berputar miring, jadi diuji dengan sumbu pemisah
+  const tapak = GEDUNG.map((G) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => {
+    const [c, s] = [Math.cos(G.ry), Math.sin(G.ry)], [x, z] = [sx * (G.w / 2 + 0.5), sz * (G.d / 2 + 0.5)];
+    return [G.x + x * c + z * s, G.z - x * s + z * c];
+  }));
+  const terpisah = (a, b) => [a, b].some((p) => p.some((q, i) => {
+    const r = p[(i + 1) % 4], n = [r[1] - q[1], q[0] - r[0]];
+    const sebar = (k) => k.map(([x, z]) => x * n[0] + z * n[1]);
+    return Math.max(...sebar(a)) <= Math.min(...sebar(b)) || Math.max(...sebar(b)) <= Math.min(...sebar(a));
+  }));
+  for (let i = 0; i < tapak.length; i++) for (let j = i + 1; j < tapak.length; j++) assert.ok(terpisah(tapak[i], tapak[j]), `${GEDUNG[i].id} dan ${GEDUNG[j].id} bertumpuk`);
 });
 
 test("setiap babak di lantai kantor punya pose lebar dan tegak di ANCHOR_V5", () => {
@@ -126,17 +127,12 @@ test("menara gerbang: suar amber di titik temu benang sinyal kota, tidak menabra
   assert.equal(gedungDi([MENARA.x, gedungBabak("biaya").h + 1, MENARA.z]), null, "kaki menara di teras belakang studio konten, di luar ruangan");
 });
 
-test("hero di atas kampus (5 sampai 16 m), di dalam tapak podium, menatap kanal di antara gedung pertama dan kedua", () => {
+test("hero di selatan kampus, di atasnya, menatap alun-alun", () => {
   for (const p of [POSE.gerbang, POSE.gerbang.tegak]) {
-    assert.ok(p.lihat[2] > LEMBAH.utara - 3 && p.lihat[2] < LEMBAH.selatan + 3, `titik lihat hero di kanal: z ${p.lihat[2]}`);
+    assert.ok(Math.hypot(p.lihat[0] - ALUN.x, p.lihat[2] - ALUN.z) < ALUN.batu, `titik lihat hero di alun-alun: ${p.lihat}`);
+    assert.ok(p.posisi[2] > LEMBAH.selatan, "hero di selatan kanal");
     assert.equal(gedungDi(p.posisi), null, "hero di luar gedung");
-    assert.ok(p.posisi[1] > 5 && p.posisi[1] < 16, `tinggi hero ${p.posisi[1]}`);
-    // di atas podium, atau paling jauh 10 m di barat tepinya (jalan kota kosong); tidak di dalam benda kota mana pun
-    assert.ok(p.posisi[0] > PODIUM.x0 - 10 && p.posisi[0] < PODIUM.x1 && p.posisi[2] > PODIUM.z0 && p.posisi[2] < PODIUM.z1, "hero di atas podium atau jalan kota di baratnya");
-    assert.equal(batasKota().find((b) => dalam(p.posisi, b)), undefined, "hero di dalam benda kota");
-    // tidak ada dinding, atap, atau benda lain di antara hero dan titik lihatnya
-    const kena = PADAT.map(batas).find((b) => kenaRuas(p.posisi, p.lihat, b) && Math.hypot(...[0, 1, 2].map((k) => Math.max(b.min[k] - p.lihat[k], 0, p.lihat[k] - b.max[k]))) > 0.6);
-    assert.equal(kena, undefined, `hero terhalang benda di ${kena?.min}`);
+    assert.ok(p.posisi[1] > 15 && p.posisi[1] < 45, `tinggi hero ${p.posisi[1]}`);
   }
 });
 

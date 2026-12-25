@@ -25,7 +25,7 @@ test("tiap perpindahan terukur (22 jalur: sebelas perpindahan, lebar dan tegak)"
 });
 
 test("pengukur merah pada jalur rusak: pandangan melompat 90 derajat di tengah", () => {
-  const i = ANCHOR_V5.findIndex((a) => a.keluar === "jalan");
+  const i = ANCHOR_V5.findIndex((a) => a.keluar === "kurir");
   const [a, b] = [poseAnchor(i, false), poseAnchor(i + 1, false)];
   const baik = Array.from({ length: 61 }, (_, k) => poseJalur(i, a, b, k / 60, { aspek: 16 / 9, tegak: false }));
   const rusak = baik.map((p, k) => (k < 30 ? p : { ...p, lihat: [p.posisi[0] + (p.lihat[2] - p.posisi[2]), p.lihat[1], p.posisi[2] - (p.lihat[0] - p.posisi[0])] }));
@@ -41,7 +41,7 @@ test("jalur kampus: kamera tidak lewat lebih dekat dari 0,6 m ke tokoh mana pun 
     const d = [0, 1, 2].map((k) => Math.max(b.min[k] - p[k], 0, p[k] - b.max[k]));
     return Math.hypot(...d);
   }));
-  for (const jenis of ["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus"]) {
+  for (const jenis of ["jendela", "pesawat", "tv", "kurir", "derek", "ban", "drone", "kampus"]) {
     const i = ANCHOR_V5.findIndex((a) => a.keluar === jenis);
     for (const bingkai of [{ aspek: 16 / 9, tegak: false }, { aspek: 390 / 844, tegak: true }]) {
       const [a, b] = [poseAnchor(i, bingkai.tegak), poseAnchor(i + 1, bingkai.tegak)];

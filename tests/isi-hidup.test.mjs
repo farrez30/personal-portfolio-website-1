@@ -26,8 +26,8 @@ function perabotSetempat(G) {
   const hasil = [];
   for (const o of BENDA) {
     if (o.zona !== G.id || KECIL.has((o.kel ?? "").split("#")[0])) continue;
-    const b = L.batas(o);
-    const sudut = [[b.min[0], b.min[1], b.min[2]], [b.max[0], b.max[1], b.max[2]]].map((p) => keSetempat(G, p));
+    const b = L.batas(L.luruskan(o, G));
+    const sudut = [[b.min[0], b.min[1], b.min[2]], [b.max[0], b.max[1], b.max[2]]].map((p) => keSetempat({ ...G, ry: 0 }, p));
     const y0 = Math.min(sudut[0][1], sudut[1][1]), y1 = Math.max(sudut[0][1], sudut[1][1]);
     if (y1 < 0.35 || y0 > 2.2) continue; // lantai tipis atau menggantung di atas kepala
     hasil.push({ nama: (o.kel ?? "?").split("#")[0], x0: Math.min(sudut[0][0], sudut[1][0]), x1: Math.max(sudut[0][0], sudut[1][0]), z0: Math.min(sudut[0][2], sudut[1][2]), z1: Math.max(sudut[0][2], sudut[1][2]) });

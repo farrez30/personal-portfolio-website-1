@@ -539,3 +539,29 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **Potret sesudah dunia selesai dimuat** (`info().panas.selesai.lab`). Gedung bake atau kota yang tiba di tengah pengukuran membuat
   dua potret tidak sebanding.
 - Uji itu memakai cahaya siang netral (`__stasiunUji.netral()`). Ambangnya tidak diubah; `--rusak-lama` dan `--tanpa-aa` tetap merah.
+
+## 26 Des 2026, gerak kamera disutradarai (ADR 0072)
+
+- **Kejar benda tanpa memutar pandangan.** Menatap benda yang terbang memutar kamera sampai 453 derajat per detik. Geser kameranya,
+  biarkan arah pandangnya mengikuti gerak dasar.
+- **Sambungan "tembus warna" butuh penutup penuh.** Karpet tidak pernah memenuhi layar (orang berdiri di atasnya); yang menutup
+  potongan adalah lingkaran `tirai`, penuh sekitar 0,15 s. Lebih lama terbaca macet.
+- **Kurva waktu bukan geometri.** `lajuPindah` dipakai pemutar (adegan.js), bukan di dalam `poseAntara`, supaya tes serah terima
+  tetap mengukur jalurnya.
+- **Nama variabel baru di `adegan.js` dicek dulu.** `gambarLalu` sudah ada; bentroknya baru ketahuan dari dua tes yang mengimpor
+  berkas itu.
+
+## 26 Des 2026, kampung melingkar (ADR 0073)
+
+- **Kotak penghalang di kerangka gedung, bukan sumbu dunia.** Gedung yang berputar membuat AABB dunia menelan tetangganya.
+  `kerangkaDi` dan `luruskan` (lantai.js) dipakai tes, bayangan kontak, dan bake.
+- **Skrip bake pernah menganggap `ry` hanya 0 atau pi.** Cari `cos(ry)` tanpa `sin(ry)` setiap kali tata letak berubah.
+- **Menembus dinding gedung dengan jendela tidak bisa nyaman.** Kamera yang masuk lewat dinding samping harus memutar balik
+  lebih dari 180 derajat per detik. Bingkai jendela yang berdiri sendiri, searah jalur, memberi rasa yang sama.
+- **Layar TV yang menyambung butuh kamera kedua dengan fov dan titik tengah yang sama.** Bidangnya dilebarkan di ujung,
+  karena bingkai utama digeser dari kolom teks.
+- **Hapus teras dan denah: cek semua angka mutlak** (`diKampus`, menara, lapangan drone). Jalan kota di utara tidak
+  ikut bergerak, dan podium sempat menimpanya.
+- **Kamera `uji-artefak.mjs` menunjuk koordinat mutlak.** Saat denah dipindah, arahkan ulang ke kanal dan sungai. Air
+  dikenali dari warnanya, jadi awning biru gedung di tepi bingkai terhitung bintik; jauhkan fasad dari bingkai.
+- **Cakram air yang menonjol 4 cm di atas bak menghasilkan garis tinta putus-putus.** Ratakan sampai selisih di bawah 1 cm.

@@ -21,7 +21,7 @@ export const SUNGAI = { lebar: 60, sempadan: 5.5, z0: -700, z1: 1000 };
 export const sungaiX = (z) => 132 + 12 * Math.sin(z / 220) + 5 * Math.sin(z / 70 + 1);
 
 // Garis jalan kisi: [koordinat, kelas]. Jalan depan kantor (z = 15, kolektor) dipakai naskah.js.
-const GZ = [[-440, "K"], [-335, "L"], [-205, "A"], [-125, "L"], [-54.5, "L"], [15, "K"], [100, "L"], [215, "L"], [340, "K"]];
+const GZ = [[-440, "K"], [-335, "L"], [-205, "A"], [-125, "L"], [-54.5, "L"], [20, "K"], [100, "L"], [215, "L"], [340, "K"]];
 const GX = [[-500, "K"], [-405, "L"], [-205, "K"], [-81.5, "L"], [65, "A"], [199, "A"], [285, "L"], [355, "K"]];
 const [X0, X1, Z0, Z1] = [GX[0][0], GX.at(-1)[0], GZ[0][0], GZ.at(-1)[0]];
 const DIAG = [[-500, 40], [-42, -440]];
@@ -29,7 +29,7 @@ const PINTU = [0, 9];
 export const KOTA_RECT = { x0: X0, x1: X1, z0: Z0, z1: Z1 };
 // Tapak kampus studio klien (podium lantai.js, ADR 0040) dan tinggi landmark-nya di atas trotoar: 7,8 m
 // dari atas podium, trotoar di -2,2.
-export const KANTOR_TAPAK = { x0: -26, x1: 51, z0: -27, z1: 5 };
+export const KANTOR_TAPAK = { x0: -26, x1: 51, z0: -48.5, z1: 10 };
 export const KANTOR_TINGGI = 2 * TINGGI_LANTAI + 0.6 - (1.4 - TINGGI_LANTAI);
 const PUSAT = [-270, -200];
 const RADIUS = 450;
@@ -37,8 +37,8 @@ const RADIUS_KANTOR = 144;
 const BATAS_KANTOR = 8;
 // Pelataran kampus: podium sampai tepi blok depan (lot dan pohon halaman di sana dibuang). Plaza kampus
 // digambar lantai.js di atas podium.
-const RESERVASI = [{ x0: KANTOR_TAPAK.x0, x1: KANTOR_TAPAK.x1, z0: KANTOR_TAPAK.z0, z1: 7 }];
-export const PLAZA = { x0: -17, x1: 43, z0: -17, z1: -4 };
+const RESERVASI = [{ x0: KANTOR_TAPAK.x0, x1: KANTOR_TAPAK.x1, z0: KANTOR_TAPAK.z0, z1: 12 }];
+export const PLAZA = { x0: -3, x1: 27, z0: -32, z1: -2 };
 const TAMAN = new Set(["3,5", "5,3", "2,3", "1,5"]);
 
 const SUNGAI_TITIK = Array.from({ length: (SUNGAI.z1 - SUNGAI.z0) / 20 + 1 }, (_, i) => [sungaiX(SUNGAI.z0 + i * 20), SUNGAI.z0 + i * 20]);
@@ -154,7 +154,7 @@ export function buatTata() {
       taman.push(b);
       // Taman di seberang jendela kantor: separuh depannya lapang supaya kamera yang keluar jendela
       // memandang jalan dan mobil, bukan tajuk pohon (lembar kontak F4).
-      tanam(b, 12, id, b.z0 < 40 && b.z1 > 40 ? 50 : -Infinity);
+      tanam(b, b.z0 < 40 && b.z1 > 40 ? 10 : 12, id, b.z0 < 40 && b.z1 > 40 ? b.z0 + 27 : -Infinity); // 27 m: tajuk terlebar 6 m, jadi 21 m depan tetap lapang
       return;
     }
     if (b.jenis === "blok") pad.push({ ...b, warna: "putih" });

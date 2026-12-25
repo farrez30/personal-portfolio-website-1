@@ -7,7 +7,7 @@ import { ANCHOR_V5, JENIS, BATAS_SUDUT, BIDIKAN, bidikanGedung, ruangBidikan, su
 import { GEDUNG, keSetempat, dindingGedung } from "../components/stasiun/lantai.js";
 import { ukurSemua, BINGKAI, kuat } from "./ukur-kamera.mjs";
 
-const KAMPUS = new Set(["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus"]);
+const KAMPUS = new Set(["jendela", "pesawat", "tv", "kurir", "derek", "ban", "drone", "kampus"]);
 const deg = (r) => (r * 180) / Math.PI;
 
 test("antar gedung kecepatan sudut kamera tidak melewati BATAS_SUDUT, dan tidak ada lompatan orientasi", () => {
@@ -64,12 +64,17 @@ test("pencocokan proyeksi sendiri sama dengan kamera three.js", () => {
   }
 });
 
-test("dua bidikan berurutan hanya berbeda yaw sebesar selisih utara dan selatan, pitch dan jarak hampir sama", () => {
-  assert.equal(BIDIKAN.yaw[1] - BIDIKAN.yaw[0], 80);
-  const sudut = GEDUNG.map((G) => bidikanGedung(G));
-  for (const p of sudut) {
-    const v = p.lihat.map((x, k) => x - p.posisi[k]);
-    assert.ok(Math.abs(deg(Math.atan2(v[1], Math.hypot(v[0], v[2]))) - BIDIKAN.pitch) < 0.01);
+test("dua bidikan berurutan berbeda yaw paling banyak 90 derajat, pitch dan jarak hampir sama", () => {
+  const sudut = GEDUNG.map((G) => {
+    const p = bidikanGedung(G);
+    const d = p.lihat.map((v, i) => v - p.posisi[i]);
+    return { yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / Math.hypot(...d)), jarak: Math.hypot(...d) };
+  });
+  for (let i = 1; i < sudut.length; i++) {
+    const beda = Math.abs(Math.atan2(Math.sin(sudut[i].yaw - sudut[i - 1].yaw), Math.cos(sudut[i].yaw - sudut[i - 1].yaw))) * (180 / Math.PI);
+    assert.ok(beda <= 90, `${GEDUNG[i - 1].id} ke ${GEDUNG[i].id}: ${beda.toFixed(0)} derajat`);
+    assert.ok(Math.abs(sudut[i].pitch - sudut[i - 1].pitch) < 1e-6, `pitch ${GEDUNG[i].id}`);
+    assert.ok(sudut[i].jarak / sudut[i - 1].jarak < 1.5 && sudut[i - 1].jarak / sudut[i].jarak < 1.5, `jarak ${GEDUNG[i].id}`);
   }
 });
 

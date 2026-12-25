@@ -27,8 +27,8 @@ test("pemeriksa menangkap dua jenis sama berturut-turut", () => {
 test("pemeriksa menangkap perpindahan dalam gedung yang terlalu lama, tapi tidak serah terima makro", () => {
   assert.match(periksaNaskah([{ id: "a", keluar: "blend", durasi: BATAS_DALAM + 0.1 }]).join(), /melewati/);
   // perpindahan antargedung kampus (jarak 15 sampai 30 m) boleh sampai BATAS_KAMPUS, tidak lebih
-  assert.deepEqual(periksaNaskah([{ id: "a", keluar: "jalan", durasi: BATAS_KAMPUS }]), []);
-  assert.match(periksaNaskah([{ id: "a", keluar: "jalan", durasi: BATAS_KAMPUS + 0.1 }]).join(), /melewati/);
+  assert.deepEqual(periksaNaskah([{ id: "a", keluar: "kurir", durasi: BATAS_KAMPUS }]), []);
+  assert.match(periksaNaskah([{ id: "a", keluar: "kurir", durasi: BATAS_KAMPUS + 0.1 }]).join(), /melewati/);
   assert.deepEqual(periksaNaskah([{ id: "a", keluar: "zoom-satelit", durasi: 5.5 }]), []);
   assert.equal(JENIS["zoom-satelit"].makro, true);
 });

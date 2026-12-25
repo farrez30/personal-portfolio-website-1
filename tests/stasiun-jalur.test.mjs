@@ -48,8 +48,8 @@ const arah = (p) => p.lihat.map((v, k) => v - p.posisi[k]);
 // Pose utama dan lapisan silangnya (serah terima antartahap).
 const lapisan = (q) => (q.silang ? [q, q.silang] : [q]);
 
-test("sebelas perpindahan: susur dari hero, enam teknik film di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
-  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
+test("sebelas perpindahan: jendela dari hero, enam pembawa di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
+  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["jendela", "pesawat", "tv", "kurir", "derek", "ban", "drone", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
   assert.equal(JALUR.length, 22);
   for (const j of JALUR) assert.ok(JENIS[j.jenis], j.nama);
 });
@@ -77,7 +77,8 @@ test("tiap jalur tidak menembus benda, juga kulit gedung dan kota di luarnya", (
 });
 
 test("tiap jalur di kampus tetap di atas podium dan di dalam tapaknya; bidikan tiga perempat berdiri di barat gedung, boleh sampai 20 m di barat podium", () => {
-  for (const j of JALUR.filter((x) => !JENIS[x.jenis].makro)) for (const e of SAMPEL) {
+  // jalur pertama turun dari bidikan pembuka, yang melayang di selatan kampus
+  for (const j of JALUR.filter((x) => !JENIS[x.jenis].makro && x.i > 0)) for (const e of SAMPEL) {
     const p = pada(j, e).posisi;
     // susur mulai dari hero, yang boleh melayang sampai 10 m di barat podium (di atas jalan kota yang kosong;
     // tidak menembus benda kota dijaga tes tembus di bawah)

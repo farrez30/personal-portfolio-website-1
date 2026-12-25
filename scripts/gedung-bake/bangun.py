@@ -331,8 +331,8 @@ def bangun(gid, sementara):
         o.location = pos
         return o
 
-    c = math.cos(G["ry"])  # ry 0 atau PI: arah dunia ke arah setempat
-    arah = ke_b(MATAHARI[0] * c, MATAHARI[1], MATAHARI[2] * c).normalized()
+    c, s_ = math.cos(G["ry"]), math.sin(G["ry"])  # gedung berputar: arah matahari dunia ke arah setempat
+    arah = ke_b(MATAHARI[0] * c - MATAHARI[2] * s_, MATAHARI[1], MATAHARI[0] * s_ + MATAHARI[2] * c).normalized()
     s = lampu("matahari", "SUN", 0xffa25e, 3.4, Vector((0, 0, 10)), angle=math.radians(4))
     s.rotation_euler = arah.to_track_quat("Z", "Y").to_euler()
     for dx in (-0.26 * W, 0.24 * W):
