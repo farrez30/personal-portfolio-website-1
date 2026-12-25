@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { susunLantai, batas, notaTerbang, susun, tinggiDi } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.js";
+import { pasangan, kotakSendiri, titikDi } from "./kerangka.mjs";
 
 const TEMBUS = 0.005;
 const SENTUH = 0.01;
@@ -27,7 +28,8 @@ export function cekTembus(benda) {
   for (let i = 0; i < p.length; i++) {
     for (let j = i + 1; j < p.length; j++) {
       if (p[i].kel && p[i].kel === p[j].kel) continue;
-      const d = dalamKotak(bb[i], bb[j]);
+      if (dalamKotak(bb[i], bb[j]).some((v) => v <= 0)) continue; // saringan kasar di sumbu dunia
+      const d = dalamKotak(...pasangan(p[i], p[j]));
       // benda setipis tali atau kertas: ambang diperkecil separuh tebalnya, kalau tidak 5 mm menelan tali 2 mm
       const tipis = Math.min(...p[i].ukuran?.slice(0, 3).filter((v) => v > 0) ?? [1], ...p[j].ukuran?.slice(0, 3).filter((v) => v > 0) ?? [1]);
       const ambang = Math.min(TEMBUS, tipis / 2);
@@ -42,20 +44,22 @@ export function cekTembus(benda) {
 export function cekMelayang(benda) {
   const p = benda.filter(padat);
   const bb = p.map(batas);
-  const dinding = p.filter((o) => o.kel?.startsWith("gedung#") && o.bentuk === "kotak" && o.ukuran[1] > 2).map(batas);
+  const dinding = p.filter((o) => o.kel?.startsWith("gedung#") && o.bentuk === "kotak" && o.ukuran[1] > 2);
   const hasil = [];
   p.forEach((o, i) => {
     const a = bb[i];
     if (a.min[1] <= SENTUH) return;
     if (o.kel && BOLEH_MELAYANG.has(o.kel.replace(/#\d+/, ""))) return;
+    // permukaan teras, alun-alun, dan jalan digambar sebagai pita (bukan benda padat): lantainya tinggiDi
+    if (Math.abs(a.min[1] - tinggiDi(o.m[12], o.m[14])) <= SENTUH) return;
     // menempel di dinding gedung kampus (poster, papan, layar dinding): kotaknya dalam 3 cm dari dinding
     // (bidang gambar poster duduk di muka bingkainya, sekitar 2,5 cm dari dinding)
-    if (dinding.some((c) => [0, 1, 2].every((k) => Math.max(c.min[k] - a.max[k], a.min[k] - c.max[k]) <= 0.03))) return;
+    if (dinding.some((d) => { const [x, c] = pasangan(o, d); return [0, 1, 2].every((k) => Math.max(c.min[k] - x.max[k], x.min[k] - c.max[k]) <= 0.03); })) return;
     const tumpu = p.some((q, j) => {
       if (j === i || (o.kel && o.kel === q.kel && q.bentuk === o.bentuk && false)) return false;
-      const c = bb[j];
-      const rapat = Math.abs(c.max[1] - a.min[1]) <= SENTUH || (c.max[1] > a.min[1] && c.min[1] < a.min[1] + SENTUH);
-      const berhimpit = a.min[0] < c.max[0] && c.min[0] < a.max[0] && a.min[2] < c.max[2] && c.min[2] < a.max[2];
+      const [x, c] = pasangan(o, q);
+      const rapat = Math.abs(c.max[1] - x.min[1]) <= SENTUH || (c.max[1] > x.min[1] && c.min[1] < x.min[1] + SENTUH);
+      const berhimpit = x.min[0] < c.max[0] && c.min[0] < x.max[0] && x.min[2] < c.max[2] && c.min[2] < x.max[2];
       return rapat && berhimpit;
     });
     if (!tumpu) hasil.push(`${nama(o)} di y ${a.min[1].toFixed(3)}`);
@@ -115,7 +119,7 @@ export function cekTokoh(benda) {
   const hasil = [];
   const kursi = benda.filter((o) => o.kel?.startsWith("kursi") && o.ukuran?.[1] === 0.05).map(batas);
   const sofa = benda.filter((o) => o.kel?.startsWith("sofa")).map(batas);
-  const perabot = benda.filter((o) => PERABOT_TOKOH.has(nama(o)) && o.bentuk === "kotak").map(batas);
+  const perabot = benda.filter((o) => PERABOT_TOKOH.has(nama(o)) && o.bentuk === "kotak");
   for (const t of benda.tokoh ?? []) {
     const tag = `${t.zona} (${t.x}, ${t.z})`;
     if (Math.abs(t.y - tinggiDi(t.x, t.z)) > 0.02) hasil.push(`${tag}: y ${t.y} bukan lantai terasnya ${tinggiDi(t.x, t.z)}`);
@@ -124,7 +128,7 @@ export function cekTokoh(benda) {
       const dekat = [...kursi, ...sofa].some((b) => Math.hypot((b.min[0] + b.max[0]) / 2 - t.x, (b.min[2] + b.max[2]) / 2 - t.z) <= 0.5 || (t.x >= b.min[0] && t.x <= b.max[0] && t.z >= b.min[2] && t.z <= b.max[2]));
       if (!dekat) hasil.push(`${tag}: duduk tanpa kursi atau sofa dalam 0,5 m`);
     } else {
-      for (const b of perabot) if (t.x > b.min[0] + 0.05 && t.x < b.max[0] - 0.05 && t.z > b.min[2] + 0.05 && t.z < b.max[2] - 0.05 && b.max[1] - t.y > 0.3 && b.min[1] - t.y < 1.2) hasil.push(`${tag}: berdiri di dalam perabot`);
+      for (const o of perabot) { const b = kotakSendiri(o), [x, , z] = titikDi(o, [t.x, t.y, t.z]); if (x > b.min[0] + 0.05 && x < b.max[0] - 0.05 && z > b.min[2] + 0.05 && z < b.max[2] - 0.05 && b.max[1] - t.y > 0.3 && b.min[1] - t.y < 1.2) hasil.push(`${tag}: berdiri di dalam perabot`); }
     }
   }
   return hasil;

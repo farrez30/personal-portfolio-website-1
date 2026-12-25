@@ -82,7 +82,7 @@ export const diTapakSektor = (tapak, x, z, sela = 10) => tapak.some(([x0, x1, z0
 
 // ---- Antena dan benang sinyal ------------------------------------------------------------------
 // Suar amber di atap gedung klien (kota.js kulitGedung): ujung semua benang antena.
-export const SUAR_KLIEN = [14, TINGGI_LANTAI * 2 + 0.6 + 7.8, 3.7]; // sama dengan MENARA (lantai.js), di teras belakang studio konten
+export const SUAR_KLIEN = [12, TINGGI_LANTAI * 2 + 0.6 + 7.8, -48.8]; // sama dengan MENARA (lantai.js), di teras belakang studio konten
 export const BENANG = { segmen: 10, tiang: 14, gedungSetiap: 5, gedungMaks: 70, sel: 220 };
 
 /** Antena di atap gedung tertinggi per sel kota (bukan di dekat gedung klien): titik ujung tiang. */

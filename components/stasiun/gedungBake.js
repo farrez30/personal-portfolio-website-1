@@ -8,10 +8,11 @@ export const BAHAN_BAKE = Object.freeze(["toon", "lukis", "papan", "karpet"]);
 export const VERSI = 1;
 
 // Titik dunia (x, y, z) masuk gedung G? Dipakai pemuat ini dan skrip pengambil geometri (scripts/gedung-bake/ambil.mjs),
-// jadi yang dibuang di layar persis yang dimodel ulang. Gedung hanya diputar 0 atau 180 derajat, jadi kotaknya sama
-// dengan atau tanpa putaran. Tanpa referensi luar: fungsinya disalin apa adanya ke halaman saat mengambil geometri.
+// jadi yang dibuang di layar persis yang dimodel ulang. Titik diputar balik ke kerangka gedung. Tanpa referensi luar:
+// fungsinya disalin apa adanya ke halaman saat mengambil geometri.
 export function diGedung(G, x, y, z) {
-  return Math.abs(x - G.x) <= G.w / 2 + 0.45 && Math.abs(z - G.z) <= G.d / 2 + 0.45 && y - G.h > -0.02;
+  const c = Math.cos(G.ry), s = Math.sin(G.ry), dx = x - G.x, dz = z - G.z;
+  return Math.abs(dx * c - dz * s) <= G.w / 2 + 0.45 && Math.abs(dx * s + dz * c) <= G.d / 2 + 0.45 && y - G.h > -0.02;
 }
 
 // Indeks segitiga (dari posisi non-indexed) yang TIDAK milik gedung G, menurut titik beratnya.

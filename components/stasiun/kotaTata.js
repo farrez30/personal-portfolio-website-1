@@ -29,7 +29,7 @@ const PINTU = [0, 9];
 export const KOTA_RECT = { x0: X0, x1: X1, z0: Z0, z1: Z1 };
 // Tapak kampus studio klien (podium lantai.js, ADR 0040) dan tinggi landmark-nya di atas trotoar: 7,8 m
 // dari atas podium, trotoar di -2,2.
-export const KANTOR_TAPAK = { x0: -26, x1: 51, z0: -27, z1: 5 };
+export const KANTOR_TAPAK = { x0: -26, x1: 51, z0: -50, z1: 10 };
 export const KANTOR_TINGGI = 2 * TINGGI_LANTAI + 0.6 - (1.4 - TINGGI_LANTAI);
 const PUSAT = [-270, -200];
 const RADIUS = 450;
@@ -37,8 +37,8 @@ const RADIUS_KANTOR = 144;
 const BATAS_KANTOR = 8;
 // Pelataran kampus: podium sampai tepi blok depan (lot dan pohon halaman di sana dibuang). Plaza kampus
 // digambar lantai.js di atas podium.
-const RESERVASI = [{ x0: KANTOR_TAPAK.x0, x1: KANTOR_TAPAK.x1, z0: KANTOR_TAPAK.z0, z1: 7 }];
-export const PLAZA = { x0: -17, x1: 43, z0: -17, z1: -4 };
+const RESERVASI = [{ x0: KANTOR_TAPAK.x0, x1: KANTOR_TAPAK.x1, z0: KANTOR_TAPAK.z0, z1: 12 }];
+export const PLAZA = { x0: -3, x1: 27, z0: -32, z1: -2 };
 const TAMAN = new Set(["3,5", "5,3", "2,3", "1,5"]);
 
 const SUNGAI_TITIK = Array.from({ length: (SUNGAI.z1 - SUNGAI.z0) / 20 + 1 }, (_, i) => [sungaiX(SUNGAI.z0 + i * 20), SUNGAI.z0 + i * 20]);

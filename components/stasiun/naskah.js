@@ -66,13 +66,11 @@ const satuan = (v) => {
 };
 
 // ---- Kamera tenang antar gedung (revisi Farrez 8 Des 2026) ----------------------------------------
-// Tiap gedung punya satu bidikan tiga perempat yang menampilkan seluruh dioramanya. Gedung baris utara
-// (sisi terbuka ke selatan) dibidik dari barat daya, baris selatan dari barat laut, jadi dua bidikan
-// berurutan berbeda 80 derajat dan sisanya hanya geser. Antar bidikan kamera mengorbit titik lihat yang ikut
-// berpindah: satu sumbu (yaw), pitch hampir tetap, ease sinus, tanpa roll. Puncak kecepatan sudutnya
-// (pi/2 kali sudut rata-rata) dijaga di bawah BATAS_SUDUT dengan lama perpindahan di KELUAR.
+// Tiap gedung punya satu bidikan tiga perempat yang menampilkan seluruh dioramanya, dari sisi terbukanya dan condong
+// ke `sisi` gedung itu. Antar bidikan kamera mengorbit titik lihat yang ikut berpindah: satu sumbu (yaw), pitch hampir
+// tetap, ease sinus, tanpa roll. Puncak kecepatan sudutnya (pi/2 kali sudut rata-rata) dijaga di bawah BATAS_SUDUT.
 export const BATAS_SUDUT = 180; // derajat per detik (puncak). Dulu 24 untuk gerak tenang; Farrez 16 Des 2026 minta 0,8 s per bab (puncak ~157)
-export const BIDIKAN = { yaw: [50, 130], pitch: -32, fov: 40, naik: 1.3, ke: 1.2, tegak: { fov: 54 }, aspek: { lebar: 1440 / 900, tegak: 390 / 844 }, sisa: 0.04 };
+export const BIDIKAN = { serong: 50, pitch: -32, fov: 40, naik: 1.3, ke: 1.2, tegak: { fov: 54 }, aspek: { lebar: 1440 / 900, tegak: 390 / 844 }, sisa: 0.04 };
 const rad = (d) => (d * Math.PI) / 180;
 // Ruang yang boleh dipakai gedung di layar (NDC), sesudah GESER menggeser dunia dari kolom teks: layar lebar
 // membiarkan kolom kiri untuk teks, layar tegak membiarkan bawah.
@@ -107,13 +105,15 @@ export function keNdc(P, posisi, lihat, fov, aspek) {
 // Bidikan: yaw dan pitch tetap, titik lihat di tengah isi, jarak sekecil mungkin sampai seluruh kotak gedung
 // muat di ruang layarnya (dicari per gedung dan per bentuk layar, jadi bidikannya tidak bergantung angka tangan).
 export function bidikanGedung(G, tegak = false) {
-  const selatan = Math.cos(G.ry) < 0;
-  const yaw = rad(BIDIKAN.yaw[selatan ? 1 : 0]);
+  // arah mendatar dari titik lihat ke kamera: sisi terbuka gedung, diserongkan ke `sisi`
+  const [lx, lz] = [G.sisi * Math.sin(rad(BIDIKAN.serong)), Math.cos(rad(BIDIKAN.serong))];
+  const [cy, sy] = [Math.cos(G.ry), Math.sin(G.ry)];
+  const keKamera = [lx * cy + lz * sy, -lx * sy + lz * cy];
   const pitch = rad(BIDIKAN.pitch);
   const fov = tegak ? BIDIKAN.tegak.fov : BIDIKAN.fov;
   const aspek = tegak ? BIDIKAN.aspek.tegak : BIDIKAN.aspek.lebar;
-  const lihat = [G.x, G.h + BIDIKAN.naik, G.z + (selatan ? -BIDIKAN.ke : BIDIKAN.ke)];
-  const arah = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+  const lihat = [G.x + sy * BIDIKAN.ke, G.h + BIDIKAN.naik, G.z + cy * BIDIKAN.ke];
+  const arah = [-keKamera[0] * Math.cos(pitch), Math.sin(pitch), -keKamera[1] * Math.cos(pitch)];
   const R = ruangBidikan(tegak);
   const sudut = sudutGedung(G, tegak);
   for (let jarak = 8; jarak < 90; jarak += 0.25) {
@@ -431,7 +431,7 @@ function terbang(a, b, e, mulai = 0.08, sampai = 0.62) {
 // terbuka ke lapangan drone, naik hampir tegak di atas plaza sambil menunduk ke tengah kampus,
 // jadi kampus mengecil sampai tinggal satu blok kota, lalu menjauh ke bidikan kota. Arah pandang
 // sebagai yaw, pitch, dan jarak (seperti poseBlend), jarak dalam skala log.
-export const PUSAT_KAMPUS = [12, 0, -11];
+export const PUSAT_KAMPUS = [12, 0, -17];
 export function titikKampus(pa) {
   const G = gedungDi(pa);
   const t = G ? ambangGedung(G, pa) : { keluar: pa, naik: pa };
