@@ -232,7 +232,8 @@ test("ajakan kontak berkapur ada di penutup Ringan dan di kontak Imersif", () =>
 test("musik: mulai di interaksi pertama, kecuali pengunjung pernah menjeda lewat tombol", () => {
   const src = baca("components/musik/PemutarMusik.jsx");
   assert.match(src, /if \(pilihan === "jeda"\) return;/);
-  assert.match(src, /const jenis = \["pointerdown", "keydown", "touchend"\];/);
+  assert.match(src, /return mulaiSaatGestur\(window, coba, /);
+  assert.match(baca("components/musik/mulai.js"), /GESTUR = \["pointerdown", "touchend", "click", "keydown"\];/);
   assert.match(src, /e\.target\?\.closest\?\.\("\.vinyl-player, \.vinyl-reopen"\)/);
   assert.match(src, /onClick=\{jalan \? jedaPengguna : putarPengguna\}/);
   // Peredaman explainer memakai jeda(), bukan jedaPengguna, jadi tidak tersimpan sebagai pilihan.

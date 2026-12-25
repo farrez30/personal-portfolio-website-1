@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { buatPemutar, mulaiSaatGestur } from "./mulai.js";
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
 import { PiPlayFill, PiPauseFill, PiXBold, PiMusicNotesBold, PiSkipForwardFill, PiPlaylistBold, PiBrainBold, PiCoffeeBold, PiLightningBold, PiMoonStarsBold, PiShuffleBold } from "react-icons/pi";
@@ -68,6 +69,8 @@ export default function PemutarMusik() {
   const tombolPutar = useRef(null);
   const fokusKePanel = useRef(false);
   const mauPutar = useRef(false);
+  const mainkan = useRef(null);
+  mainkan.current ??= buatPemutar(() => (mauPutar.current = false));
   const gagalBeruntun = useRef(0);
   const dariCd = useRef(false);
   const lagu = LAGU[indeks];
@@ -133,9 +136,7 @@ export default function PemutarMusik() {
     mauPutar.current = true;
     const a = elemen();
     if (!a.getAttribute("src")) a.src = LAGU[indeks].berkas;
-    a.play().catch(() => {
-      mauPutar.current = false;
-    });
+    return mainkan.current(a);
   }, [elemen, indeks]);
 
   const jeda = useCallback(() => {
@@ -155,20 +156,9 @@ export default function PemutarMusik() {
       pilihan = localStorage.getItem("musik");
     } catch {}
     if (pilihan === "jeda") return;
-    const coba = () => {
-      if (audio.current && !audio.current.paused) return;
-      putarRef.current();
-    };
+    const coba = () => (audio.current && !audio.current.paused ? Promise.resolve(true) : putarRef.current());
     coba();
-    const pertama = (e) => {
-      if (e.target?.closest?.(".vinyl-player, .vinyl-reopen")) return lepas();
-      lepas();
-      coba();
-    };
-    const jenis = ["pointerdown", "keydown", "touchend"];
-    const lepas = () => jenis.forEach((j) => removeEventListener(j, pertama, true));
-    jenis.forEach((j) => addEventListener(j, pertama, true));
-    return lepas;
+    return mulaiSaatGestur(window, coba, (e) => !!e.target?.closest?.(".vinyl-player, .vinyl-reopen"));
   }, []);
 
   // Pilihan lewat tombol diingat: jeda berarti jangan mulai sendiri di kunjungan berikutnya.
@@ -193,7 +183,7 @@ export default function PemutarMusik() {
     mauPutar.current = true;
     const a = elemen();
     if (a.getAttribute("src") !== LAGU[i].berkas) a.src = LAGU[i].berkas;
-    a.play().catch(() => (mauPutar.current = false));
+    mainkan.current(a);
     setIndeks(i);
   }, [elemen]);
 
@@ -218,7 +208,7 @@ export default function PemutarMusik() {
     if (!a) return;
     if (a.getAttribute("src") === LAGU[indeks].berkas) return;
     a.src = LAGU[indeks].berkas;
-    if (mauPutar.current) a.play().catch(() => (mauPutar.current = false));
+    if (mauPutar.current) mainkan.current(a);
   }, [indeks]);
 
   useEffect(

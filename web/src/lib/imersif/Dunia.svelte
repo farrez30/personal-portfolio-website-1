@@ -161,6 +161,8 @@
 			aktifMode = v;
 			wadah.toggleAttribute('hidden', !v);
 			d?.setTerlihat(v && !lewat);
+			// pindah ke Ringan dari modul lab: dengungnya ikut berhenti (di sana tidak ada tombol suara)
+			if (!v) setRuang(false);
 			if (v && d) {
 				hitungTitik();
 				anchorKini = -1;

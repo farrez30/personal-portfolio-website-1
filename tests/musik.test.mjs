@@ -74,7 +74,7 @@ test("pemutar memuat berkas hanya setelah ditekan, lalu lanjut ke lagu berikutny
   // Elemen audio dibuat di dalam putar, bukan saat halaman dimuat.
   assert.match(src, /const putar = useCallback\(\(\) => \{\s*mauPutar\.current = true;\s*const a = elemen\(\);/);
   // Ganti lagu hanya memutar bila pengunjung memang sedang memutar.
-  assert.match(src, /if \(mauPutar\.current\) a\.play\(\)/);
+  assert.match(src, /if \(mauPutar\.current\) mainkan\.current\(a\)/);
   assert.match(src, /a\.addEventListener\("ended", \(\) => berikutnyaRef\.current\(\)\);/);
   assert.match(src, /setIndeks\(\(i\) => laguBerikutnya\(i, antrian\)\)/);
   // Berkas rusak dilewati, tapi tidak berputar tanpa akhir saat semuanya gagal.

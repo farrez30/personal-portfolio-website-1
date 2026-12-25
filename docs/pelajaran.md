@@ -498,3 +498,15 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
   Dibuang.
 - Sisa yang diketahui: tombol End ditekan kurang dari ~6 s sesudah dunia siap masih bisa menahan satu bingkai ~400 ms (draw pertama
   satu program atau unggah satu tekstur dari pemanasan yang masih jalan).
+
+## 25 Des 2026, suara di Chrome sungguhan (scripts/uji-suara.mjs)
+
+`node scripts/uji-suara.mjs <url /en>` (sekitar 1 menit) mengukur keluaran suara, bukan status tombol. Di rilis 12218a58 lulus 4 dari 9.
+
+- **`pointerdown` dari layar sentuh belum dihitung sebagai gestur**; `touchend` dan `click` sudah. Pendengar gestur dilepas sesudah
+  `play()` berhasil, bukan sesudah peristiwa pertama.
+- **`play()` yang ditolak belum tentu soal izin.** Ganti lagu cepat menghasilkan `AbortError`. Hanya `NotAllowedError` yang berarti
+  belum diizinkan.
+- **Bunyi yang berulang butuh jalan berhenti di setiap jalan keluar**: pindah mode, tab disembunyikan, dan pindah halaman.
+- **Tes bunyi di Node tidak cukup.** Chrome uji harus memakai `--autoplay-policy=document-user-activation-required`, dan
+  `navigator.webdriver` dipalsukan karena situs bisu saat dikemudikan skrip.
