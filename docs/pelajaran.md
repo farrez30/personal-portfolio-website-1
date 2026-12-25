@@ -510,3 +510,14 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **Bunyi yang berulang butuh jalan berhenti di setiap jalan keluar**: pindah mode, tab disembunyikan, dan pindah halaman.
 - **Tes bunyi di Node tidak cukup.** Chrome uji harus memakai `--autoplay-policy=document-user-activation-required`, dan
   `navigator.webdriver` dipalsukan karena situs bisu saat dikemudikan skrip.
+
+## 25 Des 2026, kecepatan dunia
+
+- **Ukur dulu di mana bebannya.** Dari kode, target garis tinta (4 kali piksel layar) tampak paling berat. Diukur di GPU, mengecilkannya
+  menghemat paling banyak 10%; kerapatan piksel 0,7 menghemat sekitar separuh. Tingkat `components/stasiun/mutu.js` mengikuti ukuran itu.
+- **`renderer.render` menghitung ulang posisi seluruh adegan tiap dipanggil**, termasuk cabang yang tidak tampak. Adegan yang digambar
+  beberapa pass per bingkai cukup dihitung sekali (`gambarTahap`), dan cabang mati dilewati (`lewatiBilaMati`).
+- **Resolusi hanya diturunkan bila kartu grafis yang menahan.** Bila prosesornya yang penuh, gambar jadi buram tanpa jadi cepat.
+- **PC sibuk membuat jarak antarbingkai tidak berarti** (versi yang sama berselisih 2 kali). Pakai `scripts/ukur-bingkai.mjs`: jam beku,
+  bingkai yang sama, waktu utas. `scripts/ukur-laju.mjs` hanya saat PC sepi.
+- **Dunia tetap digambar saat diam** karena tokoh, burung, dan jendela bergerak. Yang dibatasi hanya layar di atas 90 Hz selagi kamera diam.

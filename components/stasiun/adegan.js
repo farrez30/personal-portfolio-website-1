@@ -25,6 +25,7 @@ import { radPerPiksel } from "./jaringan.js";
 import { buatKota, buatKotaBertahap } from "./kota3d.js";
 import { nilaiSenja, SENJA } from "./kotaHidup.js";
 import { SORE, kuatDekat, VERTEX_PENUH, FRAGMENT_AO } from "./senja.js";
+import { buatPengaturMutu, tingkatMutu, perluGambarLagi } from "./mutu.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
@@ -549,6 +550,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   // Dulu target ini seukuran layar tanpa MSAA, jadi tiap garis tinta (tepi bendera, jembatan, tepian kanal) bergerigi
   // walau warnanya sendiri sudah MSAA. HP kelas bawah tetap 1 (tanpa sub-piksel).
   const SS_TINTA = hpLemah ? 1 : hp ? 1.5 : 2;
+  let mutu = { skala: 1, tinta: SS_TINTA }; // diturunkan pengaturMutu (mutu.js) hanya di perangkat yang kartu grafisnya tersendat
   const rtNormal = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   rtNormal.depthTexture = new THREE.DepthTexture(1, 1);
   rtNormal.depthTexture.type = THREE.FloatType;
@@ -726,6 +728,10 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     // titik cahaya (glow, debu) berukuran meter: skala piksel per meter mengikuti kamera dan target
     const px = pikselPerSatuan(rtWarna.height, camera.fov);
     for (const t of sc.userData.titikCahaya ?? []) t.material.uniforms.uPx.value = px;
+    // Posisi benda dihitung sekali untuk semua pass bingkai ini; dulu tiap renderer.render menelusuri ulang seluruh adegan
+    // (sampai lima kali, sekitar seperempat kerja CPU bab kampus).
+    sc.updateMatrixWorld();
+    sc.matrixWorldAutoUpdate = false;
     // benda tanpa garis tinta hilang sebentar dari pass normal, lalu kembali seperti keadaan semula
     const lalu = tanpa.map((o) => o.visible);
     sc.overrideMaterial = matNormal;
@@ -767,6 +773,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       renderer.render(awan, camera);
       renderer.autoClear = true;
     }
+    sc.matrixWorldAutoUpdate = true;
     u.lapis.value = lapis;
     u.tLapis.value = lapis > 0 || u.portal.value.w > 0 ? rtLapis.texture : null;
     renderer.setRenderTarget(keluar);
@@ -1123,12 +1130,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const ukur = () => {
     const w = wadah.clientWidth || innerWidth;
     const h = wadah.clientHeight || innerHeight;
+    const rasioKini = rasio * mutu.skala;
+    renderer.setPixelRatio(rasioKini);
     renderer.setSize(w, h, false);
-    const pw = Math.max(1, Math.floor(w * rasio));
-    const ph = Math.max(1, Math.floor(h * rasio));
+    const pw = Math.max(1, Math.floor(w * rasioKini));
+    const ph = Math.max(1, Math.floor(h * rasioKini));
     rtWarna.setSize(pw, ph);
     isi?.aturLayar(ph);
-    rtNormal.setSize(Math.round(pw * SS_TINTA), Math.round(ph * SS_TINTA));
+    rtNormal.setSize(Math.round(pw * mutu.tinta), Math.round(ph * mutu.tinta));
+    bahanLayar.uniforms.aa.value = mutu.tinta > 1 ? 1 : 0;
     rtLapis?.setSize(pw, ph);
     bahanLayar.uniforms.res.value.set(pw, ph);
     if (rtAO) {
@@ -1334,9 +1344,31 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     }
   };
 
-  const bingkai = () => {
+  // Mutu dinilai dari bingkai yang digambar beruntun, sesudah pemanasan selesai (atau 8 detik sejak bingkai pertama):
+  // pemanas menyita utas di sela bingkai, dan itu bukan beban gambar. Dalam mode uji mutunya selalu penuh, kecuali ?mutu.
+  let mutuBaru = null;
+  let gambarLalu = null;
+  let mulaiNilai = null;
+  const pengaturMutu = buatPengaturMutu(tingkatMutu(SS_TINTA, rasio), (x) => (mutuBaru = x));
+  const dinilai = !uji || new URLSearchParams(location.search).has("mutu");
+  const siapDinilai = (t) => dinilai && (panas.selesai?.lab != null || t - (mulaiNilai ??= t) > 8000);
+  // Kamera dan panggung diam: yang bergerak tinggal isi adegannya (perluGambarLagi).
+  let msLalu = null;
+  const tenang = () => !kotor && !mutuBaru && !blend && !buka && geser === geserTujuan && zoomGlobe === zoomTujuan && para.x === para.tx && para.y === para.ty && !tahap.globe?.seret.aktif();
+  const bingkai = (ms) => {
     raf = requestAnimationFrame(bingkai);
-    if (waktuUji == null) langkah();
+    if (waktuUji != null || !perluGambarLagi(ms, msLalu, tenang())) return;
+    msLalu = ms;
+    // ukuran target diganti di sini, sebelum langkah(), jadi kanvas yang dikosongkan langsung digambar lagi di bingkai yang sama
+    if (mutuBaru) {
+      mutu = mutuBaru;
+      mutuBaru = null;
+      ukur();
+    }
+    const t0 = performance.now();
+    const digambar = langkah();
+    if (digambar && gambarLalu != null && siapDinilai(t0)) pengaturMutu.catat(t0, t0 - gambarLalu, performance.now() - t0);
+    gambarLalu = digambar ? t0 : null;
   };
 
   // Program dikompilasi untuk target warna, tempat adegan sungguh digambar (kunci programnya ikut
@@ -1648,12 +1680,14 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         kotor = true;
       },
       layar: bahanLayar.uniforms,
+      // paksa satu tingkat mutu (mutu.js), untuk memotret dan mengukur tiap tingkat
+      mutu: (n) => ((mutu = tingkatMutu(SS_TINTA, rasio)[n]), ukur()),
       // piksel target normal terakhir (x, y dari kiri atas, piksel target): alfa 128 = papan tokoh, garis tinta tidak boleh lewat
       normalPiksel: (x, y) => { const b = new Uint8Array(4); renderer.readRenderTargetPixels(rtNormal, Math.round(x), rtNormal.height - 1 - Math.round(y), 1, 1, b); return [...b]; },
       resolusiNormal: () => [rtNormal.width, rtNormal.height],
       // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
       tahap: (n) => tahap[n],
-      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
+      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio: rasio * mutu.skala, mutu: { ...mutu, tingkat: pengaturMutu.kini() }, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
       // Bekukan jam di t milidetik, jalankan satu langkah, gambar. null melepas jam.
       waktu(t) {
         waktuUji = t;

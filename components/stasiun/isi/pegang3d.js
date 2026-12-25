@@ -40,7 +40,7 @@ const PETA = {
 const MAJU_KAMERA = 0.26; // > geser papan (0,2 m)
 const BAWA = { hp: "hp", gelas: "gelas", kotak: "kotak" };
 
-export function pasangPegangan(scene, ambilTokoh) {
+export function pasangPegangan(scene, ambilTokoh, saatBuat = () => {}) {
   // tokoh2d menggambar sendiri hp, hpRekam, kamera, kotak, dan gelas bila BENDA[nama] kosong, jadi semua nama di
   // PETA diisi fungsi kosong, termasuk yang belum terdaftar (dulu hanya yang terdaftar: kamera tergambar dobel)
   for (const nama of Object.keys(PETA)) BENDA[nama] = () => {};
@@ -48,7 +48,7 @@ export function pasangPegangan(scene, ambilTokoh) {
   const akar = new THREE.Group(); akar.name = "pegangan3d"; scene.add(akar);
   const milik = new Map(); // w -> { benda: Group, nama }
   const v = new THREE.Vector3(), kam = new THREE.Vector3();
-  const buat = (nama) => { const g = BUAT[PETA[nama][0]](); g.traverse((m) => { if (m.isMesh) { m.castShadow = false; } }); akar.add(g); return g; };
+  const buat = (nama) => { const g = BUAT[PETA[nama][0]](); g.traverse((m) => { if (m.isMesh) { m.castShadow = false; } }); akar.add(g); saatBuat(g); return g; };
   return {
     perbarui(waktu, dt, kamera) {
       const daftar = ambilTokoh() ?? [], hidup = new Set();
