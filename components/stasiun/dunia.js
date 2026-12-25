@@ -12,7 +12,7 @@ import { SORE } from "./senja.js";
 // ---- Kualitas: satu tombol untuk semua lapisan ------------------------------------------------
 // "penuh" desktop dan HP biasa, "hemat" HP kelas bawah (hanya yang tidak menambah draw call,
 // ditambah bayangan kontak), "mati" untuk membandingkan dengan dunia sebelum lapisan ini.
-export const MATI = Object.freeze({ gradasi: false, tinta: false, langit: false, vignette: false, butir: false, kabut: false, kontak: false, glow: false, sinar: false, debu: 0, nada: false, ao: false, buram: false });
+export const MATI = Object.freeze({ gradasi: false, tinta: false, langit: false, vignette: false, butir: false, kabut: false, kontak: false, glow: false, sinar: false, debu: 0, nada: false, ao: false, buram: false, bake: false });
 export function tentukanKualitas({ hp = false, hpLemah = false, kurangiGerak = false, paksa = null } = {}) {
   const pilih = paksa === "mati" || paksa === "hemat" || paksa === "penuh" ? paksa : hpLemah ? "hemat" : "penuh";
   if (pilih === "mati") return { nama: "mati", ...MATI };
@@ -30,6 +30,8 @@ export function tentukanKualitas({ hp = false, hpLemah = false, kurangiGerak = f
     nada: true,
     ao: !hemat,
     buram: !hemat,
+    // ADR 0070: gedung bake diunduh per gedung (beberapa MB), jadi tidak di HP lemah
+    bake: !hemat,
     glow: !hemat,
     sinar: !hemat,
     // gerak dikurangi: debu melayang adalah gerak, jadi tidak ada; sinar dan glow diam tetap tampil

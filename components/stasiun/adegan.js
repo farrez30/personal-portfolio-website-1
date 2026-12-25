@@ -14,7 +14,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang } from "./lantai.js";
+import { susunLantai, susunPemandu, susun, notaTerbang, LANTAI, zonaDetail, kotakBayang, GEDUNG } from "./lantai.js";
 import { gambarAtlas, uvWilayah } from "./layar.js";
 import { buatBurung } from "./burung.js";
 import { ANCHOR_V5, poseAnchor, durasiAntara, poseDalam, poseAntara, lintasTahap, poseBlend, GESER, rencanaPindah, jalurAnchor, durasiRuas, skalaTekanan, RUAS_MIN, naikPose } from "./naskah.js";
@@ -1306,6 +1306,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const warnaSiang = { latar: new THREE.Color(SORE.latar), hemi: new THREE.Color(SORE.hemiLangit), kunci: new THREE.Color(SORE.kunci) };
   const warnaSenja = { latar: new THREE.Color(SENJA.langit), hemi: new THREE.Color(SENJA.hemi), kunci: new THREE.Color(SENJA.kunci) };
   let senjaKini = 0;
+  let bake = null;
   const terapkanSenja = (s) => {
     if (Math.abs(s - senjaKini) < 1e-4) return;
     senjaKini = s;
@@ -1315,6 +1316,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     scene.background.copy(warnaSiang.latar).lerp(warnaSenja.latar, s);
     scene.fog.color.copy(scene.background);
     kota?.aturSenja(s);
+    bake?.aturSenja(s);
     kotor = true;
   };
   const aturKota = (t, ramai) => {
@@ -1497,6 +1499,16 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
           await latih("gedung", senggang);
           (panas.selesai ??= {}).isi = Math.round(performance.now());
         },
+        // gedung bake (ADR 0070): diunduh terpisah sesudah tokoh, satu per satu
+        async () => {
+          if (!kualitas.bake) return;
+          const { buatGedungBake, bolehMuat } = await import("./gedungBake.js");
+          if (dibuang || !bolehMuat(navigator.connection)) return;
+          bake = buatGedungBake({ THREE, scene, meshZona, gedung: GEDUNG, kamera: camera, renderer, saatGanti: () => { renderer.shadowMap.needsUpdate = true; kotor = true; } });
+          bake.aturSenja(senjaKini);
+          await bake.muatSemua(senggang);
+          (panas.selesai ??= {}).bake = Math.round(performance.now());
+        },
         async () => {
           if (kota) return;
           const t0 = performance.now();
@@ -1643,6 +1655,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         });
       rtLapis?.dispose();
       isi?.dispose();
+      bake?.dispose();
       scene.traverse((o) => {
         o.geometry?.dispose();
         [].concat(o.material ?? []).forEach((m) => {
@@ -1687,7 +1700,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       resolusiNormal: () => [rtNormal.width, rtNormal.height],
       // adegan tahap (peta, globe, lab) untuk diperiksa dari konsol, mis. model satelit dari dekat
       tahap: (n) => tahap[n],
-      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, tegak, indeks, rasio: rasio * mutu.skala, mutu: { ...mutu, tingkat: pengaturMutu.kini() }, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
+      info: () => ({ ...info, kualitas: kualitas.nama, efek: efek.semua.map((m) => m.name), globe: tahap.globe?.info(), programs: renderer.info.programs?.length ?? 0, bake: bake?.jumlah ?? 0, tegak, indeks, rasio: rasio * mutu.skala, mutu: { ...mutu, tingkat: pengaturMutu.kini() }, jeda, jamGerak: jamGerak(sekarang()), lab: { nyala: nyalaLab, buka: buka && { i: buka.i, u: +uBuka(sekarang()).toFixed(3) }, jamLab: +jamLab.toFixed(2), jamBeku } }),
       // Bekukan jam di t milidetik, jalankan satu langkah, gambar. null melepas jam.
       waktu(t) {
         waktuUji = t;

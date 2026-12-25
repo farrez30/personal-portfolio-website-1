@@ -524,3 +524,10 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **Gerbang ukuran ikut gate lokal.** PR #265 di-merge sebelum CI selesai dan beranda lewat 0,6 KB dari anggaran JS (569 KB). Sebelum merge:
   `npm run build`, `npx vite preview`, lalu `node scripts/gerbang/gerbang.mjs <url>` di `web/`. Impor kecil yang dipakai dunia dan Izubot
   sekaligus membuat satu berkas tambahan, jadi nilai sependek itu ditulis langsung.
+
+## 25 Des 2026, anggaran JS beranda
+
+- **Spasi, komentar, dan tab di dalam string shader ikut terkirim**: minifier tidak menyentuh isi string. `web/scripts/padatkan-glsl.js`
+  membuangnya saat build (three dan `components/stasiun`), hemat sekitar 1,7 KB terkompresi.
+- **Dua PR yang sama-sama mepet bisa lolos sendiri-sendiri lalu merah di master.** Sisa anggaran `jsKb` sekarang di bawah 1 KB:
+  jalankan gerbang lokal sesudah menggabung master, bukan hanya sebelumnya.

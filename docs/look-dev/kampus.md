@@ -1,5 +1,11 @@
 # Look-dev kampus: bangunan dan interior, tokoh transparan, tokoh menembus (9 Des 2026)
 
+## Gedung bake (25 Des 2026, ADR 0070)
+
+Di kualitas penuh, ketujuh gedung diganti model Blender dengan cahaya yang di-bake (`scripts/gedung-bake/`). Atap tiap
+gedung berbeda (genteng terakota, biru, hijau, plum, kuning, panel surya, seng). Layar, kertas, lampu, label, dan kaca
+tetap digambar langsung.
+
 > **Senja (25 Des 2026, ADR 0069).** Kampus dan kota kini sore: matahari rendah jingga, langit ungu ke mawar, lampu
 > ruangan hangat, AO, buram miniatur, dan tone mapping. Angkanya di `components/stasiun/senja.js` (`SORE`), bukan di
 > tabel bawah. Garis tinta di tahap gedung 0,5 (dulu 0,92) supaya cahaya yang memisahkan benda, bukan garis.

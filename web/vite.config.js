@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 import adapterVercel from '@sveltejs/adapter-vercel';
 import adapterNode from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import padatkanShader from './scripts/padatkan-glsl.js';
 
 // ADAPTER=node membangun untuk ayam-pod (ADR 0066, deploy/web/); tanpa itu tetap Vercel seperti sebelumnya.
 const adapter = process.env.ADAPTER === 'node' ? adapterNode({ out: 'build' }) : adapterVercel();
@@ -23,6 +24,7 @@ export default defineConfig({
 		]
 	},
 	plugins: [
+		padatkanShader(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
