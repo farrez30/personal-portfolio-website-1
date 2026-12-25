@@ -549,12 +549,15 @@ const JALUR = {
     const [A, B] = [gedungBabak(dari), gedungBabak(ke)];
     const layar = depanTV(A), intip = intipTV(A, B);
     if (e < 0.5) {
-      const q = ayun(a, layar, halus(2 * e));
-      // naik sedikit di tengah jalan supaya lewat di atas kepala orang di ruangan
-      q.posisi[1] += 2.1 * Math.sin(Math.PI * halus(2 * e));
+      const q = ayun(a, layar, lerpS(2 * e, halus(2 * e), 0.85));
+      // naik dan menepi sedikit di tengah jalan supaya lewat di atas dan di samping orang di ruangan
+      const s = Math.sin(Math.PI * halus(2 * e));
+      q.posisi[0] += 0.45 * s * Math.cos(A.ry);
+      q.posisi[1] += 2.1 * s;
+      q.posisi[2] -= 0.45 * s * Math.sin(A.ry);
       return { ...q, layar: { gedung: dari, pose: intip } };
     }
-    return ayun(intip, b, halus(2 * e - 1));
+    return ayun(intip, b, lerpS(2 * e - 1, halus(2 * e - 1), 0.85));
   },
   kurir(a, b, e, _bingkai, dari, ke) {
     const [A, B] = [gedungBabak(dari), gedungBabak(ke)];

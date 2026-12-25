@@ -98,7 +98,7 @@ export function jejakKontak(benda) {
   benda.forEach((o, i) => {
     if (!JENIS_PADAT.has(o.bentuk) || o.bahan === "kaca" || o.bahan === "lampu") return;
     // dinding, fasad, pelat teras, dan penanda tinggi di atap bukan benda yang berdiri di lantai
-    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca") || o.kel?.startsWith("penanda-") || o.kel?.startsWith("air-mancur") || o.kel === "bale" || o.kel === "sabuk") return;
+    if (o.kel?.startsWith("gedung") || o.kel?.startsWith("teras") || o.kel?.startsWith("dinding-kaca") || o.kel?.startsWith("penanda-") || o.kel?.startsWith("air-mancur") || o.kel?.startsWith("bale") || o.kel?.startsWith("sabuk")) return;
     const kunci = o.kel ?? `sendiri#${i}`;
     // diukur di kerangka bangunannya (gedung berputar miring), lalu bidangnya diputar balik (geometriKontak)
     const F = kerangkaDi(o.m[12], o.m[14]);
