@@ -367,14 +367,15 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     scene.add(g);
     pemandu[nama] = g;
   }
-  const letakPemandu = (q) => {
+  // gulir mundur memutar jalur yang sama, jadi bendanya dibalik supaya tetap menghadap arah jalannya
+  const letakPemandu = (q, mundur = false) => {
     for (const [nama, g] of Object.entries(pemandu)) {
       const d = q?.[nama];
       const tampak = !!d && d.tampak !== false;
       if (g.visible !== tampak) g.visible = tampak;
       if (!tampak) continue;
       const k = d.skala ?? 1;
-      g.matrix.fromArray(susun(d.posisi, [0, d.ry ?? 0, 0], [k, k, k]));
+      g.matrix.fromArray(susun(d.posisi, [d.rx ?? 0, (d.ry ?? 0) + (mundur ? Math.PI : 0), d.rz ?? 0], [k, k, k]));
       g.matrixWorldNeedsUpdate = true;
     }
   };
@@ -874,13 +875,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
   const pusatKaca = new THREE.Vector3();
   const tepiKaca = new THREE.Vector3();
   const efekSerah = (p, akhir) => {
-    if (!p.penanda && !p.tirai) return akhir;
+    if (!p.penanda) return akhir;
     const u = bahanLayar.uniforms;
     fokusLayar.set(...p.fokus).project(camera);
-    // penanda peta selebar tetap di layar; tirai tembus karpet: lingkaran yang menutup layar hanya di sambungannya
-    const jari = p.tirai ? p.tirai ** 2 * 1.1 * Math.hypot(rtWarna.width, rtWarna.height) : PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height));
+    // penanda peta selebar tetap di layar
+    const jari = PENANDA_PX * (rtWarna.height / (renderer.domElement.clientHeight || rtWarna.height));
     u.penanda.value.set((fokusLayar.x + 1) / 2, (fokusLayar.y + 1) / 2, jari, 0);
-    return { ...akhir, penanda: p.tirai ? 1 : p.penanda };
+    return { ...akhir, penanda: p.penanda };
   };
   const gambar = (p) => {
     const kini = sekarang();
@@ -1308,7 +1309,7 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     if (burungJalan) kotor = true;
     if (!kotor) return false;
     letakNota(blend ? pose.nota : null);
-    letakPemandu(blend ? pose.pemandu : null);
+    letakPemandu(blend ? pose.pemandu : null, !!blend && blend.ke < blend.lalu);
     pasang(pose);
     letakZona();
     if (zonaIsi) {

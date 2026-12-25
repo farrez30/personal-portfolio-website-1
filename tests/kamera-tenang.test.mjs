@@ -7,7 +7,7 @@ import { ANCHOR_V5, JENIS, BATAS_SUDUT, BIDIKAN, bidikanGedung, ruangBidikan, su
 import { GEDUNG, keSetempat, dindingGedung } from "../components/stasiun/lantai.js";
 import { ukurSemua, BINGKAI, kuat } from "./ukur-kamera.mjs";
 
-const KAMPUS = new Set(["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus"]);
+const KAMPUS = new Set(["jendela", "pesawat", "tv", "kurir", "derek", "ban", "drone", "kampus"]);
 const deg = (r) => (r * 180) / Math.PI;
 
 test("antar gedung kecepatan sudut kamera tidak melewati BATAS_SUDUT, dan tidak ada lompatan orientasi", () => {

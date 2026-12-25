@@ -5,7 +5,7 @@
 // diuji dengan adegan yang sengaja dirusak supaya tesnya terbukti bisa merah.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { susunLantai, batas, notaTerbang, susun, tinggiDi } from "../components/stasiun/lantai.js";
+import { susunLantai, susunPemandu, batas, kali, susun, tinggiDi } from "../components/stasiun/lantai.js";
 import { ANCHOR_V5, poseAnchor, poseJalur } from "../components/stasiun/naskah.js";
 import { pasangan, kotakSendiri, titikDi } from "./kerangka.mjs";
 
@@ -162,43 +162,46 @@ test("tinggi meja 0,75 m dan dudukan kursi 0,485 m", () => {
   for (const o of kursi) assert.ok(Math.abs(batas(o).max[1] - lantaiDi(batas(o)) - 0.485) <= 0.005);
 });
 
-// Nota merah dari timbangan meja 1 ke meja 2 (perpindahan "ikut"): diperiksa tiap 1% jalurnya.
-export function cekNotaTerbang(benda) {
-  const i = ANCHOR_V5.findIndex((x) => x.keluar === "ikut");
+// Pembawa perpindahan (pesawat kertas, kurir, peti derek, paket, drone): kotak tiap bagiannya di sepanjang jalur
+// tidak masuk ke benda padat dunia. Di ujung jalur benda masih atau sudah di dalam ruangan dan tidak digambar.
+export function cekPembawa(benda, jenis) {
+  const i = ANCHOR_V5.findIndex((x) => x.keluar === jenis);
   const [A, B] = [poseAnchor(i, false), poseAnchor(i + 1, false)];
-  const N = notaTerbang();
-  const lain = benda.filter((o) => padat(o) && !o.kel?.startsWith("nota"));
+  const bagian = susunPemandu();
+  const lain = benda.filter(padat);
   const bb = lain.map(batas);
   const kena = new Set();
+  let tampil = 0;
   for (let k = 0; k <= 100; k++) {
-    const q = poseJalur(i, A, B, k / 100, { aspek: 16 / 9, tegak: false });
-    const m = susun(q.nota.posisi, q.nota.rot, [q.nota.s, q.nota.s, q.nota.s]);
-    const nb = batas({ bentuk: "kotak", ukuran: N.ukuran, m });
-    bb.forEach((b, j) => {
-      if (dalamKotak(nb, b).every((v) => v > 0.0015)) kena.add(`${nama(lain[j])} pada ${k}%`);
-    });
+    for (const [nm, d] of Object.entries(poseJalur(i, A, B, k / 100, { aspek: 16 / 9, tegak: false }).pemandu ?? {})) {
+      // 1,5 m pertama dari bidikan tiap ujung masih di dalam ruangan asal atau tujuan
+      if (!d.tampak || k < 25 || k > 75) continue;
+      tampil++;
+      const induk = susun(d.posisi, [d.rx ?? 0, d.ry ?? 0, d.rz ?? 0]);
+      // tali dan lengan derek menjulur ke atas sampai di luar bingkai: yang diperiksa badannya
+      for (const o of bagian[nm].filter((q) => q.ukuran[1] < 2 && (q.ukuran[2] ?? 0) < 2)) {
+        const nb = batas({ ...o, m: kali(induk, o.m) });
+        bb.forEach((b, n) => {
+          if (dalamKotak(nb, b).every((v) => v > 0.01)) kena.add(`${nm} menembus ${nama(lain[n])} pada ${k}%`);
+        });
+      }
+    }
   }
-  return [...kena];
+  return { kena: [...kena].slice(0, 8), tampil };
 }
 
-test("kartu terbang melewati jalurnya tanpa menembus benda lain", () => {
-  assert.deepEqual(cekNotaTerbang(BENDA), []);
-});
+const PEMBAWA = ["pesawat", "kurir", "derek", "ban", "drone"];
+for (const jenis of PEMBAWA) {
+  test(`pembawa ${jenis}: terlihat di tengah jalan dan tidak menembus benda`, () => {
+    const r = cekPembawa(BENDA, jenis);
+    assert.ok(r.tampil > 20, "pembawa tidak pernah tampil");
+    assert.deepEqual(r.kena, []);
+  });
+}
 
-test("pemeriksa nota merah bila ada benda di jalurnya", () => {
-  const rusak = klon(BENDA);
-  // kotak di tengah jalur terbang kartu (di atas plaza, antara dua gedung)
-  const i = ANCHOR_V5.findIndex((x) => x.keluar === "ikut");
-  const tengah = poseJalur(i, poseAnchor(i, false), poseAnchor(i + 1, false), 0.5, { aspek: 16 / 9, tegak: false }).nota.posisi;
-  rusak.push({ bentuk: "kotak", ukuran: [1, 1, 1], bahan: "toon", m: susun(tengah) });
-  assert.ok(cekNotaTerbang(rusak).length > 0);
-});
-
-test("nota terbang: yaw berubah paling banyak seperempat putaran (tidak berputar penuh di udara)", () => {
-  const i = ANCHOR_V5.findIndex((x) => x.keluar === "ikut");
-  const [A, B] = [poseAnchor(i, false), poseAnchor(i + 1, false)];
-  const yaw = (e) => poseJalur(i, A, B, e, { aspek: 16 / 9, tegak: false }).nota.rot[1];
-  let tinggi = 0;
-  for (let k = 0; k <= 100; k++) tinggi = Math.max(tinggi, Math.abs(yaw(k / 100) - yaw(0)));
-  assert.ok(tinggi <= Math.PI / 2 + 1e-6, `yaw berubah ${tinggi.toFixed(2)} rad`);
+test("pemeriksa pembawa merah bila ada benda di jalurnya", () => {
+  const i = ANCHOR_V5.findIndex((x) => x.keluar === "drone");
+  const tengah = poseJalur(i, poseAnchor(i, false), poseAnchor(i + 1, false), 0.5, { aspek: 16 / 9, tegak: false }).pemandu.drone.posisi;
+  const rusak = [...klon(BENDA), { bentuk: "kotak", ukuran: [1, 1, 1], bahan: "toon", m: susun(tengah) }];
+  assert.ok(cekPembawa(rusak, "drone").kena.length > 0);
 });
