@@ -238,15 +238,15 @@ export function buatGlobe({ ramp, hp, siap }) {
       .replace("#include <common>", "#include <common>\nvarying vec3 vArahDunia, vArahBola;\nuniform sampler2D tSiang;\nuniform float adaSiang;\nuniform vec3 matahari;\n" + glslAwan(oktaf))
       .replace(
         "#include <map_fragment>",
+        // awan global (awanGlobal.js): di siang seperti di peta, di malam abu-abu redup yang menutupi lampu kota
+        // Malam ke senja ke siang dalam pita sekitar 12 derajat (senja sipil dan nautika): senja adalah warna siang
+        // yang diredupkan dan sedikit dihangatkan, jadi pitanya tidak keruh seperti jingga yang dicampur ke malam.
         `#include <map_fragment>
         #ifdef USE_MAP
         {
           float s = dot(normalize(vArahDunia), matahari);
-          // awan global (awanGlobal.js): di siang seperti di peta, di malam abu-abu redup yang menutupi lampu kota
           vec3 siang = lapisAwan(texture2D(tSiang, vMapUv).rgb, vArahBola, ${oktaf});
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .13, .2), tutupAwan(vArahBola, 3) * .55);
-          // Malam ke senja ke siang dalam pita sekitar 12 derajat (senja sipil dan nautika): senja adalah warna siang
-          // yang diredupkan dan sedikit dihangatkan, jadi pitanya tidak keruh seperti jingga yang dicampur ke malam.
           float t = smoothstep(-0.11, 0.11, s) * adaSiang;
           vec3 senja = siang * vec3(0.95, 0.8, 0.78) * 0.5;
           diffuseColor.rgb = t < 0.5 ? mix(diffuseColor.rgb, senja, t * 2.) : mix(senja, siang, t * 2. - 1.);
@@ -438,11 +438,11 @@ export function buatGlobe({ ramp, hp, siap }) {
           m = normalize((viewMatrix * vec4(matahari, 0.)).xyz);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
         }`,
+      // fajar: tepi yang searah matahari di layar, hanya saat matahari di belakang bumi
       fragmentShader: `
         varying vec3 n, m;
         void main() {
           float f = pow(clamp(0.6 - n.z, 0., 1.), 3.);
-          // fajar: tepi yang searah matahari di layar, hanya saat matahari di belakang bumi
           float searah = max(0., dot(normalize(n.xy + 1e-5), normalize(m.xy + 1e-5)));
           float fajar = pow(searah, 5.) * smoothstep(0., -0.6, m.z);
           vec3 c = mix(vec3(0.55, 0.68, 0.95), vec3(1., 0.66, 0.36), fajar);
@@ -547,6 +547,14 @@ export function buatGlobe({ ramp, hp, siap }) {
       vertexShader: vertLangit + `
         varying vec3 vD;
         void main() { vD = position; gl_Position = diLangit(position); }`,
+      // cakram matahari 0,27 derajat dan silau kecil di sekitarnya; tanpa pendar lebar, yang menyaput seluruh
+      // langit jadi kelabu
+      // Bima Sakti: rona pita yang sangat tipis di bawah bintang-bintangnya
+      // pita lebih terang ke arah pusat galaksi
+      // Bulan: bola yang diterangi matahari, batas terang dan gelap tegas seperti toon, sisi gelap kena cahaya bumi.
+      // Bulan yang tampak di bingkai hampir searah matahari, jadi sabit aslinya setipis rambut; cahayanya
+      // dicondongkan ke samping (33 derajat dari arah pandang ke Bulan) supaya sabitnya terbaca, sama seperti
+      // ukurannya yang dibesarkan
       fragmentShader: `
         uniform vec3 matahari, bulan, kutub, pusat;
         uniform float jariBulan, redup;
@@ -554,18 +562,10 @@ export function buatGlobe({ ramp, hp, siap }) {
         void main() {
           vec3 d = normalize(vD);
           float a = acos(clamp(dot(d, matahari), -1., 1.));
-          // cakram matahari 0,27 derajat dan silau kecil di sekitarnya; tanpa pendar lebar, yang menyaput seluruh
-          // langit jadi kelabu
           vec3 c = vec3(1., .97, .9) * (1. - smoothstep(.0045, .006, a));
           c += vec3(1., .82, .55) * (exp(-a * 70.) * .75 + exp(-a * 18.) * .07);
-          // Bima Sakti: rona pita yang sangat tipis di bawah bintang-bintangnya
           float g = dot(d, kutub);
-          // pita lebih terang ke arah pusat galaksi
           c += vec3(.33, .36, .55) * exp(-g * g / .02) * (.05 + .07 * max(0., dot(d, pusat)));
-          // Bulan: bola yang diterangi matahari, batas terang dan gelap tegas seperti toon, sisi gelap kena cahaya bumi.
-          // Bulan yang tampak di bingkai hampir searah matahari, jadi sabit aslinya setipis rambut; cahayanya
-          // dicondongkan ke samping (33 derajat dari arah pandang ke Bulan) supaya sabitnya terbaca, sama seperti
-          // ukurannya yang dibesarkan
           vec3 samping = normalize(matahari - bulan * dot(matahari, bulan));
           vec3 cahayaBulan = normalize(samping * .55 + bulan * .83);
           float b = acos(clamp(dot(d, bulan), -1., 1.));

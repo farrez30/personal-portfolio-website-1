@@ -27,6 +27,7 @@ import {
   hiasiTahap,
   selisihLangit,
 } from "../components/stasiun/dunia.js";
+import { SORE } from "../components/stasiun/senja.js";
 import { susunLantai, batas, CELAH_SINAR, LANTAI, PODIUM, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -78,14 +79,14 @@ test("kualitas: mati mematikan semuanya, hemat tanpa partikel dan glow, gerak di
 });
 
 test("selisih warna langit boleh negatif (THREE.Color.sub memotongnya ke nol)", () => {
-  const latar = new THREE.Color(0xf3ece0);
+  const latar = new THREE.Color(SORE.latar);
   const d = selisihLangit(LAYAR.gedung.langit.atas, latar);
-  assert.ok(d[0] < -0.1, `merah atas harus lebih gelap dari latar, dapat ${d[0]}`);
-  assert.ok(d[2] > 0.05, "biru atas lebih terang");
+  assert.ok(d[0] < -0.05, `merah atas harus lebih gelap dari latar, dapat ${d[0]}`);
+  assert.ok(selisihLangit(LAYAR.gedung.langit.bawah, latar)[0] > 0.05, "merah bawah lebih terang");
   // titik tengah: latar ditambah selisih = warna langit sendiri
   const hasil = latar.toArray().map((v, i) => v + d[i]);
   new THREE.Color(LAYAR.gedung.langit.atas).toArray().forEach((v, i) => assert.ok(Math.abs(hasil[i] - v) < 1e-9));
-  assert.deepEqual(selisihLangit(0xf3ece0, latar).map((v) => Math.abs(v) < 1e-9), [true, true, true]);
+  assert.deepEqual(selisihLangit(SORE.latar, latar).map((v) => Math.abs(v) < 1e-9), [true, true, true]);
 });
 
 test("garis tinta memudar menurut jarak: tidak mundur, tidak melewati batas bawah, kuat minimum terjaga", () => {
@@ -231,22 +232,25 @@ test("hiasiTahap: lab dapat kabut sewarna latar, peta dapat glow di luar pass te
   assert.equal(labMati.scene.fog, null);
 });
 
-test("adegan.js: lapisan masuk ke shader tinta yang sudah ada, tanpa pass render baru", () => {
+test("adegan.js: lapisan di shader tinta, tambahan target hanya AO setengah resolusi", () => {
   const kode = baca("components/stasiun/adegan.js").replace(/\/\/.*$/gm, "");
   assert.match(kode, /from "\.\/dunia\.js"/);
-  assert.match(kode, /Object\.entries\(RAMP\)\.map\(\(\[nama, tingkat\]\) => \[nama, buatGradientMap\(kualitas\.gradasi \? tingkat : RAMP_LAMA\)\]\)/);
+  assert.match(kode, /Object\.entries\(RAMP\)\.map\(\(\[nama, tingkat\]\) => \[nama, buatGradientMap\(!kualitas\.gradasi \? RAMP_LAMA : nama === "gedung" \? SORE\.ramp : tingkat\)\]\)/);
   // tombol tunggal: ?kualitas= hanya dibaca di mode uji
   assert.match(kode, /tentukanKualitas\(\{/);
   for (const u of ["luntur:", "langitAtas:", "langitBawah:", "vignette:", "butir:"]) assert.ok(kode.includes(u), `uniform ${u}`);
   // vignette dan butir dipasang sesudah konversi ruang warna, hanya di pass akhir
-  const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false"));
+  const frag = kode.slice(kode.indexOf("fragmentShader: `"), kode.indexOf("depthTest: false", kode.indexOf("fragmentShader: `")));
   assert.ok(frag.lastIndexOf("butir") > frag.indexOf("#include <colorspace_fragment>"), "butir sesudah colorspace_fragment");
   // tint langit masuk sebelum campuran tinta (celah lantai-dinding menampakkan latar; tinta di sana tidak boleh bergeser warna)
   assert.ok(frag.indexOf("langitAtas, smoothstep") < frag.indexOf("mix(dasar, tinta"), "langit sebelum tinta");
   assert.doesNotMatch(frag, /c \+= mix\(langitBawah/);
-  // tidak ada composer, bloom, atau render target baru untuk lapisan ini
+  // tidak ada composer atau bloom; satu-satunya target tambahan adalah AO (ADR 0069)
   assert.doesNotMatch(kode, /EffectComposer|BloomEffect|UnrealBloomPass|UnrealBloom/);
-  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 3, "rtWarna, rtNormal, dan rtLapis (komposit kabur ADR 0036 dibuang di ADR 0037)");
+  assert.equal((kode.match(/new THREE\.WebGLRenderTarget/g) ?? []).length, 4, "rtWarna, rtNormal, rtLapis, dan rtAO (ADR 0069)");
+  assert.match(kode, /const rtAO = kualitas\.ao \? new THREE\.WebGLRenderTarget/);
+  // AO dibaca sebelum papan tokoh digambar, supaya tokoh tidak meninggalkan lingkar terang
+  assert.ok(kode.indexOf("quad.material = bahanAO") < kode.indexOf("isiLapis(sc, true)"), "AO sebelum papan tokoh");
   // visibilitas benda tanpa tepi dipulihkan ke keadaan semula, bukan dipaksa true
   assert.match(kode, /tanpa\.forEach\(\(o, i\) => \(o\.visible = lalu\[i\]\)\)/);
 });

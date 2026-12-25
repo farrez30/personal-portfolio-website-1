@@ -181,7 +181,7 @@ export function rapatkanStatis(akar, { toon, lampu }) {
 }
 
 // ---- Isi hidup --------------------------------------------------------------------------------------
-export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBangun = () => {} }) {
+export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona = 0xffffff, saatBangun = () => {} }) {
   aturGaya("b");
   aturGradien(ramp);
   aturLampuObjek(false);
@@ -221,6 +221,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, saatBa
     pasangKedalaman(w);
     const papan = w.g.children.find((m) => m.isMesh && m.material?.map);
     papan.layers.set(LAPIS_PAPAN);
+    papan.material.color.set(rona);
     papan.userData.warna = papan.material;
     papan.userData.normal = bahanNormalPapan(papan);
     papanSemua.push(papan);
