@@ -180,6 +180,15 @@ export function rapatkanStatis(akar, { toon, lampu }) {
   return { digabung: buang.length, mesh: jumlah };
 }
 
+// Cabang yang tidak tampak tidak perlu dihitung posisinya tiap bingkai (three.js menelusuri semua benda, tampak atau tidak).
+// Begitu tampil lagi, matriks dunianya dihitung ulang dari awal.
+export function lewatiBilaMati(o) {
+  o.updateMatrixWorld = function (paksa) {
+    if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, paksa);
+    else if (paksa) this.matrixWorldNeedsUpdate = true;
+  };
+}
+
 // ---- Isi hidup --------------------------------------------------------------------------------------
 export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona = 0xffffff, saatBangun = () => {} }) {
   aturGaya("b");
@@ -191,7 +200,7 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
   const aktif = []; // tokoh yang diperbarui bingkai ini (dibaca efek dan pegangan)
   const kampus = new THREE.Group(); kampus.name = "isi:kampus"; scene.add(kampus);
   const gedung = GEDUNG.map((G) => {
-    const grup = new THREE.Group(); grup.name = `isi:${G.id}`; grup.position.set(G.x, G.h, G.z); grup.rotation.y = G.ry; grup.visible = false; scene.add(grup);
+    const grup = new THREE.Group(); grup.name = `isi:${G.id}`; grup.position.set(G.x, G.h, G.z); grup.rotation.y = G.ry; grup.visible = false; lewatiBilaMati(grup); scene.add(grup);
     return { G, grup, dibangun: false, tokoh: [], skenario: null, objek: null, pusat: new THREE.Vector3(G.x, G.h + 1.5, G.z), jari: Math.hypot(G.w, G.d) / 2 + 3 };
   });
   // Bayangan lantai tokoh: satu mesh berinstans untuk semua tokoh yang tampak (dulu satu lingkaran per tokoh = satu
@@ -212,8 +221,11 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
     siluet.name = "isi:siluet"; siluet.count = 0; siluet.frustumCulled = false; siluet.visible = false; siluet.layers.set(LAPIS_PAPAN);
     scene.add(siluet);
   };
-  const pegang = pasangPegangan(scene, () => aktifPegang);
+  // Efek dan pegangan membuat mesh sendiri: efek di lapis 2 (kolamnya dibuat sekali di pasangEfek), glow transparan di
+  // tangan tidak masuk pass normal.
+  const pegang = pasangPegangan(scene, () => aktifPegang, (g) => g.traverse((m) => { if (m.isMesh && m.material.transparent) tanpaTepi.push(m); }));
   const efek = pasangEfek(scene, () => aktif.map((x) => x.w));
+  scene.getObjectByName("efek").traverse((m) => { if (m.isMesh) { m.layers.set(LAPIS_EFEK); lewatiBilaMati(m); } });
 
   // satu tokoh: papan di lapis 1 dengan bahan normal sendiri, bayangan lantai di lapis 0 (tanpa garis tinta)
   const tambahTokoh = (induk, daftarTokoh, o, seed = benih++) => {
@@ -425,9 +437,6 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
       }
       efek.perbarui(waktu, dt, kamera);
       pegang.perbarui(waktu, dt, kamera);
-      // efek dan pegangan membuat mesh sendiri: efek di lapis 2, glow transparan tidak masuk pass normal
-      scene.getObjectByName("efek")?.traverse((m) => { if (m.isMesh && m.layers.mask !== 1 << LAPIS_EFEK) m.layers.set(LAPIS_EFEK); });
-      scene.getObjectByName("pegangan3d")?.traverse((m) => { if (m.isMesh && m.material.transparent && !tanpaTepi.includes(m)) tanpaTepi.push(m); });
     },
     // pass normal: tukar bahan papan, lalu kembalikan
     pakaiNormal(ya) { for (const p of papanSemua) p.material = ya ? p.userData.normal : p.userData.warna; if (siluet) siluet.visible = ya; },
