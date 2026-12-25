@@ -17,7 +17,9 @@
 		laguBerikutnya,
 		formatDurasi,
 		suasanaOtomatis,
-		buatPengecil
+		buatPengecil,
+		buatPemutar,
+		mulaiSaatGestur
 	} from './bersama.js';
 	import Ikon from '#lib/komponen/Ikon.svelte';
 	import { PiBrainBold, PiCoffeeBold, PiLightningBold, PiMoonStarsBold, PiMusicNotesBold, PiPauseFill, PiPlayFill, PiPlaylistBold, PiShuffleBold, PiSkipForwardFill, PiXBold } from '#lib/ikon.js';
@@ -94,6 +96,7 @@
 	let mauPutar = false;
 	let gagalBeruntun = 0;
 	let dariCd = false;
+	const mainkan = buatPemutar(() => (mauPutar = false));
 	const lagu = $derived(LAGU[indeks]);
 
 	// Mengecil jadi cakram (bukan hilang). Fokus yang ada di dalam panel dipindah ke cakram supaya
@@ -155,9 +158,7 @@
 		mauPutar = true;
 		const a = elemen();
 		if (!a.getAttribute('src')) a.src = LAGU[indeks].berkas;
-		a.play().catch(() => {
-			mauPutar = false;
-		});
+		return mainkan(a);
 	};
 	const jeda = () => {
 		mauPutar = false;
@@ -174,21 +175,9 @@
 		let pilihan = null;
 		aman(() => (pilihan = localStorage.getItem('musik')));
 		if (pilihan === 'jeda') return;
-		const coba = () => {
-			if (audio && !audio.paused) return;
-			putar();
-		};
+		const coba = () => (audio && !audio.paused ? Promise.resolve(true) : putar());
 		coba();
-		const jenis = ['pointerdown', 'keydown', 'touchend'];
-		const lepas = () => jenis.forEach((j) => removeEventListener(j, pertama, true));
-		/** @param {Event} e */
-		function pertama(e) {
-			if (/** @type {Element} */ (e.target)?.closest?.('.vinyl-player, .vinyl-reopen')) return lepas();
-			lepas();
-			coba();
-		}
-		jenis.forEach((j) => addEventListener(j, pertama, true));
-		return lepas;
+		return mulaiSaatGestur(globalThis, coba, (/** @type {Event} */ e) => !!(/** @type {Element} */ (e.target)?.closest?.('.vinyl-player, .vinyl-reopen')));
 		})
 	);
 
@@ -209,7 +198,7 @@
 		mauPutar = true;
 		const a = elemen();
 		if (a.getAttribute('src') !== LAGU[i].berkas) a.src = LAGU[i].berkas;
-		a.play().catch(() => (mauPutar = false));
+		mainkan(a);
 		indeks = i;
 	};
 
@@ -233,7 +222,7 @@
 		if (!a) return;
 		if (a.getAttribute('src') === berkas) return;
 		a.src = berkas;
-		if (mauPutar) a.play().catch(() => (mauPutar = false));
+		if (mauPutar) mainkan(a);
 	});
 
 	$effect(() => () => {
