@@ -5,7 +5,6 @@
 	// Diklik, ia membuka obrolan; isi obrolan menggerakkan reaksinya (obrolan/reaksi.js). Mesin gerak, aktivitas, dan
 	// transisi baru dimuat saat Izubot pertama kali keluar. Port dari components/izubot/Izubot.jsx; modul polos
 	// di folder itu dipakai apa adanya.
-	import { perluGambarLagi } from '../../../../components/stasiun/mutu.js';
 	import '../../../../components/izubot/izubot.css';
 	import { untrack } from 'svelte';
 	import { dev } from '$app/environment';
@@ -414,8 +413,9 @@
 			}
 			let lalu = performance.now();
 			const jatah = m.buatPenjatah();
-			/** @type {number | null} */
-			let gambarLalu = null;
+			// layar 120 Hz ke atas: 60 sampai 90 gambar per detik cukup selagi tidak ada transisi (sama dengan JEDA_TENANG di mutu.js;
+			// ditulis di sini karena impor bersama menambah satu berkas ke beranda)
+			let gambarLalu = 0;
 			/** @param {number} ms */
 			const langkah = (ms) => {
 				if (batal) return;
@@ -432,7 +432,7 @@
 				if (!pulang && !tr && sr.fase === 'darat' && !tekan && !sr.diRumah() && sr.waktu - sr.diamSejak > (obrolanAktif ? 0.6 : diamPulang)) pulangDulu(null);
 				const sibuk = tr || pulang || sr.fase !== 'darat' || sr.ubah() !== null;
 				// selama transisi semua bingkai digambar, supaya tidak ada lompatan
-				if (sibuk || (perluGambarLagi(ms, gambarLalu, true) && jatah.boleh())) {
+				if (sibuk || (ms - gambarLalu >= 10.5 && jatah.boleh())) {
 					gambarLalu = ms;
 					const a = performance.now();
 					gambar();
