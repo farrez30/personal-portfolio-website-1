@@ -4,7 +4,7 @@
 //   const c = await luncurkan({ W: 1192, H: 760, dpr: 1, gpu: true });
 //   await c.buka("http://localhost:5391/en");  // tunggu dunia siap, mode imersif, ?uji-stasiun
 //   await c.js("expr"); await c.potret("a.png", { clip }); c.tutup();
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -26,6 +26,8 @@ export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu 
   bendera.push(...(gpu ? ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]));
   const proc = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", [...bendera, "about:blank"], { stdio: "ignore" });
   const tutup = () => {
+    // kill() di Windows hanya mematikan induknya; anak Chrome bisa tertinggal memegang profil dan memori
+    if (process.platform === "win32" && proc.pid && proc.exitCode === null) spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"], { stdio: "ignore" });
     try {
       proc.kill();
     } catch {}
@@ -41,7 +43,7 @@ export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu 
   };
   process.on("exit", tutup);
   let ws;
-  for (let i = 0; i < 40 && !ws; i++) {
+  for (let i = 0; i < 160 && !ws; i++) {
     try {
       const p = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page");
       if (p) ws = new WebSocket(p.webSocketDebuggerUrl);

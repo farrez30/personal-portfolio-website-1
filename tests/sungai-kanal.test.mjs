@@ -167,7 +167,8 @@ test("alat ukur: garis tinta bertangga hampir tanpa piksel peralihan, garis halu
 test("sumber: target normal disampel lebih besar dari layar, shader menimbang empat titik sub-piksel dekat garis, uji tersedia", () => {
   const adegan = readFileSync("components/stasiun/adegan.js", "utf8");
   assert.match(adegan, /const SS_TINTA = hpLemah \? 1 : hp \? 1\.5 : 2;/);
-  assert.match(adegan, /rtNormal\.setSize\(Math\.round\(pw \* SS_TINTA\), Math\.round\(ph \* SS_TINTA\)\)/);
+  assert.match(adegan, /let mutu = \{ skala: 1, tinta: SS_TINTA \};/);
+  assert.match(adegan, /rtNormal\.setSize\(Math\.round\(pw \* mutu\.tinta\), Math\.round\(ph \* mutu\.tinta\)\)/);
   assert.match(adegan, /tebal \+ \.5 \* aa/);
   assert.match(adegan, /\.25 \* \(tepiDi\(vUv \+ vec2\(-o\.x, -o\.y\)/);
   assert.match(adegan, /aa: \{ value: SS_TINTA > 1 \? 1 : 0 \}/);
