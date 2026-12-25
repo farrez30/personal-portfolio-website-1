@@ -22,6 +22,12 @@ export const MUNCUL_PETA = { tinggi: [150, 300], jarak: [55, 85] };
 const A = AWAN_GLOBAL;
 const f = (x) => x.toFixed(4);
 
+// d: arah satuan bola (sumbu y ke kutub utara). Nilai mentah; awan di atas ambang.
+// Tutupan lembut 0 cerah sampai 1 awan tebal (bayangan dan sisi malam).
+// Gumpal bergaya sama dengan awan 3D serah terima kota (awan3d.js): tepi tajam selebar satu piksel di zoom berapa pun
+// (fwidth), pita perut lilac di tepi, puncak krem di dalam, garis tinta tipis, dan bayangan di tanah yang bergeser ke
+// barat laut supaya ketinggiannya terbaca.
+// Bujur dan lintang peta datar (peta.js keLokal) ke arah satuan bola (peta.js keBola).
 export const glslAwan = (oktaf) => `
 float hashAwan(vec3 p) {
   p = fract(p * .1031);
@@ -36,7 +42,6 @@ float nilaiAwan(vec3 p) {
     mix(mix(hashAwan(i + vec3(0., 0., 1.)), hashAwan(i + vec3(1., 0., 1.)), u.x), mix(hashAwan(i + vec3(0., 1., 1.)), hashAwan(i + vec3(1., 1., 1.)), u.x), u.y),
     u.z);
 }
-// d: arah satuan bola (sumbu y ke kutub utara). Nilai mentah; awan di atas ambang.
 float nilaiTutup(vec3 d, int n) {
   vec3 p = d * ${f(A.frek)};
   float s = 0., a = .5, t = 0.;
@@ -50,13 +55,9 @@ float nilaiTutup(vec3 d, int n) {
   float y = abs(d.y);
   return s / t + ${f(A.itcz)} * (1. - smoothstep(.05, .3, y)) - ${f(A.subtropis)} * (1. - smoothstep(0., .12, abs(y - .45))) + ${f(A.badai)} * smoothstep(.7, .85, y) - ${f(A.cerah)} * smoothstep(.8, .94, dot(d, vec3(${f(CERAH_PUSAT[0])}, ${f(CERAH_PUSAT[1])}, ${f(CERAH_PUSAT[2])})));
 }
-// Tutupan lembut 0 cerah sampai 1 awan tebal (bayangan dan sisi malam).
 float tutupAwan(vec3 d, int n) {
   return smoothstep(${f(A.ambang - A.lebar / 2)}, ${f(A.ambang + A.lebar / 2)}, nilaiTutup(d, n));
 }
-// Gumpal bergaya sama dengan awan 3D serah terima kota (awan3d.js): tepi tajam selebar satu piksel di zoom berapa pun
-// (fwidth), pita perut lilac di tepi, puncak krem di dalam, garis tinta tipis, dan bayangan di tanah yang bergeser ke
-// barat laut supaya ketinggiannya terbaca.
 vec3 lapisAwan(vec3 tanah, vec3 d, int n) {
   float v = nilaiTutup(d, n);
   float w = max(fwidth(v), 1e-4);
@@ -68,7 +69,6 @@ vec3 lapisAwan(vec3 tanah, vec3 d, int n) {
   vec3 awan = mix(vec3(.8, .74, .88), vec3(1., .98, .94), puncak);
   return mix(mix(tanah, awan, c * .93), vec3(.33, .3, .42), garis * .5);
 }
-// Bujur dan lintang peta datar (peta.js keLokal) ke arah satuan bola (peta.js keBola).
 vec3 arahPeta(vec3 p) {
   float lon = p.x / ${f(SKALA_PETA)} + ${f(PUSAT_PETA[0])};
   float lat = -p.z / ${f(SKALA_PETA)} + ${f(PUSAT_PETA[1])};

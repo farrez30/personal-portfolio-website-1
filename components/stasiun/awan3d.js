@@ -15,6 +15,7 @@ import { susunAwan, susunKabut, susunPenutup, susunLensa, WARNA_AWAN, KABUT_AWAN
 // Perilaku per gumpal dihitung di shader dari tinggi kamera, jadi pass warna dan pass normal sama persis
 // (awan.js tutupPada, besarLensa, dan besarLebur adalah padanannya untuk tes):
 // sifat = (urut lebur, lensa 0/1, tutupDi km atau 0, -), geser = posisi awal penutup relatif ke akhirnya.
+// gumpal yang melebur juga mengempis, seperti uap yang menipis, bukan hanya terkikis berlubang
 const awanVert = `
   attribute vec4 sifat;
   attribute vec3 geser;
@@ -33,7 +34,6 @@ const awanVert = `
     vLebur = lb;
     vUrut = sifat.x;
     vObj = position;
-    // gumpal yang melebur juga mengempis, seperti uap yang menipis, bukan hanya terkikis berlubang
     s *= 1. - .75 * lb;
     im = mat3(instanceMatrix);
     p = instanceMatrix * vec4(position * s, 1.);
@@ -80,6 +80,7 @@ const fragGumpal = awanKikis + `
 // billboard). Kuatnya menurut tinggi kamera di atasnya (awan.js kuatKabut); saat menipis, ambang
 // kerapatan naik, jadi bentuknya terkikis jadi serpihan seperti kabut buyar, bukan memudar rata.
 // Tepi tajam selebar satu piksel (fwidth), dua nada, garis tinta tipis di dalam tepi.
+// tidak tampak: segitiga dilempar ke luar layar, tanpa biaya isi
 const vertKabut = `
   attribute float acak;
   uniform float satuan;
@@ -92,16 +93,15 @@ const vertKabut = `
     vKuat = smoothstep(dekat.x, dekat.y, diAtas) * (1. - smoothstep(hilang.x, hilang.y, diAtas));
     vUv = uv;
     vAcak = acak;
-    // tidak tampak: segitiga dilempar ke luar layar, tanpa biaya isi
     gl_Position = vKuat <= 0. ? vec4(2., 2., 2., 1.) : projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
   }`;
 // Kerapatan kabut dipakai pass warna dan pass normal (keduanya membuang piksel yang sama).
+// derau rendah (gumpalan besar) dikurangi tudung bulat yang lembut: tepi berlekuk seperti kumulus,
+// bukan lingkaran; saat menipis ambangnya naik, jadi bentuknya terkikis
 const kabutRapat = `
   uniform sampler2D tAcak;
   varying vec2 vUv;
   varying float vAcak, vKuat;
-  // derau rendah (gumpalan besar) dikurangi tudung bulat yang lembut: tepi berlekuk seperti kumulus,
-  // bukan lingkaran; saat menipis ambangnya naik, jadi bentuknya terkikis
   float rapat(out float n, out float t) {
     vec2 q = vUv - .5;
     n = texture2D(tAcak, vUv * .55 + vec2(vAcak * 7.1, vAcak * 3.7)).r;
@@ -114,6 +114,7 @@ const fragKabutNormal = kabutRapat + `
     if (rapat(n, t) < t) discard;
     gl_FragColor = vec4(0., 0., 0., 1.);
   }`;
+// sisi yang menghadap cahaya (derau naik ke arah cahaya) krem, sisanya lilac
 const fragKabut = kabutRapat + `
   uniform vec3 puncak, sisi, tinta;
   void main() {
@@ -123,7 +124,6 @@ const fragKabut = kabutRapat + `
     float w = max(fwidth(d), 1e-4);
     float isi = smoothstep(t - w, t + w, d);
     if (isi <= 0.) discard;
-    // sisi yang menghadap cahaya (derau naik ke arah cahaya) krem, sisanya lilac
     float terang = texture2D(tAcak, vUv * .55 + o + vec2(-.035, .03)).r - n;
     vec3 c = d > t + .1 && terang < .01 ? puncak : sisi;
     c = mix(c, tinta, (1. - smoothstep(t + w, t + w + .02, d)) * .75);

@@ -601,19 +601,24 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
       },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }",
       defines: { TAP_BURAM: hp ? 10 : 20 },
+      // Kekuatan tepi di uv: beda kedalaman dan lipatan normal terhadap delapan tetangga sejarak r piksel layar;
+      // dm = jarak terdekat di antaranya (untuk luntur).
+      // awan menulis normal nol (awan3d.js): antara dua piksel awan tidak ada garis tinta
+      // kulit peta yang memudar menulis alfa 0,5 (peta3d.js): tidak ada garis tinta di tepi yang sudah pudar
+      // dengan sub-piksel (aa): uji kasar sedikit lebih lebar, lalu empat titik sub-piksel hanya di piksel yang dekat garis
+      // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
+      // buram miniatur: yang jauh di depan atau di belakang jarak fokus dikaburkan, garis tintanya ikut hilang
+      // tone mapping hanya untuk benda: warna langit tetap seperti yang dipilih
+      // kaca jendela stasiun tembus pandang: isi modul (lapis) di dalam lingkar kaca, dicampur warna kaca
       fragmentShader: `
         uniform sampler2D tAO; uniform float aoKuat, buram, nada, fokus, tintaKuat;
         uniform sampler2D tWarna, tNormal, tDepth, tLapis; uniform vec2 res; uniform float near, far, tebal, aa, lapis, vignette, butir; uniform vec3 tinta, luntur, langitAtas, langitBawah, merah; uniform vec4 penanda, portal; varying vec2 vUv;
         float jarak(vec2 uv){ float z = texture2D(tDepth, uv).x; float n = z * 2. - 1.; return 2. * near * far / (far + near - n * (far - near)); }
-        // Kekuatan tepi di uv: beda kedalaman dan lipatan normal terhadap delapan tetangga sejarak r piksel layar;
-        // dm = jarak terdekat di antaranya (untuk luntur).
         float tepiDi(vec2 uv, float r, out float dm){
           vec2 px = r / res; float d0 = jarak(uv); dm = d0; vec4 w0 = texture2D(tNormal, uv); vec3 n0 = w0.xyz * 2. - 1.; float tepi = 0.;
           vec2 arah[8]; arah[0] = vec2(px.x, 0.); arah[1] = vec2(-px.x, 0.); arah[2] = vec2(0., px.y); arah[3] = vec2(0., -px.y);
           arah[4] = px * .7; arah[5] = -px * .7; arah[6] = vec2(px.x, -px.y) * .7; arah[7] = vec2(-px.x, px.y) * .7;
-          // awan menulis normal nol (awan3d.js): antara dua piksel awan tidak ada garis tinta
           bool awan0 = w0.b < .1;
-          // kulit peta yang memudar menulis alfa 0,5 (peta3d.js): tidak ada garis tinta di tepi yang sudah pudar
           bool pudar0 = abs(w0.a - .5) < .2;
           for (int i = 0; i < 8; i++) { vec2 q = uv + arah[i]; vec4 w = texture2D(tNormal, q); float d = jarak(q); vec3 n = w.xyz * 2. - 1.; dm = min(dm, d);
             if (awan0 && w.b < .1) continue;
@@ -625,24 +630,19 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
         vec3 filmik(vec3 x){ return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
         void main(){
           float z0 = texture2D(tDepth, vUv).x; float dm;
-          // dengan sub-piksel (aa): uji kasar sedikit lebih lebar, lalu empat titik sub-piksel hanya di piksel yang dekat garis
           float tepi = tepiDi(vUv, tebal + .5 * aa, dm);
           if (aa > 0. && tepi > 0.) { vec2 o = .25 / res; float lain; tepi = .25 * (tepiDi(vUv + vec2(-o.x, -o.y), tebal, lain) + tepiDi(vUv + vec2(o.x, -o.y), tebal, lain) + tepiDi(vUv + vec2(-o.x, o.y), tebal, lain) + tepiDi(vUv + o, tebal, lain)); }
           vec4 w = texture2D(tWarna, vUv);
           float kuat = mix(1., luntur.z, smoothstep(luntur.x, luntur.y, dm));
-          // tint langit sebelum tinta: garis tinta di tepi latar tidak ikut bergeser warna
           vec3 dasar = w.rgb + mix(langitBawah, langitAtas, smoothstep(0.25, 1., vUv.y)) * step(0.99999, z0);
           float benda = step(z0, 0.99999);
-          // buram miniatur: yang jauh di depan atau di belakang jarak fokus dikaburkan, garis tintanya ikut hilang
           float kabur = buram * benda * clamp((abs(jarak(vUv) - fokus) - fokus * .3) / (fokus * .9), 0., 1.);
           if (kabur > .02) { vec3 jumlah = dasar; for (int i = 0; i < TAP_BURAM; i++) { float f = (float(i) + .5) / float(TAP_BURAM); float a = float(i) * 2.39996;
               jumlah += texture2D(tWarna, vUv + vec2(cos(a), sin(a)) * sqrt(f) * kabur * res.y * .007 / res).rgb; } dasar = jumlah / float(TAP_BURAM + 1); }
           if (aoKuat > 0.) { vec2 o = 1.5 / res; float a = texture2D(tAO, vUv).r + texture2D(tAO, vUv + o).r + texture2D(tAO, vUv - o).r + texture2D(tAO, vUv + vec2(o.x, -o.y)).r + texture2D(tAO, vUv + vec2(-o.x, o.y)).r;
             dasar *= mix(1., a * .2, aoKuat * benda * (1. - kabur * .6)); }
           vec3 c = mix(dasar, tinta, tepi * tintaKuat * kuat * (1. - kabur));
-          // tone mapping hanya untuk benda: warna langit tetap seperti yang dipilih
           if (nada > 0.) { vec3 f = filmik(c * 1.05); f += max(f - .55, 0.) * vec3(.3, .18, .06); c = mix(c, f, nada * benda); }
-          // kaca jendela stasiun tembus pandang: isi modul (lapis) di dalam lingkar kaca, dicampur warna kaca
           if (portal.w > 0.) { float m = 1. - smoothstep(portal.z - 1.5, portal.z + 1.5, length((vUv - portal.xy) * res)); c = mix(c, mix(texture2D(tLapis, vUv).rgb, vec3(.07, .1, .2), .45), portal.w * m); }
           if (lapis > 0.) c = mix(c, texture2D(tLapis, vUv).rgb, lapis);
           if (penanda.w > 0.) c = mix(c, merah, penanda.w * (1. - smoothstep(penanda.z - 1., penanda.z + 1., length((vUv - penanda.xy) * res))));
