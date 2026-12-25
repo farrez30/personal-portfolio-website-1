@@ -424,7 +424,10 @@ function depanJalur(jalur, s, ke) {
 }
 function terbang(a, b, e, mulai = 0.08, sampai = 0.62) {
   const posisi = sepanjang(titikTerbang(a.posisi, b.posisi), halus(e));
-  return { posisi, lihat: tatapKe(a, posisi, b.lihat, seg(e, mulai, sampai)) };
+  // di puncak penerbangan kamera menatap alun-alun, jadi lompatan lewat menu memperlihatkan seluruh kampung
+  const lihat = tatapKe(a, posisi, b.lihat, seg(e, mulai, sampai));
+  const w = 0.9 * seg(e, 0.1, 0.45) * (1 - seg(e, 0.55, 0.9));
+  return { posisi, lihat: lerp(lihat, PUSAT_KAMPUS, w) };
 }
 
 // Keluar kampus ke bidikan kota (serah terima gedung ke kota): mundur dari meja IoT lewat sisi

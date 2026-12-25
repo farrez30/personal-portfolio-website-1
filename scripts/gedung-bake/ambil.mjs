@@ -18,7 +18,7 @@ for (const G of GEDUNG) {
     ${diGedung.toString()}
     const G = ${JSON.stringify(meta)}, BAKE = ${JSON.stringify(BAHAN_BAKE)}, u = window.__stasiunUji;
     const b64 = (a) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(s); };
-    const mesh = [], tekstur = {}, cs = Math.cos(G.ry);
+    const mesh = [], tekstur = {}, cs = Math.cos(G.ry), sn = Math.sin(G.ry);
     u.scene.traverse((o) => {
       if (!o.isMesh) return;
       const [zona, bahan] = o.name.split(':');
@@ -32,7 +32,7 @@ for (const G of GEDUNG) {
       if (img && !tekstur[m.map.uuid]) { const k = document.createElement('canvas'); k.width = img.width; k.height = img.height; k.getContext('2d').drawImage(img, 0, 0); tekstur[m.map.uuid] = k.toDataURL('image/png'); }
       const pilih = (nama) => { const at = g.attributes[nama]; if (!at) return null; const s = at.itemSize * 3, out = new Float32Array(tri.length * s); tri.forEach((t, i) => out.set(at.array.subarray(t * s, t * s + s), i * s)); return out; };
       const pos = pilih('position'), nor = pilih('normal');
-      for (let i = 0; i < pos.length; i += 3) { pos[i] = (pos[i] - G.x) * cs; pos[i+1] -= G.h; pos[i+2] = (pos[i+2] - G.z) * cs; nor[i] *= cs; nor[i+2] *= cs; }
+      for (let i = 0; i < pos.length; i += 3) { const dx = pos[i] - G.x, dz = pos[i+2] - G.z, nx = nor[i], nz = nor[i+2]; pos[i] = dx * cs - dz * sn; pos[i+1] -= G.h; pos[i+2] = dx * sn + dz * cs; nor[i] = nx * cs - nz * sn; nor[i+2] = nx * sn + nz * cs; }
       const uv = pilih('uv'), col = pilih('color');
       mesh.push({ nama: o.name, kulit: zona === 'kulit', ikut, peta: m.map?.uuid ?? null, pos: b64(pos), uv: uv && b64(uv), col: col && b64(col) });
     });

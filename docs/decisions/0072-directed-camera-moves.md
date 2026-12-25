@@ -1,7 +1,7 @@
 # 0072. Directed, ad-like camera moves
 
 - Date: 2026-12-26
-- Status: Accepted. Replaces the single slide inside the campus (8 and 16 Dec 2026).
+- Status: Superseded by 0073 (never released).
 
 ## Context
 All seven moves between campus buildings had become the same 0.8 s slide. The owner asked for camera

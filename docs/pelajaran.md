@@ -550,3 +550,15 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
   tetap mengukur jalurnya.
 - **Nama variabel baru di `adegan.js` dicek dulu.** `gambarLalu` sudah ada; bentroknya baru ketahuan dari dua tes yang mengimpor
   berkas itu.
+
+## 26 Des 2026, kampung melingkar (ADR 0073)
+
+- **Kotak penghalang di kerangka gedung, bukan sumbu dunia.** Gedung yang berputar membuat AABB dunia menelan tetangganya.
+  `kerangkaDi` dan `luruskan` (lantai.js) dipakai tes, bayangan kontak, dan bake.
+- **Skrip bake pernah menganggap `ry` hanya 0 atau pi.** Cari `cos(ry)` tanpa `sin(ry)` setiap kali tata letak berubah.
+- **Menembus dinding gedung dengan jendela tidak bisa nyaman.** Kamera yang masuk lewat dinding samping harus memutar balik
+  lebih dari 180 derajat per detik. Bingkai jendela yang berdiri sendiri, searah jalur, memberi rasa yang sama.
+- **Layar TV yang menyambung butuh kamera kedua dengan fov dan titik tengah yang sama.** Bidangnya dilebarkan di ujung,
+  karena bingkai utama digeser dari kolom teks.
+- **Hapus teras dan denah: cek semua angka mutlak** (`diKampus`, menara, lapangan drone). Jalan kota di utara tidak
+  ikut bergerak, dan podium sempat menimpanya.
