@@ -327,3 +327,39 @@ test("peramban otomatis (?uji-stasiun atau webdriver) selalu bisu: penjaga ada d
   bisu.buka();
   assert.equal(bisu.mainkan("tombol"), false, "bisu: tidak ada bunyi");
 });
+
+test("rekaman di luar daftar dini baru diunduh saat pertama dipakai, sekali saja", async () => {
+  const diminta = [];
+  const s = buatSuara({ Konteks: KonteksPalsu, simpanan: simpanan(), dini: ["tombol"], muat: (src) => (diminta.push(src), Promise.resolve(src.split("/").pop())) });
+  s.buka();
+  await tunggu();
+  assert.deepEqual(diminta, REKAMAN.tombol.berkas.map((b) => `/assets/suara/${b}.mp3`));
+  s.ruang(0.5);
+  s.ruang(0.4);
+  s.mainkan("relay");
+  s.mainkan("relay");
+  await tunggu();
+  assert.equal(diminta.filter((x) => x.endsWith("ruang.wav")).length, 1);
+  assert.equal(diminta.length, REKAMAN.tombol.berkas.length + 1 + REKAMAN.relay.berkas.length);
+});
+
+test("tab disembunyikan menidurkan konteks, kembali membangunkannya, dan tidak membangunkan sebelum ada gestur", () => {
+  const s = buatSuara({ Konteks: KonteksPalsu, simpanan: simpanan() });
+  s.praSiapkan();
+  const ctx = KonteksPalsu.terakhir;
+  ctx.suspend = () => ((ctx.state = "suspended"), Promise.resolve());
+  ctx.state = "suspended";
+  s.setTampak(true);
+  assert.equal(ctx.state, "suspended");
+  s.buka();
+  assert.equal(ctx.state, "running");
+  s.setTampak(false);
+  assert.equal(ctx.state, "suspended");
+  s.setTampak(true);
+  assert.equal(ctx.state, "running");
+});
+
+test("mode Ringan mematikan dengung ruang modul di kedua versi dunia", () => {
+  for (const f of ["components/stasiun/DuniaV5.jsx", "web/src/lib/imersif/Dunia.svelte"])
+    assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /if \(!v\) setRuang\(false\);/, f);
+});

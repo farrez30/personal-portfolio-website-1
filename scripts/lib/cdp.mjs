@@ -14,7 +14,7 @@ export const tidur = (ms) => new Promise((r) => setTimeout(r, ms));
 // Kanvas saja: isi halaman dibuat tembus supaya bingkai yang dinilai hanya dunianya.
 export const SEMBUNYI = `body > *:not(.stasiun), body > *:not(.stasiun) * { opacity: 0 !important; visibility: hidden !important; transition: none !important; } .stasiun::after { display: none; }`;
 
-export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu = false, kurangi = false, cpu = 1 } = {}) {
+export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu = false, kurangi = false, cpu = 1, bendera: tambahan = [] } = {}) {
   const hp = W < 768;
   let port;
   for (let i = 0; i < 20 && !port; i++) {
@@ -22,7 +22,7 @@ export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu 
     if (!(await fetch(`http://127.0.0.1:${p}/json/version`).then(() => true, () => false))) port = p;
   }
   const profil = mkdtempSync(join(tmpdir(), "uji-dunia-"));
-  const bendera = ["--headless=new", "--mute-audio", "--hide-scrollbars", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`];
+  const bendera = ["--headless=new", "--mute-audio", "--hide-scrollbars", "--no-first-run", `--remote-debugging-port=${port}`, `--user-data-dir=${profil}`, ...tambahan];
   bendera.push(...(gpu ? ["--enable-gpu", "--use-angle=d3d11", "--ignore-gpu-blocklist"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]));
   const proc = spawn(process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe", [...bendera, "about:blank"], { stdio: "ignore" });
   const tutup = () => {
@@ -82,7 +82,8 @@ export async function luncurkan({ W = 1192, H = 760, dpr = W < 768 ? 2 : 1, gpu 
     await kirim("Page.addScriptToEvaluateOnNewDocument", { source: `localStorage.setItem("mode", "imersif");` });
     await kirim("Page.navigate", { url: url + (url.includes("?") ? "&" : "?") + "uji-stasiun" + (kualitas ? `&kualitas=${kualitas}` : "") });
     for (let i = 0; i < 600; i++) {
-      if (await js(`!!document.querySelector(".stasiun[data-siap]")`).catch(() => false)) break;
+      // evaluasi yang jatuh tepat saat navigasi kehilangan jawabannya, jadi tiap tanya dibatasi 2 detik
+      if (await Promise.race([js(`!!document.querySelector(".stasiun[data-siap]")`).catch(() => false), tidur(2000).then(() => false)])) break;
       await tidur(250);
     }
     if (!(await js(`!!window.__stasiunUji`))) throw new Error("dunia tidak siap: " + galat.join(" | "));

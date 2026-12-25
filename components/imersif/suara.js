@@ -128,6 +128,9 @@ export const semuaBerkas = () => [
   ...Object.values(LUP).map((n) => `${AKAR}${n}.wav`),
 ];
 
+const semuaNama = () => [...PERISTIWA, ...Object.keys(LUP)];
+const berkasDari = (nama) => (LUP[nama] ? [`${LUP[nama]}.wav`] : REKAMAN[nama].berkas.map((n) => `${n}.mp3`));
+
 const ambil = (src) => fetch(src).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${src}`))));
 
 export function buatSuara({
@@ -136,6 +139,8 @@ export function buatSuara({
   kurangiGerak = false,
   acak = Math.random,
   muat = ambil,
+  // rekaman yang dimuat begitu konteks ada; sisanya saat pertama dipakai
+  dini = semuaNama(),
 } = {}) {
   let ctx = null;
   let utama = null;
@@ -173,12 +178,14 @@ export function buatSuara({
     }
   };
 
-  let sudahDimuat = false;
-  const muatRekaman = () => {
-    if (sudahDimuat) return;
-    sudahDimuat = true;
-    for (const src of semuaBerkas()) {
-      const nama = src.slice(AKAR.length, -4);
+  const diminta = new Set();
+  const muatRekaman = (daftar) => {
+    if (bisu || !ctx) return;
+    for (const berkas of daftar.flatMap(berkasDari)) {
+      if (diminta.has(berkas)) continue;
+      diminta.add(berkas);
+      const src = AKAR + berkas;
+      const nama = berkas.slice(0, -4);
       Promise.resolve()
         .then(() => muat(src))
         .then((ab) => new Promise((ok, gagal) => ctx.decodeAudioData(ab, ok, gagal)))
@@ -206,7 +213,7 @@ export function buatSuara({
     const d = derauBuf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = acak() * 2 - 1;
     // Selama bisu, rekaman belum diunduh; baru dimuat saat suara dinyalakan.
-    if (!bisu) muatRekaman();
+    muatRekaman(dini);
     return ctx;
   };
 
@@ -381,8 +388,10 @@ export function buatSuara({
     return { g, sintesis: true };
   };
 
+  let dibuka = false;
   const buka = () => {
     siapkan();
+    dibuka = true;
     if (ctx?.state === "suspended") ctx.resume?.().catch?.(() => {});
   };
 
@@ -394,10 +403,17 @@ export function buatSuara({
     praSiapkan() {
       siapkan();
     },
+    // Tab disembunyikan: konteks ditidurkan, jadi dengung ruang dan lup lain tidak bunyi di belakang.
+    setTampak(v) {
+      if (!ctx || !dibuka) return;
+      if (v) ctx.resume?.().catch?.(() => {});
+      else ctx.suspend?.().catch?.(() => {});
+    },
     // `lama` (detik, opsional): panjang gerak yang ditemani, supaya bunyinya ikut berhenti.
     mainkan(nama, lama) {
       const resep = RESEP[nama];
       if (!resep || bisu || !ctx || ctx.state !== "running") return false;
+      muatRekaman([nama]);
       const t = ctx.currentTime + 0.005;
       if (putarRekaman(nama, t, lama)) return true;
       for (const l of resep) lapisan(l, t);
@@ -408,6 +424,7 @@ export function buatSuara({
     motor(r) {
       lajuMotor = Math.max(0, Math.min(1, r));
       if (!ctx) return;
+      if (lajuMotor > 0) muatRekaman(["motor"]);
       if (!motor && lajuMotor > 0) motor = lupRekaman(LUP.motor) ?? buatMotor();
       if (!motor) return;
       const t = ctx.currentTime;
@@ -424,6 +441,7 @@ export function buatSuara({
     proyektor(k, kedip = 1) {
       kuatDengung = Math.max(0, Math.min(1, k));
       if (!ctx) return;
+      if (kuatDengung > 0) muatRekaman(["proyektor"]);
       if (!dengung && kuatDengung > 0) dengung = lupRekaman(LUP.proyektor) ?? buatDengung();
       if (!dengung) return;
       const t = ctx.currentTime;
@@ -438,6 +456,7 @@ export function buatSuara({
     ruang(k) {
       kuatRuang = Math.max(0, Math.min(1, k));
       if (!ctx) return;
+      if (kuatRuang > 0) muatRekaman(["ruang"]);
       if (!ruang && kuatRuang > 0) ruang = lupRekaman(LUP.ruang) ?? buatRuang();
       if (!ruang) return;
       ruang.g.gain.setTargetAtTime(kuatRuang * (ruang.sintesis ? 0.25 : 0.55), ctx.currentTime, 0.4);
@@ -448,7 +467,7 @@ export function buatSuara({
     setBisu(b) {
       bisu = !!b;
       simpanBisu(simpanan, bisu);
-      if (!bisu && ctx) muatRekaman();
+      muatRekaman(dini);
       if (utama && ctx) utama.gain.setTargetAtTime(bisu ? 0 : TINGKAT, ctx.currentTime, 0.02);
       kabari();
     },
@@ -484,11 +503,17 @@ export function suara() {
     const otomatis = location.search.includes("uji-stasiun") || navigator.webdriver === true;
     tunggal = buatSuara({
       kurangiGerak: matchMedia("(prefers-reduced-motion: reduce)").matches,
+      // Beranda hanya memakai bunyi loker; 32 berkas (0,95 MB) dulu diunduh dan didekode tepat selagi dunia 3D dibangun.
+      // Rak CD memakai semuanya.
+      ...(location.pathname.includes("/arsip/") ? {} : { dini: ["rapat", "tombol", "relay"] }),
       ...(otomatis ? { simpanan: { getItem: () => "1", setItem() {} } } : {})
     });
     const buka = () => tunggal.buka();
     window.addEventListener("pointerdown", buka, { passive: true });
     window.addEventListener("keydown", buka);
+    // di layar sentuh pointerdown belum dihitung sebagai gestur, touchend sudah
+    window.addEventListener("touchend", buka, { passive: true });
+    document.addEventListener("visibilitychange", () => tunggal.setTampak(document.visibilityState === "visible"));
     // Saat peramban senggang, jauh sebelum gestur pertama (uji gulir 16 Des 2026: tombol End menahan 420-590 ms).
     const dini = () => tunggal.praSiapkan();
     if (window.requestIdleCallback) requestIdleCallback(dini, { timeout: 800 });
