@@ -4,7 +4,7 @@
 // kota.js memasukkan hasilnya ke mesh gabungan; kota3d.js menggambar dekal (fasad dan marka) dan kepala lampu.
 // Semua acak lewat hash() dari kotaGeo.js; koordinat sama dengan kota.js (meter, lantai kantor y = 0).
 import { hash } from "./kotaGeo.js";
-import { KELAS, TINGGI_LANTAI } from "./kotaTata.js";
+import { KELAS, TINGGI_LANTAI, KANTOR_TAPAK } from "./kotaTata.js";
 import { titikDiTrek, susunKepala } from "./kotaLalin.js";
 
 export const TANAH = 1.4 - TINGGI_LANTAI;
@@ -40,7 +40,7 @@ export function variasiWarna(w, h) {
 // Pelataran kampus studio (podium sampai tepi blok depan): tidak ada tiang, pohon jalan, atau bangku di sana.
 const PAPAN = [0xc97b6b, 0x2f5d62, 0xf0d58c, 0x7a8a6f, 0xfffaf0];
 export const PARKIR = [0xe8e0d0, 0x9fb4c7, 0xc97b6b, 0x7a8a6f, 0x4b4a5c, 0xf0d58c];
-const diKampus = (x, z, m = 0) => x > -26 - m && x < 51 + m && z > -27 - m && z < 7 + m;
+const diKampus = (x, z, m = 0) => x > KANTOR_TAPAK.x0 - m && x < KANTOR_TAPAK.x1 + m && z > KANTOR_TAPAK.z0 - m && z < KANTOR_TAPAK.z1 + m;
 const kelasDari = (lebar) => Object.values(KELAS).find((k) => k.lebar === lebar) ?? KELAS.K;
 
 export function susunRinci(tata, { sektor, diTapakSektor }) {

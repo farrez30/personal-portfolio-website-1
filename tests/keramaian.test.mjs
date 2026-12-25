@@ -49,7 +49,10 @@ test("RAMAI hanya menyebut entri katalog yang ada", () => {
   for (const [id, daftar] of Object.entries(RAMAI)) for (const s of daftar) assert.ok(KATALOG[s.divisi ?? GEDUNG.find((g) => g.id === id).divisi].isi[s.i], `${id}: ${s.divisi}#${s.i}`);
 });
 
-test("pemeriksa kepala menyembul merah bila dinding sisi kamera dikembalikan setinggi penuh", () => {
-  const total = GEDUNG.reduce((n, G) => n + kepalaMenyembul(G, semuaTokoh(G, PANGGUNG[G.id].sel), cangkangPenuh).length, 0);
-  assert.ok(total > 0, "dinding penuh tidak menghasilkan temuan");
+// bidikan datang dari sisi depan yang terbuka (kamera di dalam lebar gedung), jadi yang bisa memotong tokoh hanya
+// penghalang di depan: dinding setinggi dada di sana harus ketahuan
+test("pemeriksa kepala menyembul merah bila ada dinding setinggi dada di sisi kamera", () => {
+  const depan = (G) => [...cangkangPenuh(G), { nama: "dinding depan", x0: -G.w / 2, x1: G.w / 2, y0: 0, y1: 2, z0: G.d / 2 - 0.18, z1: G.d / 2 }];
+  const total = GEDUNG.reduce((n, G) => n + kepalaMenyembul(G, semuaTokoh(G, PANGGUNG[G.id].sel), depan).length, 0);
+  assert.ok(total > 0, "dinding depan tidak menghasilkan temuan");
 });

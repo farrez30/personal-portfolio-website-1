@@ -23,7 +23,7 @@ import { susunLalin, posisiKendaraan, JENIS, JUMLAH, WARNA_BUS } from "./kotaLal
 export { TINGGI_LANTAI };
 // Garis tengah jalan di depan fasad (kolektor 16 m) dan tinggi pitanya; naskah.js menaikkan kamera
 // di atasnya (TITIK_JENDELA, z = 15).
-export const JALAN_DEPAN = { z: 15, lebar: KELAS.K.lebar, y: 0.4 - TINGGI_LANTAI };
+export const JALAN_DEPAN = { z: 20, lebar: KELAS.K.lebar, y: 0.4 - TINGGI_LANTAI };
 // Tinggi atas trotoar blok (pad setebal 1 m di atas tanah).
 export const TANAH = 1.4 - TINGGI_LANTAI;
 

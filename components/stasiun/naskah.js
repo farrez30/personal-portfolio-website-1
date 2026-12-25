@@ -70,7 +70,7 @@ const satuan = (v) => {
 // ke `sisi` gedung itu. Antar bidikan kamera mengorbit titik lihat yang ikut berpindah: satu sumbu (yaw), pitch hampir
 // tetap, ease sinus, tanpa roll. Puncak kecepatan sudutnya (pi/2 kali sudut rata-rata) dijaga di bawah BATAS_SUDUT.
 export const BATAS_SUDUT = 180; // derajat per detik (puncak). Dulu 24 untuk gerak tenang; Farrez 16 Des 2026 minta 0,8 s per bab (puncak ~157)
-export const BIDIKAN = { serong: 50, pitch: -32, fov: 40, naik: 1.3, ke: 1.2, tegak: { fov: 54 }, aspek: { lebar: 1440 / 900, tegak: 390 / 844 }, sisa: 0.04 };
+export const BIDIKAN = { serong: 25, pitch: -32, fov: 40, naik: 1.3, ke: 1.2, tegak: { fov: 54 }, aspek: { lebar: 1440 / 900, tegak: 390 / 844 }, sisa: 0.04 };
 const rad = (d) => (d * Math.PI) / 180;
 // Ruang yang boleh dipakai gedung di layar (NDC), sesudah GESER menggeser dunia dari kolom teks: layar lebar
 // membiarkan kolom kiri untuk teks, layar tegak membiarkan bawah.
@@ -431,7 +431,7 @@ function terbang(a, b, e, mulai = 0.08, sampai = 0.62) {
 // terbuka ke lapangan drone, naik hampir tegak di atas plaza sambil menunduk ke tengah kampus,
 // jadi kampus mengecil sampai tinggal satu blok kota, lalu menjauh ke bidikan kota. Arah pandang
 // sebagai yaw, pitch, dan jarak (seperti poseBlend), jarak dalam skala log.
-export const PUSAT_KAMPUS = [12, 0, -17];
+export const PUSAT_KAMPUS = [12, 0, -16];
 export function titikKampus(pa) {
   const G = gedungDi(pa);
   const t = G ? ambangGedung(G, pa) : { keluar: pa, naik: pa };

@@ -28,6 +28,7 @@ import {
   selisihLangit,
 } from "../components/stasiun/dunia.js";
 import { SORE } from "../components/stasiun/senja.js";
+import { pasangan } from "./kerangka.mjs";
 import { susunLantai, batas, CELAH_SINAR, LANTAI, PODIUM, gedungBabak, keSetempat } from "../components/stasiun/lantai.js";
 
 const baca = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -262,12 +263,13 @@ test("adegan.js: lapisan di shader tinta, tambahan target hanya AO setengah reso
 test("tidak ada dua kotak gedung dengan muka sebidang yang saling menimpa (z-fighting)", () => {
   const kotak = benda
     .filter((o) => o.bentuk === "kotak" && o.bahan !== "kaca" && o.kel?.startsWith("gedung"))
-    .map((o) => ({ o, ...batas(o) }));
+    .map((o) => ({ o }));
   const sumbu = [0, 1, 2];
   const temuan = [];
   for (let i = 0; i < kotak.length; i++)
     for (let j = i + 1; j < kotak.length; j++) {
-      const [a, b] = [kotak[i], kotak[j]];
+      const [ba, bb] = pasangan(kotak[i].o, kotak[j].o); // diukur di kerangka gedungnya (gedung berputar miring)
+      const [a, b] = [{ o: kotak[i].o, ...ba }, { o: kotak[j].o, ...bb }];
       // warna sama: bertarungpun tak terlihat (dinding samping dan fasad bertemu di bawah lantai)
       if (a.o.warna === b.o.warna) continue;
       for (const k of sumbu) {

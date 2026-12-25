@@ -43,12 +43,12 @@ test("urai menolak berkas asing, versi lain, dan geometri terpotong", async () =
 });
 
 test("diGedung mengikuti tinggi teras dan tidak mencaplok gedung tetangga", () => {
-  // kotaknya simetris: gedung yang diputar selain 0 atau 180 derajat akan butuh rumus lain
-  for (const G of GEDUNG) assert.ok(Math.abs(Math.sin(G.ry)) < 1e-9, `${G.id} diputar miring`);
+  // titik diuji di kerangka gedungnya, karena gedung berputar miring mengelilingi alun-alun
+  const di = (G, x, y, z) => { const [c, s] = [Math.cos(G.ry), Math.sin(G.ry)]; return diGedung(G, G.x + x * c + z * s, G.h + y, G.z - x * s + z * c); };
   for (const G of GEDUNG) {
-    assert.ok(diGedung(G, G.x, G.h + 1, G.z), G.id);
-    assert.ok(diGedung(G, G.x + G.w / 2, G.h + 3.4, G.z - G.d / 2), `${G.id} sudut`);
-    assert.ok(!diGedung(G, G.x, G.h - 0.5, G.z), `${G.id} di bawah lantai`);
+    assert.ok(di(G, 0, 1, 0), G.id);
+    assert.ok(di(G, G.w / 2, 3.4, -G.d / 2), `${G.id} sudut`);
+    assert.ok(!di(G, 0, -0.5, 0), `${G.id} di bawah lantai`);
     for (const lain of GEDUNG) if (lain !== G) assert.ok(!diGedung(G, lain.x, lain.h + 1, lain.z), `${G.id} mencaplok ${lain.id}`);
   }
 });
