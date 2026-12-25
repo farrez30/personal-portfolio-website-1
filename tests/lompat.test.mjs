@@ -82,11 +82,12 @@ test("ukuranRoda memakai deltaMode: piksel, baris, halaman", () => {
   assert.equal(ukuranRoda({ deltaY: 1, deltaMode: 2 }, 800), 800);
 });
 
-test("tempo bab: satu langkah 0,8 s dan tidak ada pindah bab dalam gedung lebih lama dari 0,9 s", async () => {
+test("tempo bab: gulir satu langkah 0,8 s, kamera antar gedung 1,3 sampai 1,6 s (ADR 0072)", async () => {
   const { ANCHOR_V5, JENIS, durasiAntara } = await import("../components/stasiun/naskah.js");
   assert.equal(LAMA_MS, 800);
   ANCHOR_V5.forEach((a, i) => {
     if (i + 1 >= ANCHOR_V5.length || JENIS[a.keluar].makro) return;
-    assert.ok(durasiAntara(i, i + 1) <= 0.9, `${a.id}: ${durasiAntara(i, i + 1)} s`);
+    const d = durasiAntara(i, i + 1);
+    assert.ok(d >= 1.3 && d <= 1.6, `${a.id}: ${d} s`);
   });
 });

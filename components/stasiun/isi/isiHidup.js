@@ -332,20 +332,6 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
     }
   };
 
-  // pejalan pemandu perpindahan kampus (naskah.js pose.pemandu.pejalan): satu tokoh yang berjalan sambil main HP,
-  // diletakkan di titik dan arah pemandunya tiap bingkai (dulu kapsul berlaptop di lantai.js susunPemandu)
-  const pejalan = [];
-  const letakPejalan = (d) => {
-    if (!d?.tampak) { for (const x of pejalan) { x.o.tersembunyi = true; x.w.g.visible = false; } return; }
-    if (!pejalan.length) {
-      const induk = new THREE.Group(); induk.name = "isi:pejalan"; scene.add(induk);
-      pejalan.push(tambahTokoh(induk, [], { pos: [0, 0], arah: 0, peran: null, bawa: "hp", gerak: 1, tanpaProp: true, tersembunyi: true }, 77));
-    }
-    const x = pejalan[0], induk = x.w.g.parent;
-    induk.position.y = d.posisi[1];
-    x.o.pos[0] = d.posisi[0]; x.o.pos[1] = d.posisi[2]; x.o.arah = d.ry ?? 0; x.o.tersembunyi = false;
-  };
-
   const arahKamera = new THREE.Vector3(), vFokus = new THREE.Vector3();
   const bola = new THREE.Sphere(), saring = new THREE.Frustum(), pv = new THREE.Matrix4();
   let waktu = 0;
@@ -354,7 +340,6 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
   return {
     papanSemua,
     efek,
-    pejalan: letakPejalan,
     // ada papan yang digambar bingkai ini (adegan.js melewatkan pass lapis bila tidak)
     get tampak() { return aktif.length > 0; },
     diam() { aktif.length = 0; },
@@ -408,7 +393,6 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
       }
       perbaruiTokoh(tokohKampus, dt, kamera);
       aktif.push(...tokohKampus); aktifPegang.push(...tokohKampus);
-      for (const x of pejalan) if (!x.o.tersembunyi) { perbaruiTokoh([x], dt, kamera); aktif.push(x); aktifPegang.push(x); }
       let nb = 0;
       for (const x of aktif) {
         if (nb >= 128) break;

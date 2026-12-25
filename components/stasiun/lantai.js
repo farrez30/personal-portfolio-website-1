@@ -1083,22 +1083,9 @@ function susunKampus(b, p) {
 // memindahkannya tiap bingkai (pose.pemandu dari naskah.js). Tidak ikut susunLantai, jadi tes
 // tabrakan benda diam tidak menghitungnya.
 export function susunPemandu() {
-  const hasil = {};
-  for (const nama of ["pejalan", "perahu", "drone"]) {
-    const b = penyusun();
-    const p = perabot(b);
-    if (nama === "pejalan") p.orang(b.akar, 0, 0, false, W.ungu, { pose: "laptop" });
-    if (nama === "perahu") {
-      // haluan ke -z, ruang kemudi di buritan
-      b.kotak(2.0, 0.9, 5.6, W.merah, 0, 0.45, 0, b.akar, undefined, { bevel: 0.08 });
-      b.kotak(1.6, 1.3, 1.8, W.putih, 0, 0.9 + 0.65, 1.6, b.akar, undefined, { bevel: 0.04 });
-      b.kotak(1.5, 0.3, 1.2, W.biru, 0, 2.2 + 0.15, 1.6, b.akar, undefined, { bevel: 0 });
-      for (let i = 0; i < 3; i++) b.kotak(1.5, 0.85, 0.95, [W.biru, W.kuning, W.hijau][i], 0, 0.9 + 0.425, -1.9 + i * 1.0, b.akar, undefined, { bevel: 0.02 });
-    }
-    if (nama === "drone") dronePlaza(b, 0, 0, 0, 0, 3.2);
-    hasil[nama] = b.benda;
-  }
-  return hasil;
+  const b = penyusun();
+  dronePlaza(b, 0, 0, 0, 0, 3.2);
+  return { drone: b.benda };
 }
 
 // Drone quad kecil yang melayang diam (pengecualian di tes melayang).

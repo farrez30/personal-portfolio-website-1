@@ -48,8 +48,8 @@ const arah = (p) => p.lihat.map((v, k) => v - p.posisi[k]);
 // Pose utama dan lapisan silangnya (serah terima antartahap).
 const lapisan = (q) => (q.silang ? [q, q.silang] : [q]);
 
-test("sebelas perpindahan: susur dari hero, enam teknik film di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
-  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["susur", "ikut", "jalan", "perahu", "layar", "crane", "drone", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
+test("sebelas perpindahan: susur dari hero, enam gerak disutradarai di kampus, keluar kampus, serah terima ke peta, globe, dan modul lab", () => {
+  assert.deepEqual([...new Set(JALUR.map((j) => j.jenis))], ["susur", "ikut", "crane", "layar", "jalan", "perahu", "drone", "kampus", "serah-peta", "serah-globe", "zoom-satelit"]);
   assert.equal(JALUR.length, 22);
   for (const j of JALUR) assert.ok(JENIS[j.jenis], j.nama);
 });

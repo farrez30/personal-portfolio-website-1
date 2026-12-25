@@ -539,3 +539,14 @@ Rancangan dan peta berkas di `docs/isi-hidup.md`. Temuan cara kerjanya:
 - **Potret sesudah dunia selesai dimuat** (`info().panas.selesai.lab`). Gedung bake atau kota yang tiba di tengah pengukuran membuat
   dua potret tidak sebanding.
 - Uji itu memakai cahaya siang netral (`__stasiunUji.netral()`). Ambangnya tidak diubah; `--rusak-lama` dan `--tanpa-aa` tetap merah.
+
+## 26 Des 2026, gerak kamera disutradarai (ADR 0072)
+
+- **Kejar benda tanpa memutar pandangan.** Menatap benda yang terbang memutar kamera sampai 453 derajat per detik. Geser kameranya,
+  biarkan arah pandangnya mengikuti gerak dasar.
+- **Sambungan "tembus warna" butuh penutup penuh.** Karpet tidak pernah memenuhi layar (orang berdiri di atasnya); yang menutup
+  potongan adalah lingkaran `tirai`, penuh sekitar 0,15 s. Lebih lama terbaca macet.
+- **Kurva waktu bukan geometri.** `lajuPindah` dipakai pemutar (adegan.js), bukan di dalam `poseAntara`, supaya tes serah terima
+  tetap mengukur jalurnya.
+- **Nama variabel baru di `adegan.js` dicek dulu.** `gambarLalu` sudah ada; bentroknya baru ketahuan dari dua tes yang mengimpor
+  berkas itu.
