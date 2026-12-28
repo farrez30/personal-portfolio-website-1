@@ -20,8 +20,8 @@
 				<HeadlineGulir a={m.gerbang_headlineA()} b={m.gerbang_headlineB()} sorot={m.gerbang_sorot()} idJudul="gerbang-judul" />
 			{/if}
 			<div class="gerbang__aksi">
-				<a href={proyek} class="tombol tombol--utama">{m.gerbang_lihatProyek()}</a>
-				<a href="#kontak" class="tombol">{m.gerbang_hubungi()}</a>
+				<a href={proyek} class="tombol tombol--utama"><span class="gulir-kata"><span data-kata={m.gerbang_lihatProyek()}>{m.gerbang_lihatProyek()}</span></span></a>
+				<a href="#kontak" class="tombol"><span class="gulir-kata"><span data-kata={m.gerbang_hubungi()}>{m.gerbang_hubungi()}</span></span></a>
 				<a href={cv} class="tombol" download>{m.gerbang_unduhCV()}</a>
 			</div>
 		</div>
