@@ -58,3 +58,12 @@ test("menunggu kirim: amplop bergerak lewat aria-busy formulir, bukan kelas yang
   assert.match(m, /reduced-motion: no-preference/);
   assert.match(baca("web/src/lib/komponen/Kontak.svelte"), /aria-busy=\{kabar\?\.jenis === 'memuat'\}/);
 });
+
+test("gagal kirim tidak menuduh isian kosong: galatJudul hanya untuk isian yang kurang", () => {
+  for (const p of ["web/src/lib/komponen/Kontak.svelte", "components/contact/Contact.jsx"]) {
+    const s = baca(p), baris = s.split("\n").filter((b) => b.includes("galatJudul"));
+    assert.equal(baris.length, 2, p);
+    for (const b of baris) assert.match(b, /if \(kurang\(/, p);
+    assert.match(s, /catch[^]*?galatKirim/, p);
+  }
+});
