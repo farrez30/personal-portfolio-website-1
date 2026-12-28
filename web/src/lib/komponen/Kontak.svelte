@@ -70,7 +70,7 @@
 			kabar = { jenis: 'berhasil', teks: m.kontak_terkirim() };
 		} catch {
 			// Isian tidak dihapus supaya pengunjung bisa mencoba lagi.
-			kabar = { jenis: 'gagal', teks: `${m.kontak_galatJudul()} ${m.kontak_galatKirim()}` };
+			kabar = { jenis: 'gagal', teks: m.kontak_galatKirim() };
 		}
 	}
 

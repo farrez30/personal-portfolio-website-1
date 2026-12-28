@@ -76,7 +76,7 @@ export default function Contact() {
       setDipilih({});
       kabar({ icon: "success", title: t("terkirim"), showConfirmButton: false, timer: 1600 });
     } catch {
-      kabar({ icon: "error", title: t("galatJudul"), text: t("galatKirim") });
+      kabar({ icon: "error", title: t("galatKirim") });
     }
   };
 
