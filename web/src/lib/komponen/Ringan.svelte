@@ -66,7 +66,7 @@
 		<h1 id="ringan-judul" class="ringan-judul">{L(JUDUL_V5.judul)}</h1>
 		<p class="ringan-bukti">{L(RINGAN.bukti)}</p>
 		<div class="ringan-aksi">
-			<a href="#kerja" class="tombol tombol--utama">{L(RINGAN.lihatKerja)}</a>
+			<a href="#kerja" class="tombol tombol--utama"><span class="gulir-kata"><span data-kata={L(RINGAN.lihatKerja)}>{L(RINGAN.lihatKerja)}</span></span></a>
 			{@render surel()}
 		</div>
 	</section>
@@ -119,7 +119,7 @@
 		</div>
 		<div class="ringan-aksi ringan-aksi--penutup" data-muncul style="--i: 2">
 			<a href="https://wa.me/{situs.whatsapp}" class="tombol tombol--utama" target="_blank" rel="noopener noreferrer"
-				>{L(RINGAN.wa)}</a
+				><span class="gulir-kata"><span data-kata={L(RINGAN.wa)}>{L(RINGAN.wa)}</span></span></a
 			>
 			{@render surel()}
 			<a class="mono ringan-tautan" href={situs.cv} download>CV</a>

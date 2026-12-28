@@ -52,14 +52,6 @@ html:not([data-mode="imersif"]) .hanya-imersif {
   margin-top: 2rem;
 }
 
-.ringan .tombol--utama {
-  transition: background var(--t-cepat) var(--ease), transform 120ms var(--ease);
-}
-
-.ringan .tombol--utama:active {
-  transform: scale(0.97);
-}
-
 /* Email yang disalin: alamat dan kabar "Tersalin" bertukar di tempat yang sama. */
 .ringan-surel {
   position: relative;

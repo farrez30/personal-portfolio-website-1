@@ -126,11 +126,17 @@
   border-radius: 999px;
   color: var(--ink-2);
   font-size: 0.875rem;
-  transition: border-color var(--t-cepat) var(--ease), background var(--t-cepat) var(--ease);
+  transition: border-color var(--t-cepat) var(--ease), background var(--t-cepat) var(--ease), scale 120ms var(--ease);
 }
 
-.kontak__chip:hover span {
-  border-color: var(--ink-2);
+@media (hover: hover) {
+  .kontak__chip:hover span {
+    border-color: var(--ink-2);
+  }
+}
+
+.kontak__chip:active span {
+  scale: 0.96;
 }
 
 .kontak__chip input:checked + span {
@@ -142,6 +148,18 @@
 .kontak__chip input:focus-visible + span {
   outline: 2px solid var(--fokus);
   outline-offset: 2px;
+}
+
+/* Menunggu EmailJS: amplop di tombol kirim terangkat dan turun. Label dan role=status tetap yang memberi tahu. */
+@media (prefers-reduced-motion: no-preference) {
+  .kontak__form[aria-busy="true"] .tombol[type="submit"] svg {
+    animation: kontak-amplop 560ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes kontak-amplop {
+  from { translate: 0 1px; }
+  to { translate: 0 -4px; rotate: -8deg; }
 }
 
 .kontak__tombol {

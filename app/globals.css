@@ -142,11 +142,13 @@ select {
   background: transparent;
   text-decoration: none;
   cursor: pointer;
-  transition: border-color var(--t-cepat) var(--ease), background var(--t-cepat) var(--ease);
+  transition: border-color var(--t-cepat) var(--ease), background var(--t-cepat) var(--ease), scale 120ms var(--ease);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.tombol:hover {
-  border-color: var(--ink-2);
+/* Tekan yang terasa. `scale`, bukan `transform`, supaya tidak menimpa transform milik komponen. */
+.tombol:active:not(:disabled) {
+  scale: 0.97;
 }
 
 .tombol--utama {
@@ -156,8 +158,65 @@ select {
   font-weight: 600;
 }
 
-.tombol--utama:hover {
-  background: color-mix(in srgb, var(--aksen) 88%, var(--ink));
+/* Hover hanya untuk penunjuk yang bisa melayang; di HP ia tertinggal sesudah ketukan. */
+@media (hover: hover) {
+  .tombol:hover {
+    border-color: var(--ink-2);
+  }
+
+  .tombol--utama:hover {
+    background: color-mix(in srgb, var(--aksen) 88%, var(--ink));
+  }
+}
+
+/* Label bergulir di ajakan utama: kata naik keluar, kembarannya menyusul dari bawah.
+   <span class="gulir-kata"><span data-kata="Lihat proyek">Lihat proyek</span></span> */
+.gulir-kata {
+  display: inline-block;
+  overflow: clip;
+  vertical-align: bottom;
+}
+
+.gulir-kata > span {
+  position: relative;
+  display: block;
+}
+
+.gulir-kata > span::after {
+  content: attr(data-kata);
+  content: attr(data-kata) / "";
+  position: absolute;
+  inset: 100% 0 auto;
+  white-space: nowrap;
+}
+
+/* Ikon di ujung tombol menunjuk ke arahnya: ke kanan atas untuk tautan keluar. */
+@media (prefers-reduced-motion: no-preference) {
+  .gulir-kata > span {
+    transition: translate 420ms cubic-bezier(0.77, 0, 0.175, 1);
+  }
+
+  .tombol[target="_blank"] > svg:last-child {
+    transition: translate 200ms var(--ease);
+  }
+
+  .tombol:focus-visible .gulir-kata > span {
+    translate: 0 -100%;
+  }
+
+  .tombol[target="_blank"]:focus-visible > svg:last-child {
+    translate: 2px -2px;
+  }
+
+  @media (hover: hover) {
+    .tombol:hover .gulir-kata > span {
+      translate: 0 -100%;
+    }
+
+    .tombol[target="_blank"]:hover > svg:last-child {
+      translate: 2px -2px;
+    }
+  }
 }
 
 .lewati {
