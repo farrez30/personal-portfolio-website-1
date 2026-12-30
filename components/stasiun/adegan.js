@@ -29,7 +29,7 @@ import { buatPengaturMutu, tingkatMutu, perluGambarLagi } from "./mutu.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
-import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
+import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit, butiran } from "./dunia.js";
 
 const LATAR = SORE.latar;
 const TINTA = 0x2a2836;
@@ -260,6 +260,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     label: new THREE.MeshBasicMaterial({ map: tekstur(atlas.label), transparent: true, depthWrite: false }),
     kaca: new THREE.MeshBasicMaterial({ color: 0xcfe0f5, transparent: true, opacity: 0.15, depthWrite: false }),
   };
+
+  for (const nama of ["toon", "lukis", "rumput", "batu"]) butiran(bahan[nama]);
 
   // ---- Kampus: digabung per gedung (zona), per bahan, dan per bayangan --------------------------
   // Satu mesh per zona dan bahan: isi gedung yang jauh disembunyikan (zonaDetail) dan gedung di luar
@@ -623,13 +625,6 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     depthWrite: false,
   });
   const matNormal = new THREE.MeshNormalMaterial();
-  // Gedung bahan maket (mesh.userData.halus, gedungBake.js): normalnya ditulis dengan alfa 0,5, yang dibaca pass akhir
-  // sebagai "tanpa garis tinta", jadi serat dan plesternya tidak tertutup garis.
-  const matHalus = new THREE.ShaderMaterial({
-    vertexShader: "varying vec3 vN; void main(){ vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: "varying vec3 vN; void main(){ gl_FragColor = vec4(normalize(vN) * .5 + .5, .5); }",
-  });
-  matHalus.allowOverride = false; // tetap dipakai walau pass normal memasang overrideMaterial
   const latarNormal = new THREE.Color(0.5, 0.5, 1);
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -817,13 +812,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     sc.overrideMaterial = matNormal;
     sc.background = latarNormal;
     tanpa.forEach((o) => (o.visible = false));
-    // benda bahan maket membawa bahan normalnya sendiri selama pass ini
-    const halus = sc.userData.halus ?? [];
-    const warnaHalus = halus.map((m) => m.material);
-    halus.forEach((m) => (m.material = matHalus));
     renderer.setRenderTarget(rtNormal);
     renderer.render(sc, camera);
-    halus.forEach((m, i) => (m.material = warnaHalus[i]));
     sc.overrideMaterial = null;
     if (pakaiAO) {
       const a = bahanAO.uniforms;

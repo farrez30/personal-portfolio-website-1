@@ -27,8 +27,8 @@ GAYA = {
 
 
 # Gaya maket (pilihan Farrez 30 Des 2026, docs/look-dev/maket-hidup.md): bahan bertekstur dari noise posisi,
-# tepi dibevel, cahaya senja dari render pembanding. Contoh dulu di satu gedung; sisanya menyusul setelah disetujui.
-MAKET = {"dorongan"}
+# tepi dibevel, cahaya senja dari render pembanding. Semua gedung sejak disetujui Farrez 30 Des 2026.
+MAKET = {"dorongan", "harga-diam", "tarikan", "biaya", "kelangsungan", "data", "kebiasaan"}
 
 
 def bertekstur(m, jenis):
@@ -514,7 +514,7 @@ def bangun(gid, sementara):
     unik, indeks = np.unique(q, return_inverse=True)
     geo = gzip.compress(unik["p"].tobytes() + unik["n"].tobytes() + unik["u"].tobytes() + indeks.astype("<u4").tobytes(), 9, mtime=0)
     tex = open(webp, "rb").read()
-    kepala = json.dumps({"v": 1, "nv": len(unik), "ni": nl, "min": [round(float(v), 5) for v in lo], "max": [round(float(v), 5) for v in hi], "geo": len(geo), "tex": len(tex), "halus": maket}).encode()
+    kepala = json.dumps({"v": 1, "nv": len(unik), "ni": nl, "min": [round(float(v), 5) for v in lo], "max": [round(float(v), 5) for v in hi], "geo": len(geo), "tex": len(tex)}).encode()
     with open(os.path.join(keluar, gid + ".bin"), "wb") as f:
         f.write(b"GDG1" + struct.pack("<I", len(kepala)) + kepala + geo + tex)
     print(f"HASIL {gid}: segitiga {nl // 3} vertex {len(unik)} atlas {terisi:.0%} geo {len(geo) // 1024} KB tekstur {len(tex) // 1024} KB, {time.time() - t0:.0f} s", flush=True)

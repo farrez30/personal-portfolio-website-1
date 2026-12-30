@@ -49,3 +49,11 @@ Sumber: https://raw.githubusercontent.com/Tencent/Hunyuan3D-2/main/LICENSE.
 
 - Asal: geometri situs sendiri, dimodel ulang dan di-bake Blender (bpy 5.3.1) lewat `scripts/gedung-bake/`. Serat, plester, dan anyaman dari noise prosedural Blender; tanpa berkas tekstur dari luar, tanpa gambar AI, tanpa kredit.
 - Lembar gaya: `docs/look-dev/maket-hidup.md`.
+
+## Penyebaran maket ke semua adegan, 30 Des 2026
+
+- `gedung/*.bin` (tujuh gedung) dan `lab.bin`: di-bake ulang dari geometri situs sendiri dengan derau prosedural
+  Blender (`scripts/gedung-bake/`, `scripts/lab-bake/`). Tanpa aset luar, tanpa gambar AI, tanpa kredit.
+- `../stasiun/peta-*.webp` dan `bumi*.webp`: dipanggang ulang `scripts/panggang-peta.mjs` dari data peta yang sama
+  seperti sebelumnya; yang berubah hanya warna, belang, dan garis pantai (dibuat kode).
+

@@ -39,7 +39,8 @@
 
 @media (max-aspect-ratio: 4/5) {
   .stasiun::after {
-    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 74%, transparent) 0%, color-mix(in srgb, var(--bg) 46%, transparent) 42%, transparent 60%);
+    /* sampai 82% tinggi: baris peran di atas judul ada di sekitar 65% dari bawah dan dulu jatuh di luar peneduh */
+    background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 82%, transparent) 0%, color-mix(in srgb, var(--bg) 68%, transparent) 42%, color-mix(in srgb, var(--bg) 56%, transparent) 64%, transparent 82%);
   }
 }
 

@@ -51,7 +51,7 @@ export async function urai(buf) {
     nor[i] = nq[i] / 127;
   }
   for (let i = 0; i < nv * 2; i++) uv[i] = uq[i] / 65535;
-  return { pos, nor, uv, indeks, halus: !!h.halus, tekstur: new Blob([new Uint8Array(buf, 8 + n + h.geo, h.tex)], { type: "image/webp" }) };
+  return { pos, nor, uv, indeks, tekstur: new Blob([new Uint8Array(buf, 8 + n + h.geo, h.tex)], { type: "image/webp" }) };
 }
 
 // Pengunjung yang meminta hemat data atau berada di jaringan lambat tidak diberi beberapa MB tambahan.
@@ -76,7 +76,7 @@ export async function unduhBake(THREE, renderer, url) {
   peta.anisotropy = 4;
   peta.needsUpdate = true;
   renderer.initTexture(peta);
-  return { geo, peta, halus: d.halus };
+  return { geo, peta };
 }
 
 // Modul lab (ADR 0071, scripts/lab-bake/): badan diamnya diganti versi ber-cahaya bake. Loker, lampu, layar, dan
@@ -124,14 +124,12 @@ export function buatGedungBake({ THREE, scene, meshZona, gedung, kamera, rendere
     const d = await unduhBake(THREE, renderer, `${dasar}${G.id}.bin`);
     if (!d) return;
     if (selesai) return d.peta.image.close?.();
-    const { geo: g, peta, halus } = d;
+    const { geo: g, peta } = d;
     const bahan = new THREE.MeshBasicMaterial({ map: peta });
     warnai(bahan);
     const mesh = new THREE.Mesh(g, bahan);
     mesh.name = `${G.id}:bake`;
     mesh.userData.zona = G.id;
-    // bahan maket (docs/look-dev/maket-hidup.md): tanpa garis tinta, lihat matHalus di adegan.js
-    if (halus) (scene.userData.halus ??= []).push(mesh);
     mesh.position.set(G.x, G.h, G.z);
     mesh.rotation.y = G.ry;
     mesh.castShadow = true;

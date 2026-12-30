@@ -36,7 +36,9 @@ const awanVert = `
     vObj = position;
     s *= 1. - .75 * lb;
     im = mat3(instanceMatrix);
-    p = instanceMatrix * vec4(position * s, 1.);
+    // permukaan berbenjol: bola licin terbaca gelembung, bukan awan (sama di pass warna dan normal)
+    float benjol = 1. + .07 * sin(position.x * 4.1 + sifat.x * 31.) * sin(position.y * 4.6 + sifat.x * 17.) * sin(position.z * 3.7 + 1.);
+    p = instanceMatrix * vec4(position * s * benjol, 1.);
     p.xyz += g;
     return s > .002 && lb < 1.;
   }`;
@@ -73,7 +75,11 @@ const fragGumpal = awanKikis + `
   void main() {
     kikis();
     float l = dot(normalize(vN), cahaya);
-    gl_FragColor = vec4(l > .55 ? puncak : l > .1 ? sisi : perut, 1.);
+    vec3 c = mix(perut, sisi, smoothstep(-.25, .35, l));
+    c = mix(c, puncak, smoothstep(.35, .85, l));
+    // gumpalan di dalam gumpal: tanpa ini gumpal besar jadi satu bidang putih rata
+    float g = derau3(vObj * 2.6 + vUrut * 9.) * .65 + derau3(vObj * 6.5) * .35;
+    gl_FragColor = vec4(mix(perut, c, smoothstep(.12, .62, g)), 1.);
     #include <colorspace_fragment>
   }`;
 // Kabut tipis: bidang datar (kamera menghadap ke bawah, jadi bidang mendatar sudah menghadapnya, tanpa
@@ -126,7 +132,7 @@ const fragKabut = kabutRapat + `
     if (isi <= 0.) discard;
     float terang = texture2D(tAcak, vUv * .55 + o + vec2(-.035, .03)).r - n;
     vec3 c = d > t + .1 && terang < .01 ? puncak : sisi;
-    c = mix(c, tinta, (1. - smoothstep(t + w, t + w + .02, d)) * .75);
+    c = mix(c, tinta, (1. - smoothstep(t + w, t + w + .02, d)) * .15);
     gl_FragColor = vec4(c, 1.);
     #include <colorspace_fragment>
   }`;
@@ -191,7 +197,7 @@ export function buatAwan({ satuan, pusat, kabut = false, tinta = 0x2a2836 }) {
   const m4 = new THREE.Matrix4();
   const mesh = [true, false].map((dekat) => {
     const isi = daftar.filter((g) => Math.hypot(g[0], g[2]) < 3 === dekat);
-    const geo = new THREE.IcosahedronGeometry(1, dekat ? 2 : 1);
+    const geo = new THREE.IcosahedronGeometry(1, dekat ? 3 : 2);
     geo.setAttribute("sifat", new THREE.InstancedBufferAttribute(new Float32Array(isi.flatMap((g) => [g[5], g[6], g[7], 0])), 4));
     geo.setAttribute("geser", new THREE.InstancedBufferAttribute(new Float32Array(isi.flatMap((g) => [g[8], 0, g[9]])), 3));
     const m = new THREE.InstancedMesh(geo, bahan, isi.length);

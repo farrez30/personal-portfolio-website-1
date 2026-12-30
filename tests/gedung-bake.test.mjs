@@ -90,8 +90,3 @@ test("tujuh berkas gedung ada, sah, di dalam kotak gedungnya, dan totalnya di ba
 test("layar, lampu, kertas, label, dan kaca tidak ikut digantikan", () => {
   assert.deepEqual([...BAHAN_BAKE], ["toon", "lukis", "papan", "karpet"]);
 });
-
-test("tanda bahan maket (tanpa garis tinta) ikut dari berkas, dan hanya contoh dorongan yang memakainya", async () => {
-  assert.equal((await urai(berkas())).halus, false);
-  for (const G of GEDUNG) assert.equal((await urai(baca(G.id))).halus, G.id === "dorongan", G.id);
-});

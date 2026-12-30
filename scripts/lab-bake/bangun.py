@@ -46,7 +46,22 @@ def bahan(nama, pancar=0.0):
         b = n.new("ShaderNodeBsdfPrincipled")
         b.inputs["Roughness"].default_value = 0.7
         b.inputs["Specular IOR Level"].default_value = 0.3
-        l.new(at.outputs["Color"], b.inputs["Base Color"])
+        # serat halus: tanpa ini dinding dan loker terbaca sebagai plastik satu warna
+        ko = n.new("ShaderNodeNewGeometry")
+        derau = n.new("ShaderNodeTexNoise")
+        derau.inputs["Scale"].default_value = 9.0
+        derau.inputs["Detail"].default_value = 6.0
+        derau.inputs["Roughness"].default_value = 0.7
+        l.new(ko.outputs["Position"], derau.inputs["Vector"])
+        rentang = n.new("ShaderNodeMapRange")
+        rentang.inputs["From Min"].default_value, rentang.inputs["From Max"].default_value = 0.3, 0.7
+        rentang.inputs["To Min"].default_value, rentang.inputs["To Max"].default_value = 0.82, 1.1
+        l.new(derau.outputs["Fac"], rentang.inputs["Value"])
+        kali = n.new("ShaderNodeVectorMath")
+        kali.operation = "SCALE"
+        l.new(at.outputs["Color"], kali.inputs[0])
+        l.new(rentang.outputs["Result"], kali.inputs["Scale"])
+        l.new(kali.outputs["Vector"], b.inputs["Base Color"])
         l.new(b.outputs[0], out.inputs["Surface"])
     return m
 
