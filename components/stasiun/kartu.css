@@ -116,3 +116,14 @@
     clip-path: none !important;
   }
 }
+
+/* HP: tombol Izubot menggantung di tepi kanan bawah, jadi paragraf kartu menyisakan ruang untuknya. */
+@media (max-width: 40rem) {
+  .cerita-kerja--dunia .bab[data-kartu] .bab__teks > p {
+    padding-right: 2.75rem;
+  }
+  /* tokoh Izubot yang menyapa jauh lebih lebar daripada tombolnya: teks menyingkir selama ia di luar */
+  :root:has(.maskot[data-keadaan="keluar"]) .cerita-kerja--dunia .bab[data-kartu] .bab__teks > p {
+    padding-right: 4.75rem;
+  }
+}

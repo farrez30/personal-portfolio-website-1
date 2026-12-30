@@ -26,6 +26,77 @@ GAYA = {
 }
 
 
+# Gaya maket (pilihan Farrez 30 Des 2026, docs/look-dev/maket-hidup.md): bahan bertekstur dari noise posisi,
+# tepi dibevel, cahaya senja dari render pembanding. Semua gedung sejak disetujui Farrez 30 Des 2026.
+MAKET = {"dorongan", "harga-diam", "tarikan", "biaya", "kelangsungan", "data", "kebiasaan"}
+
+
+def bertekstur(m, jenis):
+    """Serat, plester, atau anyaman di atas warna dasar; ikut terpanggang ke atlas."""
+    nt = m.node_tree
+    b = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not b or not b.inputs["Base Color"].links:
+        return
+    warna = b.inputs["Base Color"].links[0].from_socket
+    posisi = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+
+    def noise(skala, detail, regang=None):
+        sumber = posisi
+        if regang:
+            mp = nt.nodes.new("ShaderNodeMapping")
+            mp.inputs["Scale"].default_value = regang
+            nt.links.new(posisi, mp.inputs["Vector"])
+            sumber = mp.outputs["Vector"]
+        n = nt.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = skala
+        n.inputs["Detail"].default_value = detail
+        nt.links.new(sumber, n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    def rentang(sumber, a, b_):
+        r = nt.nodes.new("ShaderNodeMapRange")
+        r.inputs["From Min"].default_value, r.inputs["From Max"].default_value = 0.3, 0.7
+        r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = a, b_
+        nt.links.new(sumber, r.inputs["Value"])
+        return r.outputs["Result"]
+
+    def kali(faktor):
+        s = nt.nodes.new("ShaderNodeVectorMath")
+        s.operation = "SCALE"
+        nt.links.new(warna, s.inputs[0])
+        nt.links.new(faktor, s.inputs["Scale"])
+        nt.links.new(s.outputs[0], b.inputs["Base Color"])
+
+    def timbul(tinggi, kuat, jarak):
+        bp = nt.nodes.new("ShaderNodeBump")
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = kuat, jarak
+        nt.links.new(tinggi, bp.inputs["Height"])
+        nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+
+    # skala serat sengaja kasar: atlas 1536 px menelan detail di bawah sekitar 2 cm
+    if jenis == "papan":
+        serat = noise(5, 6, (0.5, 7, 7))
+        kali(rentang(serat, 0.62, 1.24))
+        timbul(serat, 0.3, 0.012)
+    elif jenis == "kain":
+        serat = noise(22, 2)
+        kali(rentang(serat, 0.78, 1.18))
+        timbul(serat, 0.6, 0.02)
+    else:
+        kali(rentang(noise(1.6, 5), 0.8, 1.12))
+        timbul(noise(11, 3), 0.3 if jenis == "dinding" else 0.15, 0.02)
+
+
+def jenis_bahan(nama):
+    if nama.startswith("papan"):
+        return "papan"
+    if nama.startswith(("karpet", "rumbai", "kanopi")):
+        return "kain"
+    if ":lukis" in nama or nama.startswith("kulit"):
+        return "dinding"
+    return "umum"
+
+
 def lin(h):
     f = lambda v: v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
     return tuple(f(((h >> s) & 255) / 255) for s in (16, 8, 0)) + (1.0,)
@@ -45,6 +116,7 @@ def bangun(gid, sementara):
     G = data["gedung"]
     W, D, dekat = G["w"], G["d"], G["dekat"]
     atap, warna_atap, kain, cerobong = GAYA[gid]
+    maket = gid in MAKET
     random.seed(sum(map(ord, gid)))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -228,7 +300,8 @@ def bangun(gid, sementara):
                 a, b = max(x, x0), min(x + pj, x1)
                 if b - a > 0.05:
                     kotak("papan", (a + b) / 2, 0.0, z + lebar / 2, b - a - 0.006, 0.02, lebar - 0.006,
-                          random.choice([0xe9c98c, 0xdfbb7e, 0xf0d29a, 0xd3ad72, 0xe4c288]), lebar=0, kasar=0.55)
+                          random.choice([0xd2a56c, 0xbd8c56, 0xdcb37a, 0xa97a49, 0xc99b63] if maket else [0xe9c98c, 0xdfbb7e, 0xf0d29a, 0xd3ad72, 0xe4c288]),
+                          lebar=0, kasar=0.55)
                 x += pj
             z += lebar
 
@@ -318,8 +391,8 @@ def bangun(gid, sementara):
     scene.world = dunia
     dunia.use_nodes = True
     bg = dunia.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = lin(0x8f9ae0)
-    bg.inputs["Strength"].default_value = 0.75
+    bg.inputs["Color"].default_value = lin(0xa9b4e8 if maket else 0x8f9ae0)
+    bg.inputs["Strength"].default_value = 0.8 if maket else 0.75
 
     def lampu(nama, jenis, hex_, tenaga, pos, **kw):
         l = bpy.data.lights.new(nama, jenis)
@@ -333,13 +406,22 @@ def bangun(gid, sementara):
 
     c, s_ = math.cos(G["ry"]), math.sin(G["ry"])  # gedung berputar: arah matahari dunia ke arah setempat
     arah = ke_b(MATAHARI[0] * c - MATAHARI[2] * s_, MATAHARI[1], MATAHARI[0] * s_ + MATAHARI[2] * c).normalized()
-    s = lampu("matahari", "SUN", 0xffa25e, 3.4, Vector((0, 0, 10)), angle=math.radians(4))
+    s = lampu("matahari", "SUN", 0xffb070 if maket else 0xffa25e, 4.0 if maket else 3.4, Vector((0, 0, 10)), angle=math.radians(6 if maket else 4))
     s.rotation_euler = arah.to_track_quat("Z", "Y").to_euler()
     for dx in (-0.26 * W, 0.24 * W):
-        lampu(f"hangat{dx}", "POINT", 0xffb866, 70, ke_b(dx, 2.75, -0.6), shadow_soft_size=0.25)
+        lampu(f"hangat{dx}", "POINT", 0xffb866, 60 if maket else 70, ke_b(dx, 2.75, -0.6), shadow_soft_size=0.25)
     kotak("tanah", 0, -0.06, 0, W + 16, 0.08, D + 14, 0xd8c3ae, lebar=0, ke=penghalang)
 
     # ---- gabung, UV, bake ----------------------------------------------------------------------
+    if maket:
+        salinan = {}
+        for o in ikut:
+            asli = o.data.materials[0]
+            kunci = (asli.name, jenis_bahan(o.name))
+            if kunci not in salinan:
+                salinan[kunci] = asli.copy()
+                bertekstur(salinan[kunci], kunci[1])
+            o.data.materials[0] = salinan[kunci]
     dg = bpy.context.evaluated_depsgraph_get()
     for o in ikut + penghalang:
         if o.modifiers:
@@ -397,7 +479,7 @@ def bangun(gid, sementara):
     # linear -> sRGB 8 bit (dijepit di 1; lengkung nada diberikan komposit situs)
     px = np.empty(UKURAN * UKURAN * 4, np.float32)
     hasil.pixels.foreach_get(px)
-    cl = np.clip(px.reshape(-1, 4)[:, :3], 0, 1)
+    cl = np.clip(px.reshape(-1, 4)[:, :3] * (0.66 if maket else 1.0), 0, 1)  # paparan -0,6 stop, lengkung nada situs menaikkannya lagi
     terisi = float((cl.max(1) > 0.01).mean())
     if terisi < 0.3:
         raise RuntimeError(f"{gid}: atlas hanya {terisi:.0%} terisi, UV rusak")
@@ -406,7 +488,7 @@ def bangun(gid, sementara):
     simpan.pixels.foreach_set(np.concatenate([srgb, np.ones((len(srgb), 1), np.float32)], 1).astype(np.float32).reshape(-1))
     webp = os.path.join(sementara, gid + ".webp")
     simpan.filepath_raw, simpan.file_format = webp, "WEBP"
-    simpan.save(quality=82)
+    simpan.save(quality=72 if maket else 82)  # butiran noise membengkakkan WebP
 
     # ---- tulis GDG1 ----------------------------------------------------------------------------
     me.calc_loop_triangles()

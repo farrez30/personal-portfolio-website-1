@@ -44,3 +44,16 @@ Sumber: https://raw.githubusercontent.com/Tencent/Hunyuan3D-2/main/LICENSE.
 - Asal: tekstur lukis dari Google Flow (akun AI Pro Farrez), dibuat 3 Des 2026 untuk previs studio-divisi (`tek-kain-abu`, `tek-kayu-a`); tanpa kredit baru.
 - Diubah: dijadikan abu-abu terang (rata-rata 236, simpangan 14) supaya warna zona dari warna titik tetap benar; 512 px desktop, 256 px HP, WebP. Total 100 KB.
 - Dipakai di `components/stasiun/adegan.js` (`ulang`) untuk bahan `karpet` dan `papan`, UV 1 m per periode.
+
+## gedung/dorongan.bin bahan maket, 30 Des 2026
+
+- Asal: geometri situs sendiri, dimodel ulang dan di-bake Blender (bpy 5.3.1) lewat `scripts/gedung-bake/`. Serat, plester, dan anyaman dari noise prosedural Blender; tanpa berkas tekstur dari luar, tanpa gambar AI, tanpa kredit.
+- Lembar gaya: `docs/look-dev/maket-hidup.md`.
+
+## Penyebaran maket ke semua adegan, 30 Des 2026
+
+- `gedung/*.bin` (tujuh gedung) dan `lab.bin`: di-bake ulang dari geometri situs sendiri dengan derau prosedural
+  Blender (`scripts/gedung-bake/`, `scripts/lab-bake/`). Tanpa aset luar, tanpa gambar AI, tanpa kredit.
+- `../stasiun/peta-*.webp` dan `bumi*.webp`: dipanggang ulang `scripts/panggang-peta.mjs` dari data peta yang sama
+  seperti sebelumnya; yang berubah hanya warna, belang, dan garis pantai (dibuat kode).
+

@@ -1133,7 +1133,10 @@ function susunKampus(b, p) {
     b.kelompok("pohon", () => {
       const y = tinggiDi(x, z);
       b.silinder(0.16 * besar, 2.3 * besar, W.kayu, x, y + 1.15 * besar, z);
-      b.bola(1.15 * besar, W.hijau, x, y + 3.15 * besar, z, b.akar, { ikosa: true });
+      // tajuk tiga gumpal dua warna: satu bola terbaca sebagai benda, bukan daun
+      b.bola(0.95 * besar, W.hijau, x, y + 2.95 * besar, z, b.akar, { ikosa: true });
+      b.bola(0.68 * besar, 0x8fc48a, x + 0.55 * besar, y + 2.75 * besar, z + 0.25 * besar, b.akar, { ikosa: true });
+      b.bola(0.62 * besar, 0xcfe3a8, x - 0.3 * besar, y + 3.65 * besar, z - 0.15 * besar, b.akar, { ikosa: true });
     });
   for (let k = 0; k < 8; k++) pohon(...keAlun(22.5 + k * 45, 11.4), 0.85);
   // pohon di sela gedung (di batas sektor, sisi luar) dan sabuk pohon di belakang lingkaran

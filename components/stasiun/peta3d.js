@@ -121,7 +121,7 @@ export function buatPeta({ ramp, hp, siap }) {
   scene.add(kunci);
   const toon = (warna) => new THREE.MeshToonMaterial({ color: warna, gradientMap: ramp });
 
-  const { m: bahanPeta, janji } = bahanTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp`, 0xa9c4ec, siap);
+  const { m: bahanPeta, janji } = bahanTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp?v=2`, 0xa9c4ec, siap);
   // Lapisan awan global (awanGlobal.js) di tanah peta, muncul sesudah kamera melewati awan 3D serah terima kota.
   bahanPeta.customProgramCacheKey = () => "peta-awan";
   bahanPeta.onBeforeCompile = (sh) => {
@@ -213,14 +213,14 @@ export function buatGlobe({ ramp, hp, siap }) {
   // Pendar atmosfer tipis di tepi (previs), tanpa garis tinta. Sisi yang menghadap matahari (di belakang bumi,
   // peta.js LANGIT) menyala jingga: fajar di orbit. Arah matahari ini juga dipakai bumi untuk siang dan malam.
   const seragamHalo = { matahari: { value: new THREE.Vector3(...LANGIT.matahari) } };
-  const { m: bahanBumi, janji: janjiMalam } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp`, 0x2b3656, siap);
+  const { m: bahanBumi, janji: janjiMalam } = bahanTekstur(`/assets/stasiun/bumi-${hp ? 2048 : 4096}.webp?v=2`, 0x2b3656, siap);
   // Siang dan malam: belahan yang menghadap matahari memakai tekstur siang (warna peta Nusantara), sisanya malam
   // dengan lampu kota. Batasnya bergradasi lewat pita senja yang hangat (masukan Farrez: batas tegas terasa kasar).
   // Dari pose babak penutup
   // matahari di belakang bumi, jadi yang tampak hanya sabit siang tipis di tepi kiri atas; saat bumi ditarik,
   // belahan siangnya ikut terlihat.
   const seragamBumi = { tSiang: { value: null }, adaSiang: { value: 0 }, matahari: seragamHalo.matahari };
-  const janjiSiang = muatTekstur(`/assets/stasiun/bumi-siang-${hp ? 2048 : 4096}.webp`).then((t) => {
+  const janjiSiang = muatTekstur(`/assets/stasiun/bumi-siang-${hp ? 2048 : 4096}.webp?v=2`).then((t) => {
     // kulit peta mengambilnya dengan bujur sampai 298 (u di atas 1)
     t.wrapS = THREE.RepeatWrapping;
     seragamBumi.tSiang.value = t;
@@ -334,7 +334,7 @@ export function buatGlobe({ ramp, hp, siap }) {
     g.setAttribute("aLuar", new THREE.Float32BufferAttribute(luar, 1));
     g.setAttribute("aPeta", new THREE.Float32BufferAttribute(peta, 2));
     const m = new THREE.MeshBasicMaterial({ color: 0xa9c4ec, transparent: true, side: THREE.DoubleSide });
-    muatTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp`).then((t) => {
+    muatTekstur(`/assets/stasiun/peta-${hp ? 2048 : 4096}.webp?v=2`).then((t) => {
       m.map = t;
       m.color.set(0xffffff);
       m.needsUpdate = true;

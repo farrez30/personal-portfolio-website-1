@@ -29,7 +29,7 @@ import { buatPengaturMutu, tingkatMutu, perluGambarLagi } from "./mutu.js";
 import { ATAP_KLIEN } from "./kota.js";
 import { AWAN_TAMPAK } from "./awan.js";
 import { buatPeta, buatGlobe, MERAH_PETA } from "./peta3d.js";
-import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit } from "./dunia.js";
+import { RAMP, RAMP_LAMA, LAYAR, BUTIR, buatGradientMap, tentukanKualitas, rentangLuntur, buatEfekGedung, hiasiTahap, pikselPerSatuan, selisihLangit, butiran } from "./dunia.js";
 
 const LATAR = SORE.latar;
 const TINTA = 0x2a2836;
@@ -260,6 +260,8 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     label: new THREE.MeshBasicMaterial({ map: tekstur(atlas.label), transparent: true, depthWrite: false }),
     kaca: new THREE.MeshBasicMaterial({ color: 0xcfe0f5, transparent: true, opacity: 0.15, depthWrite: false }),
   };
+
+  for (const nama of ["toon", "lukis", "rumput", "batu"]) butiran(bahan[nama]);
 
   // ---- Kampus: digabung per gedung (zona), per bahan, dan per bayangan --------------------------
   // Satu mesh per zona dan bahan: isi gedung yang jauh disembunyikan (zonaDetail) dan gedung di luar

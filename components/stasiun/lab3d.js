@@ -8,6 +8,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { isiLab } from "./labIsi.js";
 import { geoStatis, langkahIsi } from "./labIsi3d.js";
+import { butiran } from "./dunia.js";
 import { susunLab, pusatModul, MODUL, NODE, PALKA, RAK, PINTU, MUKA_RAK, PERALATAN, JENDELA_LAB, TARIK, RUANG, letakCetak } from "./lab.js";
 
 const MERAH = 0xe0574b;
@@ -168,6 +169,7 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     }
   const toon = (o) => new THREE.MeshToonMaterial({ gradientMap: ramp, ...o });
   const bahanToon = toon({ vertexColors: true });
+  butiran(bahanToon, { skala: 0.55, kuat: 0.2 });
 
   const S = susunLab(daftar);
   const isi = isiLab(S);
@@ -287,7 +289,11 @@ function* langkahLab({ ramp, daftar, kontak: judulKontak = "", arsip: judulArsip
     // pegangan tegak di sisi kanan dan satu kait: dua kancing sejajar pegangan mendatar terbaca
     // sebagai wajah tersenyum (lembar kontak F6 putaran 1)
     t(new THREE.TorusGeometry(0.11, 0.025, 6, 10, Math.PI).rotateX(Math.PI / 2).rotateZ(-Math.PI / 2).translate(0.32, -0.12, 0.04), 0x847e75);
-    t(kotak(0.1, 0.05, 0.03).translate(-0.33, -0.3, 0.035), 0x4b4a5c);
+    // kisi napas tiga celah, sekrup di empat sudut, cincin logam di sekeliling lampu, dan dua engsel di kiri
+    for (let k = 0; k < 3; k++) t(kotak(0.14, 0.012, 0.014).translate(-0.3, -0.34 + k * 0.035, PINTU.tebal / 2), 0x6a6258);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) t(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 6, 1).rotateX(Math.PI / 2).translate(sx * (PINTU.lebar / 2 - 0.055), sy * (PINTU.tinggi / 2 - 0.055), PINTU.tebal / 2), 0x847e75);
+    t(new THREE.TorusGeometry(0.064, 0.012, 4, 14).translate(0.32, 0.22, PINTU.tebal / 2 + 0.004), 0x847e75);
+    for (const sy of [-0.24, 0.2]) t(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 6).translate(-PINTU.lebar / 2 - 0.004, sy, 0.01), 0x847e75);
     // baki di balik pintu, tersembunyi di dalam rak saat loker tertutup
     t(kotak(0.86, 0.04, 0.4).translate(0, -0.36, -0.23), 0xd9d2c6);
     const gp = mergeGeometries(bagian);

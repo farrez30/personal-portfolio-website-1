@@ -6,6 +6,8 @@
 // Bahan yang digantikan bake. Layar, kertas, lampu, label, dan kaca tetap hidup (layar berganti bahasa, lampu menyala).
 export const BAHAN_BAKE = Object.freeze(["toon", "lukis", "papan", "karpet"]);
 export const VERSI = 1;
+// Naikkan bila isi berkas bake berubah tanpa ganti format, supaya salinan lama di cache tidak dipakai.
+const TERBITAN = 2;
 
 // Titik dunia (x, y, z) masuk gedung G? Dipakai pemuat ini dan skrip pengambil geometri (scripts/gedung-bake/ambil.mjs),
 // jadi yang dibuang di layar persis yang dimodel ulang. Titik diputar balik ke kerangka gedung. Tanpa referensi luar:
@@ -59,7 +61,7 @@ export function bolehMuat(jaringan) {
 
 // Satu berkas GDG1 jadi geometri dan tekstur siap pakai (gedung kampus dan modul lab).
 export async function unduhBake(THREE, renderer, url) {
-  const r = await fetch(`${url}?v=${VERSI}`);
+  const r = await fetch(`${url}?v=${VERSI}.${TERBITAN}`);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const d = await urai(await r.arrayBuffer());
   const bitmap = await createImageBitmap(d.tekstur, { imageOrientation: "flipY" });

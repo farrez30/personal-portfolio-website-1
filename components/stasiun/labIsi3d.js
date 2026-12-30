@@ -685,8 +685,16 @@ export function* langkahIsi({ scene, S, isi, tanpaTepi, bahanToon, hp = false })
   // benda melayang
   const bentukBenda = {
     pena: () => mergeGeometries([warnai(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6).rotateZ(1.2), W.kuning), warnai(new THREE.ConeGeometry(0.012, 0.04, 6).rotateZ(1.2 - Math.PI / 2).translate(0.1, 0.03, 0), W.malam)]),
-    bola: () => warnai(new THREE.SphereGeometry(0.07, 8, 5), 0xa9d4f5),
-    buku: () => mergeGeometries([warnai(new THREE.BoxGeometry(0.2, 0.03, 0.28), W.putih), warnai(new THREE.BoxGeometry(0.205, 0.034, 0.02).translate(0, 0, -0.14), W.koral)]),
+    // tetes air: bulat halus dengan dua kilau, supaya tidak terbaca sebagai bongkahan bersegi
+    bola: () => mergeGeometries([warnai(new THREE.SphereGeometry(0.065, 16, 10).scale(1, 1.08, 1), 0x8fc4f0), warnai(new THREE.SphereGeometry(0.012, 8, 6).scale(1.4, 0.9, 0.5).translate(-0.022, 0.032, 0.056), W.putih)]),
+    // buku catatan terbuka sedikit: dua sampul, lembaran di dalam, punggung, dan karet pengikat
+    buku: () => mergeGeometries([
+      ...[0.02, -0.02].map((y) => warnai(new THREE.BoxGeometry(0.2, 0.008, 0.27).translate(0, y, 0), W.biruTua)),
+      warnai(new THREE.BoxGeometry(0.182, 0.032, 0.252).translate(0.004, 0, 0), W.putih),
+      ...[-0.008, 0, 0.008].map((y) => warnai(new THREE.BoxGeometry(0.184, 0.0016, 0.254).translate(0.004, y, 0), W.abu)),
+      warnai(new THREE.BoxGeometry(0.014, 0.048, 0.27).translate(-0.1, 0, 0), W.biruTua),
+      warnai(new THREE.BoxGeometry(0.018, 0.052, 0.276).translate(0.056, 0, 0), W.koral),
+    ]),
     kantong: () => mergeGeometries([warnai(new THREE.BoxGeometry(0.16, 0.22, 0.05), W.kain), warnai(new THREE.BoxGeometry(0.16, 0.05, 0.052).translate(0, 0.04, 0), W.koral)]),
     kunci: () => mergeGeometries([warnai(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 6), W.logam), warnai(new THREE.TorusGeometry(0.04, 0.014, 5, 10).translate(0, 0.12, 0), W.logam)]),
   };

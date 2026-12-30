@@ -63,15 +63,56 @@ export function buatGradientMap(tingkat) {
   return t;
 }
 
+// ---- Butiran bahan maket ------------------------------------------------------------------------
+// Permukaan yang tidak di-bake (tanah, jalan, pohon, kota) diberi belang halus menurut posisi dunia, supaya tidak
+// terbaca sebagai satu warna rata. Satu baca tekstur 64 x 64 per piksel, dua ukuran ditumpuk.
+let teksturButir = null;
+export function butiran(bahan, { skala = 0.09, kuat = 0.34 } = {}) {
+  if (!teksturButir) {
+    const N = 64, data = new Uint8Array(N * N);
+    let s = 7;
+    for (let i = 0; i < data.length; i++) data[i] = (s = (s * 16807) % 2147483647) % 256;
+    teksturButir = new THREE.DataTexture(data, N, N, THREE.RedFormat);
+    teksturButir.wrapS = teksturButir.wrapT = THREE.RepeatWrapping;
+    teksturButir.magFilter = THREE.LinearFilter;
+    teksturButir.minFilter = THREE.LinearMipmapLinearFilter;
+    teksturButir.generateMipmaps = true;
+    teksturButir.needsUpdate = true;
+  }
+  const lama = bahan.onBeforeCompile.bind(bahan), kunci = bahan.customProgramCacheKey.bind(bahan);
+  bahan.onBeforeCompile = (s, r) => {
+    lama(s, r);
+    s.uniforms.tButir = { value: teksturButir };
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vButir;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        { vec4 p = vec4(transformed, 1.);
+          #ifdef USE_INSTANCING
+          p = instanceMatrix * p;
+          #endif
+          vButir = (modelMatrix * p).xyz; }`);
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D tButir;\nvarying vec3 vButir;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        { // bidang proyeksi mengikuti arah muka, supaya butirnya tidak tertarik jadi garis miring di dinding
+          vec3 g = abs(cross(dFdx(vButir), dFdy(vButir)));
+          vec2 u = g.y >= max(g.x, g.z) ? vButir.xz : g.x >= g.z ? vButir.zy : vButir.xy;
+          float n = texture2D(tButir, u * ${skala.toFixed(4)}).r * .65 + texture2D(tButir, u * ${(skala * 4.7).toFixed(4)}).r * .35;
+          diffuseColor.rgb *= 1. + (n - .5) * ${kuat.toFixed(3)}; }`);
+  };
+  bahan.customProgramCacheKey = () => `${kunci()}-butir-${skala}-${kuat}`;
+  return bahan;
+}
+
 // ---- Parameter layar per adegan (tinta, langit, vignette) -------------------------------------
 // luntur: jarak (kali jarak kamera ke sasaran, dengan batas bawah mutlak dalam satuan adegan) tempat
 // garis tinta mulai dan selesai memudar, dan kuat tinta terjauh (0..1). langit: warna atas dan
 // bawah; selisihnya terhadap latar ditambahkan di piksel tanpa benda, jadi bintang tetap utuh.
 export const LAYAR = {
-  gedung: { luntur: { kali: [2.2, 7], dasar: [16, 50], min: 0.4 }, vignette: 0.16, langit: SORE.langit, senja: { tinta: 0.5, ao: 1, buram: 1 } },
+  gedung: { luntur: { kali: [2.2, 7], dasar: [16, 50], min: 0.4 }, vignette: 0.16, langit: SORE.langit, senja: { tinta: 0, ao: 1, buram: 1 } },
   peta: { luntur: { kali: [2, 4.5], dasar: [0, 0], min: 0.45 }, vignette: 0.14, langit: null },
   globe: { luntur: null, vignette: 0.3, langit: { atas: 0x131733, bawah: 0x2d3b69 }, senja: { tinta: 0.6, ao: 0, buram: 0 } },
-  lab: { luntur: { kali: [0, 0], dasar: [9, 32], min: 0.4 }, vignette: 0.24, langit: null, senja: { tinta: 0.55, ao: 0.9, buram: 0.45 } },
+  lab: { luntur: { kali: [0, 0], dasar: [9, 32], min: 0.4 }, vignette: 0.24, langit: null, senja: { tinta: 0.12, ao: 0.9, buram: 0.45 } },
 };
 export const BUTIR = 0.03;
 // Selisih warna `hex` terhadap latar (linear, boleh negatif). THREE.Color.sub memotong hasil negatif ke
