@@ -34,7 +34,7 @@ Tone mapping tetap milik situs (ADR 0069).
 
 ## Anggaran
 
-- Unduhan per gedung: tidak lebih besar dari sebelum maket. `dorongan`: 599 KB jadi 532 KB (WebP kualitas 72).
+- Unduhan per gedung: tidak lebih besar dari sebelum maket. `dorongan`: 600 KB jadi 494 KB (WebP kualitas 72).
 - Segitiga dan draw call: sama. Tidak ada shader, lampu, atau pass baru untuk bahan.
 - HP: tidak ada kerja GPU tambahan dari bahan; ukur A/B sebelum disebar.
 
