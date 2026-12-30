@@ -6,6 +6,8 @@
 // Bahan yang digantikan bake. Layar, kertas, lampu, label, dan kaca tetap hidup (layar berganti bahasa, lampu menyala).
 export const BAHAN_BAKE = Object.freeze(["toon", "lukis", "papan", "karpet"]);
 export const VERSI = 1;
+// Naikkan bila isi berkas bake berubah tanpa ganti format, supaya salinan lama di cache tidak dipakai.
+const TERBITAN = 2;
 
 // Titik dunia (x, y, z) masuk gedung G? Dipakai pemuat ini dan skrip pengambil geometri (scripts/gedung-bake/ambil.mjs),
 // jadi yang dibuang di layar persis yang dimodel ulang. Titik diputar balik ke kerangka gedung. Tanpa referensi luar:
@@ -49,7 +51,7 @@ export async function urai(buf) {
     nor[i] = nq[i] / 127;
   }
   for (let i = 0; i < nv * 2; i++) uv[i] = uq[i] / 65535;
-  return { pos, nor, uv, indeks, tekstur: new Blob([new Uint8Array(buf, 8 + n + h.geo, h.tex)], { type: "image/webp" }) };
+  return { pos, nor, uv, indeks, halus: !!h.halus, tekstur: new Blob([new Uint8Array(buf, 8 + n + h.geo, h.tex)], { type: "image/webp" }) };
 }
 
 // Pengunjung yang meminta hemat data atau berada di jaringan lambat tidak diberi beberapa MB tambahan.
@@ -59,7 +61,7 @@ export function bolehMuat(jaringan) {
 
 // Satu berkas GDG1 jadi geometri dan tekstur siap pakai (gedung kampus dan modul lab).
 export async function unduhBake(THREE, renderer, url) {
-  const r = await fetch(`${url}?v=${VERSI}`);
+  const r = await fetch(`${url}?v=${VERSI}.${TERBITAN}`);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   const d = await urai(await r.arrayBuffer());
   const bitmap = await createImageBitmap(d.tekstur, { imageOrientation: "flipY" });
@@ -74,7 +76,7 @@ export async function unduhBake(THREE, renderer, url) {
   peta.anisotropy = 4;
   peta.needsUpdate = true;
   renderer.initTexture(peta);
-  return { geo, peta };
+  return { geo, peta, halus: d.halus };
 }
 
 // Modul lab (ADR 0071, scripts/lab-bake/): badan diamnya diganti versi ber-cahaya bake. Loker, lampu, layar, dan
@@ -122,12 +124,14 @@ export function buatGedungBake({ THREE, scene, meshZona, gedung, kamera, rendere
     const d = await unduhBake(THREE, renderer, `${dasar}${G.id}.bin`);
     if (!d) return;
     if (selesai) return d.peta.image.close?.();
-    const { geo: g, peta } = d;
+    const { geo: g, peta, halus } = d;
     const bahan = new THREE.MeshBasicMaterial({ map: peta });
     warnai(bahan);
     const mesh = new THREE.Mesh(g, bahan);
     mesh.name = `${G.id}:bake`;
     mesh.userData.zona = G.id;
+    // bahan maket (docs/look-dev/maket-hidup.md): tanpa garis tinta, lihat matHalus di adegan.js
+    if (halus) (scene.userData.halus ??= []).push(mesh);
     mesh.position.set(G.x, G.h, G.z);
     mesh.rotation.y = G.ry;
     mesh.castShadow = true;

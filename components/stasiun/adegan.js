@@ -623,6 +623,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     depthWrite: false,
   });
   const matNormal = new THREE.MeshNormalMaterial();
+  // Gedung bahan maket (mesh.userData.halus, gedungBake.js): normalnya ditulis dengan alfa 0,5, yang dibaca pass akhir
+  // sebagai "tanpa garis tinta", jadi serat dan plesternya tidak tertutup garis.
+  const matHalus = new THREE.ShaderMaterial({
+    vertexShader: "varying vec3 vN; void main(){ vN = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "varying vec3 vN; void main(){ gl_FragColor = vec4(normalize(vN) * .5 + .5, .5); }",
+  });
+  matHalus.allowOverride = false; // tetap dipakai walau pass normal memasang overrideMaterial
   const latarNormal = new THREE.Color(0.5, 0.5, 1);
   const quad = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
@@ -810,8 +817,13 @@ export function buatDuniaV5(wadah, { kurangiGerak = false, bahasa = "id", uji = 
     sc.overrideMaterial = matNormal;
     sc.background = latarNormal;
     tanpa.forEach((o) => (o.visible = false));
+    // benda bahan maket membawa bahan normalnya sendiri selama pass ini
+    const halus = sc.userData.halus ?? [];
+    const warnaHalus = halus.map((m) => m.material);
+    halus.forEach((m) => (m.material = matHalus));
     renderer.setRenderTarget(rtNormal);
     renderer.render(sc, camera);
+    halus.forEach((m, i) => (m.material = warnaHalus[i]));
     sc.overrideMaterial = null;
     if (pakaiAO) {
       const a = bahanAO.uniforms;

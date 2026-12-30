@@ -205,11 +205,19 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
   });
   // Bayangan lantai tokoh: satu mesh berinstans untuk semua tokoh yang tampak (dulu satu lingkaran per tokoh = satu
   // draw call per tokoh), di luar pass normal.
-  const bayangGeo = new THREE.CircleGeometry(0.2, 24).rotateX(-Math.PI / 2);
-  const bayangMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.24, depthWrite: false });
+  // bayangan lembut: pekat di bawah kaki, habis di tepi (alfa per titik menurut jarak dari pusat), lalu satu sisinya
+  // ditarik panjang menjauhi matahari senja
+  const bayangGeo = new THREE.RingGeometry(0.001, 0.4, 24, 3).rotateX(-Math.PI / 2);
+  const bayangPos = bayangGeo.attributes.position, bayangWarna = new Float32Array(bayangPos.count * 4).fill(1);
+  for (let i = 0; i < bayangPos.count; i++) bayangWarna[i * 4 + 3] = Math.min(1, (0.4 - Math.hypot(bayangPos.getX(i), bayangPos.getZ(i))) / 0.2);
+  bayangGeo.setAttribute("color", new THREE.BufferAttribute(bayangWarna, 4));
+  for (let i = 0; i < bayangPos.count; i++) if (bayangPos.getX(i) > 0) bayangPos.setX(i, bayangPos.getX(i) * 3.4);
+  const bayangMat = new THREE.MeshBasicMaterial({ color: 0x3b2f2a, transparent: true, opacity: 0.6, depthWrite: false, vertexColors: true });
   const bayang = new THREE.InstancedMesh(bayangGeo, bayangMat, 128);
   bayang.name = "isi:bayang"; bayang.count = 0; bayang.frustumCulled = false; bayang.renderOrder = 1; scene.add(bayang); tanpaTepi.push(bayang);
-  const mBayang = new THREE.Matrix4(), vBayang = new THREE.Vector3(), qNol = new THREE.Quaternion(), sBayang = new THREE.Vector3(1.3, 1, 0.65);
+  // memanjang menjauhi matahari senja (SORE.arah), sedikit di atas papan lantai bake (puncaknya 1 cm)
+  const mBayang = new THREE.Matrix4(), vBayang = new THREE.Vector3(), sBayang = new THREE.Vector3(1, 1, 0.62);
+  const qBayang = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(0.3, 0.7));
   // benda di tangan (pegang3d.js) tiap satu benda = beberapa mesh yang tidak digabung: hanya tokoh gedung yang sedang
   // dibidik, tokoh kampus, dan pejalan yang memegangnya; di tetangga yang jauh benda itu tinggal beberapa piksel
   const aktifPegang = [];
@@ -403,7 +411,8 @@ export function buatIsiHidup({ scene, bahan, ramp, hp = false, tanpaTepi, rona =
         const dy = Math.min(Math.max(kamera.position.y - vBayang.y, 0), 1.75) - (kamera.position.y - vBayang.y);
         papan.visible = Math.hypot(vBayang.x - kamera.position.x, dy, vBayang.z - kamera.position.z) > JARAK_LEWAT;
         if (papan.userData.jauh !== jauh) { papan.userData.jauh = jauh; papan.layers.set(jauh ? LAPIS_PAPAN_JAUH : LAPIS_PAPAN); }
-        bayang.setMatrixAt(nb++, mBayang.compose(vBayang.setY(vBayang.y + 0.006), qNol, sBayang));
+        vBayang.y += 0.018;
+        bayang.setMatrixAt(nb++, mBayang.compose(vBayang, qBayang, sBayang));
       }
       bayang.count = nb; bayang.instanceMatrix.needsUpdate = true;
       // siluet papan jauh: matriks dunia tiap papan yang digambar di lapis jauh
